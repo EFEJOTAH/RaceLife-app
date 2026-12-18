@@ -9,7 +9,7 @@ RaceLife está creada para solventar las necesidades que quería cubrir en mis s
 
 ## Instalar
 
-La app se instala con un instalador normal y corriente. Puede que salte el antivirus, pero es porque no tengo licencias de pago. Puedes pasarlo por un antivirus antes de instalarlo y verás que no tiene trampa.
+[Descarga el instalador aquí](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.1.0/RaceLife-Setup-0.1.0.exe). La app se instala con un instalador normal y corriente. Puede que salte el antivirus, pero es porque no tengo licencias de pago. Puedes pasarlo por un antivirus antes de instalarlo y verás que no tiene trampa.
 
 ## Privacidad
 
