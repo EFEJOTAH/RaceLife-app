@@ -1,0 +1,14 @@
+node_modules
+dist
+.superpowers
+release
+
+# imágenes sacadas de tu copia de ETS2: son del juego, no se suben
+app/public/juego/
+
+desktop/voz/
+
+.claude/
+.env
+*.pem
+*.pfx

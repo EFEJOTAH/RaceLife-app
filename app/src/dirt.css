@@ -1,0 +1,432 @@
+/* Estilo festival de rally inspirado en los menús de DiRT 2, con dibujos propios: tiras inclinadas con la elegida en verde ácido, títulos verdes flotantes,
+   hojas de cuaderno, pegatinas troqueladas y pase colgado. El color de equipo queda como segundo color (pianos, insignias). Para volver atrás basta con quitar su import en main.tsx. */
+:root {
+  --worn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -10 0 0 0 8.1'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E");
+  --paddock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 200' preserveAspectRatio='xMidYMax slice'%3E%3Cpath d='M0 200V160L60 122l62 38v8h40l8-120c26 6 34 40 22 82l-22 6-2 32h60v-44l78-34 80 34v44h56l10-150c32 8 42 52 26 106l-28 8-2 36h66v-30l54-30 56 30v30h40l8-112c24 6 32 36 22 74l-22 8-2 30h46v-52l40-18 40 18v52z'/%3E%3Cpath d='M0 96Q200 150 400 100T800 104' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M40 106l9 20 9-17zM110 119l8 21 10-19zM250 127l8 20 10-20zM330 115l8 21 10-22zM470 98l9 21 9-19zM560 105l8 21 10-20zM690 111l9 20 9-21z'/%3E%3C/svg%3E");
+  --pink: #ff2fb3;
+  --hand: 'Ink Free', 'Marker Felt', 'Bradley Hand', 'Segoe Print', cursive;
+  --map: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400' preserveAspectRatio='xMidYMid slice'%3E%3Crect width='600' height='400' fill='%23263d42'/%3E%3Cg fill='%23a8946a' stroke='%236d5c3a' stroke-width='3'%3E%3Cpath d='M-10 20L70 8l40 30 55-12 28 34-30 26 18 30-42 18-10 40-38-6-22 34-30-18 4-46L-10 130z'/%3E%3Cpath d='M230-10h150l22 36-34 20 40 24-18 34-52-10-20 30-34-22 8-36-46-18z'/%3E%3Cpath d='M300 180l58-22 44 22 52-26 60 18 36-14 60 34v98l-46 8-22 44-50-8-18 40-44-30 6-46-52-12-14-40-48-14z'/%3E%3Cpath d='M70 262l52-16 46 28 8 44-34 20 6 40-40 32-26-44-30-22z'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-opacity='.08'%3E%3Cpath d='M0 100h600M0 200h600M0 300h600M150 0v400M300 0v400M450 0v400' fill='none'/%3E%3C/g%3E%3Cpath d='M96 90Q200 150 300 96T480 210T300 340T130 300' fill='none' stroke='%23c6f22e' stroke-width='2' stroke-dasharray='3 8'/%3E%3Cg fill='%23c6f22e'%3E%3Cpath d='M96 78l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1zM480 198l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1zM130 288l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1zM300 84l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z'/%3E%3C/g%3E%3C/svg%3E");
+  --poster: 'DIN Condensed', Bahnschrift, 'Avenir Next Condensed', 'Arial Narrow', sans-serif;
+  --lime: #c6f22e;
+  --paper: #efe8d6;
+  --ink: #17150f;
+  --strip: rgba(8, 8, 10, 0.86);
+}
+/* Bahnschrift (Windows) es de anchura variable: sin esto sale ancha */
+html body * { font-stretch: condensed; }
+
+/* ── títulos: letras verdes enormes flotando en la escena, sin fondo y con la tinta gastada, como las secciones de DiRT 2 ── */
+html body :is(h1, .gx-title h1) { position: relative; width: max-content; max-width: 100%; margin-left: 4px; padding: 10px 8px 8px 2px; transform: perspective(600px) rotateY(14deg) rotate(-3deg); transform-origin: left center;
+  background: none !important; border: 0; box-shadow: none; color: var(--lime); -webkit-text-fill-color: var(--lime); -webkit-mask: var(--worn) 0 0 / 160px 160px; mask: var(--worn) 0 0 / 160px 160px;
+  text-shadow: 1px 1px 0 #9bbf22, 2px 2px 0 #86a51d, 3px 3px 0 #718c19, 4px 4px 0 #5d7314, 5px 5px 0 #485a10, 0 0 28px rgba(198, 242, 46, 0.35), 9px 12px 16px rgba(0, 0, 0, 0.9) !important;
+  font-family: var(--poster) !important; font-weight: 700 !important; font-style: normal !important; text-transform: uppercase !important; letter-spacing: 0 !important; font-size: clamp(3.2rem, 13vw, 5.5rem) !important; line-height: 1; }
+html body h1::before, html body h1::after { content: none; }
+
+html body :is(.gh-session h3, .tj-body h3, .cc-info b, .profile-id h2, .arow-main h2, .gh-tile b, .gps-speed b) { font-family: var(--poster) !important; text-transform: uppercase !important; font-weight: 700 !important; letter-spacing: 0.02em !important; }
+html body :is(dd) { font-family: var(--poster) !important; font-weight: 700 !important; letter-spacing: 0.02em !important; font-size: 1.2em; }
+
+/* títulos de sección: tira negra con borde verde */
+html body :is(.hd-card h3, .gh-h) { width: max-content; max-width: 100%; padding: 5px 16px 5px 10px; background: var(--strip); border-left: 7px solid var(--lime); transform: rotate(-2deg);
+  font-family: var(--poster) !important; text-transform: uppercase !important; font-weight: 700 !important; letter-spacing: 0.05em !important; color: #fff; }
+
+/* ── botones: tira verde inclinada; los demás, tira negra ── */
+html body :is(button, a.button) { font-family: var(--poster) !important; text-transform: uppercase !important; font-weight: 700; letter-spacing: 0.05em; border-radius: 0 !important; }
+html body :is(button:not(.primary), a.button:not(.primary)):not(.pass, .tabbar button, .rail-toggle) { background-color: var(--strip); border-bottom: 2px solid rgba(255, 255, 255, 0.28); }
+html body :is(button.primary, a.button.primary) { background: var(--lime) !important; color: var(--ink) !important; font-size: 1.08rem; transform: rotate(-1.5deg); box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.65) !important; }
+html body :is(button.primary, a.button.primary):active { transform: rotate(-1.5deg) translate(3px, 4px); box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.65) !important; }
+html body :is(.type-switch, .ana .bar-actions, .lb-tabs) { border-radius: 0 !important; background: var(--strip); transform: rotate(-2deg); }
+html body :is(.type-switch, .ana .bar-actions, .lb-tabs) button { border: 0; box-shadow: none !important; transform: none; }
+html body :is(.type-switch, .ana .bar-actions, .lb-tabs) button:is(.primary, .on, [aria-pressed='true'], [aria-selected='true']) { background: var(--lime) !important; color: var(--ink) !important; }
+
+/* ── pegatinas troqueladas ── */
+html body :is(.gh-tag, .tag, .cc-kind, .hero-kicker, .tj-tags span) {
+  background: var(--f1) !important; color: var(--on-team) !important; border: 3px solid #fff !important; border-radius: 5px !important; padding: 2px 9px !important;
+  font-family: var(--poster) !important; text-transform: uppercase !important; letter-spacing: 0.05em !important; font-size: 0.78rem !important; transform: rotate(-4deg); box-shadow: 2px 5px 9px rgba(0, 0, 0, 0.65) !important; }
+html body .tj-tags span:nth-child(even) { background: var(--lime) !important; color: var(--ink) !important; transform: rotate(3deg); }
+
+/* ── tarjetas oscuras: rectas, con borde verde arriba ── */
+html body :is(.panel, .hd-card, .gh-session) { border-radius: 2px !important; border: 0 !important; border-top: 4px solid var(--lime) !important; background: var(--strip) !important; }
+
+/* ── cifras de resumen: fichas de papel pegadas ── */
+html body .hd-kpi { border-radius: 2px !important; border: 0 !important; background: var(--paper) !important; transform: rotate(-2deg); box-shadow: 4px 7px 0 rgba(0, 0, 0, 0.6) !important; }
+html body .hd-kpi:nth-child(even) { transform: rotate(2deg); }
+html body .hd-kpi small { color: #6b6350; font-family: var(--poster) !important; text-transform: uppercase !important; letter-spacing: 0.08em; }
+html body .hd-kpi b { color: var(--ink) !important; font-family: var(--poster) !important; font-weight: 700; font-size: 1.9rem; }
+
+/* ── actividades: hojas de cuaderno con anillas ── */
+html body .arow { padding-left: 30px !important; border: 0 !important; border-radius: 2px !important; transform: rotate(-0.6deg); box-shadow: 5px 8px 0 rgba(0, 0, 0, 0.55) !important;
+  background: radial-gradient(circle at 12px 14px, #000 0 5px, transparent 6px) 0 0 / 100% 28px repeat-y, var(--paper) !important; }
+html body .arow:nth-child(even) { transform: rotate(0.6deg); }
+html body .arow :is(h2, span, dt, small, p) { color: var(--ink) !important; }
+html body .arow dl, html body .arow dl > div { background: transparent !important; border: 0 !important; }
+html body .arow dd { color: var(--ink) !important; }
+html body .arow dd[class*='t-'] { display: inline-block; padding: 0 8px; background: var(--lime); transform: rotate(-2deg); }
+html body .arow .tag { color: var(--on-team) !important; }
+html body .arow-date { background: var(--ink) !important; border: 0 !important; border-radius: 2px !important; transform: rotate(-3deg); }
+html body .arow-date :is(b, span, small) { color: #fff !important; font-family: var(--poster) !important; }
+html body .arow-actions button { background: transparent !important; border: 0; color: var(--ink) !important; text-decoration: underline; }
+html body .arow-actions button.danger { color: #a30022 !important; }
+
+/* ── garaje y circuitos: pegatinas grandes con borde blanco ── */
+html body :is(.tj-card, .cc) { border: 5px solid #fff !important; border-radius: 10px !important; box-shadow: 6px 10px 0 rgba(0, 0, 0, 0.6) !important; rotate: -1.2deg; }
+html body li:nth-child(even) > .cc, html body .tj-card:nth-child(even) { rotate: 1.2deg; }
+html body :is(.tj-body h3, .cc-info b) { display: inline-block; width: max-content; max-width: 100%; padding: 2px 12px; background: var(--lime); color: var(--ink) !important; -webkit-text-fill-color: var(--ink); transform: rotate(-2deg); text-shadow: none; }
+
+/* ── inicio: los accesos son el menú de tiras ── */
+html body .gh-menu { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-flow: row !important; gap: 5px; overflow: visible !important; }
+html body .gh-menu > * { width: 100% !important; max-width: none !important; min-width: 0; flex: none; justify-self: stretch; }
+html body .gh-list > * { margin-bottom: 4px; padding-left: 12px !important; background: var(--strip) !important; border-left: 6px solid var(--lime) !important; transform: rotate(-0.8deg); }
+html body .gx .gx-stats { position: relative; border: 0; border-radius: 1px; background: linear-gradient(170deg, rgba(255, 255, 255, 0.35), transparent 40%, rgba(120, 95, 60, 0.1)), url('/art/welcome/paper.webp') center / 640px, #efe8d6; background-blend-mode: normal, multiply; transform: rotate(-1.2deg); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.35), 0 10px 14px -4px rgba(0, 0, 0, 0.6); }
+html body .gx .gx-stats::before, html body .gx .gx-stats::after { content: ''; position: absolute; top: -9px; width: 74px; height: 22px; background: url('/art/welcome/tape.webp') center / cover; opacity: 0.92; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); pointer-events: none; }
+html body .gx .gx-stats::before { left: 6px; transform: rotate(-14deg); }
+html body .gx .gx-stats::after { right: 8px; transform: rotate(11deg); }
+html body .gx .gx-stats dt { font-family: 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif !important; letter-spacing: 0.08em; }
+html body .gx .gx-stats :is(dt, dd) { mix-blend-mode: multiply; text-shadow: 0 0 0.4px currentColor; }
+html body .gx .gx-stats :is(dt, dd) { color: var(--ink) !important; }
+html body .gh-tile { display: flex !important; align-items: center; gap: 14px; min-height: 54px; padding: 8px 18px !important; border: 0 !important; border-bottom: 2px solid rgba(255, 255, 255, 0.28) !important; border-radius: 0 !important; background: var(--strip) !important; transform: rotate(-1.5deg); }
+html body .gh-tile b { font-size: 1.35rem; color: #fff; white-space: nowrap; }
+html body .gh-tile small { margin-left: auto; text-align: right; }
+@media (hover: hover) and (pointer: fine) { html body .gh-tile:is(:hover, :focus-visible) :is(b, small, .gh-icon, svg) { color: var(--ink) !important; background: transparent !important; } }
+
+/* ── menú: inicio en tiras, hoja del móvil en fichas ── */
+html body :is(.tabbar a, .tabbar button) { font-family: var(--poster) !important; text-transform: uppercase !important; letter-spacing: 0.06em; font-weight: 700; }
+html body .tabbar { background: var(--strip) !important; border-top: 3px solid var(--lime); }
+html body .tabbar .on { color: var(--ink); }
+html body .tabbar .on::before { top: 5px; bottom: 5px; left: 4px; right: 4px; width: auto; height: auto; margin: 0; border-radius: 0; background: var(--lime); transform: rotate(-4deg); animation: none; }
+html body .tabbar .on > * { position: relative; z-index: 1; }
+html body .tabbar .on svg { color: var(--ink); }
+html body .drawer a { border-radius: 0 !important; background: var(--strip); border-bottom: 2px solid rgba(255, 255, 255, 0.22); font-family: var(--poster) !important; text-transform: uppercase !important; letter-spacing: 0.06em !important; }
+html body .drawer a.on { background: var(--lime) !important; color: var(--ink) !important; }
+html body :is(.brand, .rail-brand) { font-family: var(--poster) !important; text-transform: uppercase !important; letter-spacing: 0.05em !important; font-size: 1.2rem !important; color: var(--lime); }
+
+/* ── entradas: el título cae de golpe y las tiras llegan desde la izquierda ── */
+@media (prefers-reduced-motion: no-preference) {
+  html body :is(h1, .gx-title h1) { animation: slam 0.3s cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+  html body :is(.gh-tile) { animation: strip-in 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
+  html body :is(.gh-tile):nth-child(2) { animation-delay: 50ms; }
+  html body :is(.gh-tile):nth-child(3) { animation-delay: 100ms; }
+  html body :is(.gh-tile):nth-child(4) { animation-delay: 150ms; }
+  html body :is(.gh-tile):nth-child(5) { animation-delay: 200ms; }
+  html body :is(.gh-tile):nth-child(n + 6) { animation-delay: 250ms; }
+  @keyframes slam { from { opacity: 0; transform: perspective(600px) rotateY(42deg) rotate(-3deg) translateX(-24px); } }
+  @keyframes strip-in { from { opacity: 0; translate: -60px 0; } }
+  html body .gh-menu.still .gh-tile { animation: none; }
+}
+
+/* ── portada: menú principal de juego ── */
+html body .mm { display: grid; gap: 18px; margin-bottom: 26px; --tx: 0; --ty: 0; }
+@media (min-width: 1100px) {
+  html body .mm { grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr); align-items: start; gap: 32px; perspective: 1200px; }
+  html body .mm .gh-menu { transform: rotateY(9deg); transform-origin: left center; }
+}
+html body .gh-hero { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)) !important; grid-template-areas: none !important; }
+html body .gh-hero > * { grid-area: auto !important; }
+
+/* ── formularios y resto de pantallas ── */
+html body :is(input:not([type='range'], [type='checkbox'], [type='radio']), select, textarea, .search-box) { border-radius: 0 !important; border: 0 !important; border-bottom: 3px solid var(--lime) !important; background: var(--strip) !important; }
+html body .search-box input { border: 0 !important; }
+html body label:not(.check, .search-box) { font-family: var(--poster) !important; text-transform: uppercase !important; letter-spacing: 0.07em; }
+html body label:not(.check, .search-box) :is(input, select, textarea) { text-transform: none !important; letter-spacing: 0; }
+html body summary { font-family: var(--poster) !important; text-transform: uppercase !important; letter-spacing: 0.06em; padding: 8px 12px; background: var(--strip); border-left: 6px solid var(--lime); }
+html body main h2:not(.arow-main h2, .profile-id h2) { width: max-content; max-width: 100%; padding: 4px 14px 4px 10px; background: var(--strip); border-left: 7px solid var(--lime); transform: rotate(-1.5deg); font-family: var(--poster) !important; text-transform: uppercase !important; font-weight: 700; letter-spacing: 0.05em; }
+html body :is(.wb-strip, .ana-corner, .lb) { border-radius: 0 !important; border: 0 !important; border-left: 5px solid var(--lime) !important; background: var(--strip) !important; }
+html body th { font-family: var(--poster) !important; text-transform: uppercase !important; font-weight: 700; letter-spacing: 0.06em; color: var(--lime); }
+html body li.card { border: 0 !important; border-radius: 2px !important; border-top: 4px solid var(--lime) !important; background: var(--strip) !important; }
+
+/* ── la escena: paddock al atardecer detrás de la bandera, con luz cálida y siluetas de carpas, banderas y banderines ── */
+.bg::before { content: ''; position: absolute; inset: 0; background: radial-gradient(130% 55% at 20% 108%, rgba(255, 160, 50, 0.85), rgba(190, 70, 20, 0.42) 45%, transparent 75%), radial-gradient(60% 40% at 92% 100%, rgba(255, 205, 100, 0.55), transparent 75%); }
+.bg::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: min(30vh, 240px); background: #120a05; opacity: 1; -webkit-mask: var(--paddock) bottom / cover no-repeat; mask: var(--paddock) bottom / cover no-repeat; }
+
+/* solo se ilumina la tira que señalas; ninguna queda marcada por defecto */
+
+/* ── cambio de sección: la cámara gira hacia la nueva pantalla ── */
+@media (prefers-reduced-motion: no-preference) {
+  main.cam { animation: cam 0.28s cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+  @keyframes cam { from { opacity: 0; transform: perspective(1200px) translateX(48px) rotateY(-7deg) scale(1.03); } }
+}
+
+/* ── un solo menú: con pantalla ancha, en Inicio manda el menú grande y se esconde la barra lateral; en estrecho ya está la barra inferior ── */
+@media (min-width: 1100px) {
+  html body:has(.gh-menu) { --rail-w: 0px; }
+  html body:has(.gh-menu) .rail { display: none; }
+}
+@media (max-width: 1099px) { html body .gh-menu { display: none !important; } }
+@media (min-width: 1100px) { html body .gh-menu { gap: 4px; } html body .gh-tile { min-height: 44px; padding-block: 3px !important; } html body .gh-tile b { font-size: 1.25rem; } }
+
+/* ── cinta: extremos rasgados en menús y rótulos ── */
+html body :is(.gh-tile, .hd-card h3, .gh-h) { clip-path: polygon(0 6%, 3px 0, 100% 3%, calc(100% - 5px) 30%, 100% 52%, calc(100% - 4px) 78%, 100% 100%, 4px 97%, 0 70%, 5px 46%, 0 26%); }
+html body .gh-tile:focus-visible { clip-path: none; }
+
+/* ── tu gira: un solo pase colgado de su cordón; reutiliza la cinta, el clip y la funda de los pases de circuitos ── */
+html body .mm > .xp { order: -1; min-width: 0; margin: 0; }
+@media (min-width: 1100px) { html body .mm > .xp { order: 0; } html body .mm .gh-menu { align-self: start; } }
+/* el ancho sale del alto de la ventana, para que el pase se vea entero */
+html body .xp .pass.big-pass { width: 100%; max-width: clamp(320px, calc((100vh - 120px) * 0.66), 560px); margin: 0 auto; padding-top: 54px; cursor: default; transform: none; transition: none; }
+/* cordón en V */
+html body .xp .big-pass .pass-strap { top: -62px; height: 112px; transform-origin: 50% 100%; }
+html body .xp .big-pass .pass-strap.left { transform: rotate(-19deg); }
+html body .xp .big-pass .pass-strap.right { transform: rotate(19deg); }
+html body .xp .big-pass .pass-clip { top: 38px; }
+/* zonas tocables y controles, en las coordenadas del dibujo (500×760) */
+html body .xp .pass-hot { position: absolute; left: 2.8%; }
+html body .xp .pass-hot.car { top: 33.9%; width: 94.4%; height: 40.3%; }
+html body .xp .pass-hot.stats { top: 75.8%; width: 47.2%; height: 19.2%; }
+html body .xp .pass-hot:is(:hover, :focus-visible) { outline: 3px solid var(--lime); outline-offset: -3px; }
+html body .xp .xp-me { position: absolute; z-index: 1; left: 5.2%; top: 3.95%; width: 27.2%; height: 20.53%; min-height: 0; margin: 0; padding: 0; display: grid; place-items: center; overflow: hidden; border: 0 !important; border-radius: 0; background: #101113 !important; color: #fff; transform: rotate(-4deg) !important; box-shadow: none !important; font-size: 3.4rem; }
+html body .xp .xp-me img { width: 100%; height: 100%; object-fit: cover; }
+html body .xp .profile-edit { position: absolute; z-index: 4; inset: 6px 6px auto; max-height: calc(100% - 12px); overflow: auto; margin: 0; background: #15120d !important; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7); }
+html body .lvl-cut { fill: #fbf1df; stroke: #fbf1df; stroke-width: 20; stroke-linejoin: round; }
+html body .lvl-frame { fill: #1c0d12; }
+html body .lvl-roof { fill: #fbf1df; }
+html body .lvl-gloss { fill: #fff; opacity: 0.14; }
+html body .gh-hero > .gh-session dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+@media (min-width: 700px) { html body .gh-hero > .gh-session .gh-reg { width: max-content; } }
+
+html body h1.only-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; animation: none; }
+
+/* ── circuitos: cada uno es un pase plastificado colgado sobre la pared del mapa ── */
+html body .pass { position: relative; display: block; width: 100%; padding: 46px 0 0; border: 0 !important; background: none !important; box-shadow: none !important; min-height: 0; color: inherit; cursor: pointer; transform: rotate(-1.6deg); transform-origin: 50% 0; transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1); }
+html body li:nth-child(even) > .pass { transform: rotate(1.4deg); }
+@media (hover: hover) and (pointer: fine) { html body .pass:hover { transform: rotate(0deg) scale(1.035); } }
+html body .pass:active { transform: scale(0.98); }
+html body .pass-strap { position: absolute; top: -40px; left: 50%; width: 30px; height: 92px; margin-left: -15px; overflow: hidden; writing-mode: vertical-rl; white-space: nowrap; line-height: 30px; font-family: Impact, var(--poster) !important; font-size: 0.85rem; letter-spacing: 0.08em; color: #e9e9e4; background: linear-gradient(90deg, #0c0d0f, #3b3e44 35%, #202227 70%, #0c0d0f); box-shadow: 3px 4px 8px rgba(0, 0, 0, 0.4); }
+html body .pass-clip { position: absolute; z-index: 3; top: 30px; left: 50%; width: 20px; height: 34px; margin-left: -10px; border: 5px solid #1b1c1f; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), 2px 3px 6px rgba(0, 0, 0, 0.5); }
+html body .pass-sleeve { position: relative; display: block; padding: 24px 9px 9px; border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 12px; background: rgba(255, 255, 255, 0.4); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.25), 0 16px 28px rgba(60, 45, 15, 0.5); }
+html body .pass-sleeve::before { content: ''; position: absolute; top: 8px; left: 50%; width: 52px; height: 9px; margin-left: -26px; border-radius: 6px; background: rgba(40, 34, 20, 0.75); }
+/* el brillo del plástico va por encima del cartel */
+html body .pass-sleeve::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(112deg, transparent 8%, rgba(255, 255, 255, 0.28) 17%, rgba(255, 255, 255, 0.03) 28%, transparent 56%, rgba(255, 255, 255, 0.14) 66%, transparent 72%); pointer-events: none; }
+html body .poster { position: relative; display: block; }
+html body .poster > svg { display: block; width: 100%; height: auto; }
+html body .poster text { font-family: Impact, 'DIN Condensed', Bahnschrift, 'Arial Narrow', sans-serif !important; }
+html body .poster text.logo { letter-spacing: 0.01em; }
+html body .poster text.hand { font-family: var(--hand) !important; font-weight: 700; }
+html body .poster-flag { position: absolute; left: 5.5%; top: 4.2%; width: 8%; line-height: 0; transform: rotate(-3deg); }
+html body .poster-flag * { width: 100%; height: auto; margin: 0; }
+@media (prefers-reduced-motion: reduce) { html body .pass { transition: none; } }
+html body .arow-main h3 { margin: 0; font-family: var(--poster) !important; font-size: 1.15rem; text-transform: uppercase !important; }
+/* la letra pequeña del cartel, en una condensada ligera para que se lea */
+html body .poster text:not(.logo, .hand, .tag) { font-family: 'DIN Condensed', Bahnschrift, 'Avenir Next Condensed', 'Arial Narrow', sans-serif !important; font-weight: 700; }
+html body .arow .arow-main h3 { color: var(--ink) !important; -webkit-text-fill-color: var(--ink); background: none; padding: 0; }
+
+/* ── garaje: armario de llaves de madera envejecida; la luz cae desde arriba a la izquierda ── */
+/* armario de llaves de roble macizo barnizado (oak_veneer_01, Jenelle van Heerden, CC0 Poly Haven) con fondo de tablero oscuro (kitchen_wood, Rob Tuytel, CC0 Poly Haven): largueros con la veta a lo largo, montantes con la veta de pie */
+:root { --wood-back: url('/art/garage/back.webp'); --wood-plank: url('/art/garage/oak-h.webp'); --wood-post: url('/art/garage/oak.webp'); --varnish: linear-gradient(rgba(196, 120, 52, 0.5), rgba(150, 82, 30, 0.55)); }
+html body .cabinet { position: relative; margin: 18px 0 28px; border: 0; padding: 16px 18px 18px; background: linear-gradient(180deg, rgba(255, 236, 205, 0.16), transparent 40%, rgba(0, 0, 0, 0.18)), var(--varnish), var(--wood-plank) 0 0 / 512px; background-blend-mode: normal, multiply; box-shadow: 0 22px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px #2a140b, inset 0 2px 0 rgba(255, 236, 205, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.45); }
+/* los dos montantes del marco, con la veta de pie y la junta a tope con los largueros */
+html body .cabinet::before, html body .cabinet::after { content: ''; position: absolute; top: 0; bottom: 0; width: 18px; z-index: 2; pointer-events: none; background: var(--varnish), var(--wood-post) 0 0 / 512px; background-blend-mode: multiply; }
+html body .cabinet::before { left: 0; box-shadow: inset 2px 0 0 rgba(255, 236, 205, 0.4), inset -1px 0 0 rgba(40, 18, 6, 0.7), inset -6px 0 8px -4px rgba(0, 0, 0, 0.35); }
+html body .cabinet::after { right: 0; box-shadow: inset 1px 0 0 rgba(40, 18, 6, 0.7), inset -2px 0 0 rgba(0, 0, 0, 0.45), inset 6px 0 8px -4px rgba(0, 0, 0, 0.4); background-position: 190px 0; }
+html body .shelf { display: grid; grid-template-columns: 68px minmax(0, 1fr); grid-template-rows: auto 34px; }
+/* el montante de la izquierda */
+html body .shelf::before { content: ''; grid-column: 1; grid-row: 1 / 3; background: linear-gradient(90deg, rgba(255, 226, 190, 0.2), transparent 30%, transparent 72%, rgba(0, 0, 0, 0.45)), var(--varnish), var(--wood-post) 330px 0 / 512px; background-blend-mode: normal, multiply; box-shadow: 3px 0 7px rgba(0, 0, 0, 0.55), inset -1px 0 0 rgba(40, 18, 6, 0.6); z-index: 1; }
+/* la balda de roble: la cara de arriba coge luz, la arista brilla y el canto de delante queda en penumbra */
+html body .shelf::after { content: ''; grid-column: 2; grid-row: 2; background: linear-gradient(180deg, rgba(30, 12, 4, 0.6) 0, rgba(30, 12, 4, 0.2) 8%, rgba(255, 232, 200, 0.22) 30%, rgba(255, 240, 215, 0.55) 34%, rgba(255, 232, 200, 0.06) 37%, transparent 60%, rgba(0, 0, 0, 0.18) 86%, rgba(0, 0, 0, 0.6) 100%), var(--varnish), var(--wood-plank) 0 40% / 512px; background-blend-mode: normal, multiply; box-shadow: 0 10px 14px rgba(0, 0, 0, 0.6); z-index: 1; }
+
+/* placa de latón atornillada */
+html body .shelf .shelf-plaque { grid-column: 1; grid-row: 1; z-index: 2; justify-self: center; align-self: stretch; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0; width: 48px; margin: 14px 0 6px; padding: 22px 5px; writing-mode: vertical-rl; transform: rotate(180deg); border: 0; border-radius: 3px; clip-path: none; text-shadow: 0 -1px 0 rgba(255, 244, 200, 0.55); color: #1d1503 !important; -webkit-text-fill-color: #1d1503; background: radial-gradient(circle at 50% 9px, #fbeeb6 0 2px, #6c5522 3px 4.5px, transparent 5px), radial-gradient(circle at 50% calc(100% - 9px), #fbeeb6 0 2px, #6c5522 3px 4.5px, transparent 5px), repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.09) 0 1px, rgba(0, 0, 0, 0.07) 1px 2px, transparent 2px 4px), linear-gradient(90deg, #6f571f, #cdb066 22%, #f3e3a4 40%, #b99a4c 62%, #d7bd75 80%, #7a6026) !important; box-shadow: inset 0 0 0 1px rgba(255, 238, 180, 0.6), inset 0 0 0 3px rgba(110, 84, 28, 0.55), 3px 5px 7px rgba(0, 0, 0, 0.6); font-family: var(--poster) !important; text-transform: uppercase !important; }
+html body .shelf .shelf-plaque::before, html body .shelf .shelf-plaque::after { content: none; }
+html body .shelf-plaque span { font-size: 1.05rem; font-weight: 700; line-height: 1.05; letter-spacing: 0.06em; max-height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* el fondo del hueco, con la sombra del tablón de arriba */
+html body .shelf ul { grid-column: 2; grid-row: 1; list-style: none; margin: 0; padding: 22px 8px 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 2px; align-items: start; background: linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0, rgba(0, 0, 0, 0.28) 26px, transparent 64px), linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent 34px, transparent calc(100% - 18px), rgba(0, 0, 0, 0.4)), radial-gradient(70% 90% at 45% 30%, rgba(255, 205, 165, 0.18), transparent 70%), linear-gradient(rgba(120, 78, 44, 0.62), rgba(96, 60, 32, 0.7)), var(--wood-back) 0 0 / 420px; background-blend-mode: normal, normal, normal, multiply; }
+@media (max-width: 899px) { html body .shelf ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } html body .shelf { grid-template-columns: 48px minmax(0, 1fr); } html body .shelf .shelf-plaque { width: 36px; } }
+html body .shelf li { position: relative; min-height: 196px; container-type: inline-size; }
+/* el gancho de llavero, visto de frente (render 3D de scripts/render-hardware.py): roseta en el fondo del hueco y varilla que sale hacia ti; la anilla cuelga de ella */
+html body .shelf li::before { content: ''; position: absolute; top: calc(5px + min(100cqi, 132px) * 0.0759 - 8.76px); left: 50%; width: 14px; height: 16px; margin-left: -7px; background: url('/art/garage/hook.webp') center / contain no-repeat; filter: drop-shadow(1px 3px 2px rgba(0, 0, 0, 0.6)); pointer-events: none; }
+html body .hook { display: grid; justify-items: center; align-content: start; width: 100%; min-height: 0; padding: 5px 0 6px; border: 0 !important; background: none !important; box-shadow: none !important; cursor: pointer; }
+html body .hang { display: block; width: min(100%, 132px); transform-origin: 50% 9%; filter: drop-shadow(10px 12px 6px rgba(0, 0, 0, 0.5)); }
+html body .fob { display: block; width: 100%; height: auto; overflow: visible; }
+html body .fob text { font-family: var(--poster) !important; font-weight: 700; }
+html body .hook-make { max-width: 100%; margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #f4f2ee; font-family: var(--poster) !important; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase !important; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+html body .fob-key { transform-box: view-box; transform-origin: 80px 30px; }
+html body .hook-model { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #f1e2cf; font-size: 0.74rem; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+html body .hook:focus-visible { outline: 3px solid var(--lime); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  html body .hook:hover .hang { filter: drop-shadow(13px 17px 8px rgba(0, 0, 0, 0.48)) brightness(1.12); }
+}
+
+/* la ficha: cuadro negro brillante con cabecera granate, abajo a la derecha como en el juego */
+html body dialog.car-sheet { width: min(620px, calc(100vw - 16px)); max-height: calc(100dvh - 20px); padding: 0 0 14px; overflow: hidden auto; border: 2px solid #c8c9ce; border-radius: 0; background: radial-gradient(150% 100% at 100% 135%, transparent 60%, rgba(255, 255, 255, 0.55) 60.2%, rgba(120, 122, 130, 0.35) 60.8%, transparent 74%), radial-gradient(90% 60% at 42% 38%, #35373d, #0b0b0d 75%); color: #fff; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.75); }
+@media (min-width: 900px) { html body dialog.car-sheet { margin: auto 24px 18px auto; } }
+html body dialog.car-sheet::backdrop { background: rgba(14, 6, 3, 0.35); }
+html body dialog.car-sheet[open] { animation: sheet-up 0.3s cubic-bezier(0.23, 1, 0.32, 1); }
+html body .car-sheet > header { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; background: radial-gradient(rgba(0, 0, 0, 0.35) 1px, transparent 1.4px) 0 0 / 4px 4px, linear-gradient(90deg, #7a2b36, #4a1a22 55%, #121214); border-bottom: 2px solid #d4d5da; }
+html body .car-sheet h2 { margin: 0; padding: 0; background: none !important; border: 0 !important; transform: none; font-family: var(--font) !important; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.06em; text-shadow: 1px 2px 0 #000; overflow-wrap: anywhere; }
+html body .car-sheet h2::before, html body .car-sheet h2::after { content: none; }
+html body .car-sheet h2 em { margin-left: 4px; font-style: italic !important; }
+html body .car-stage { position: relative; display: grid; place-items: center; height: min(270px, 36dvh); margin: 6px 12px 0; overflow: hidden; }
+/* el suelo: sombra bajo las ruedas */
+html body .car-stage::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: 4px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.85), transparent); }
+html body .car-stage .brand-mark { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: none; opacity: 0.1; }
+html body .car-stage .thumb { position: relative; z-index: 1; width: 100%; height: 100%; max-height: none; margin: 0; border-radius: 0; background: none; object-fit: contain; animation: car-in 0.75s cubic-bezier(0.23, 1, 0.32, 1) 0.08s both; }
+html body .car-stage .thumb.empty { display: grid; place-items: center; }
+html body .car-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 4px 12px 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.45); font-size: 0.92rem; font-weight: 700; letter-spacing: 0.08em; }
+html body .car-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 12px 10px; }
+html body .car-stats > div { padding: 4px 4px 4px 0; }
+html body .car-stats dt { font-size: 0.7rem; opacity: 0.7; }
+html body .car-stats dd { margin: 0; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.04em; }
+html body .car-sheet .actions { margin: 0 12px; }
+html body .car-sheet > .notice { margin: 10px 12px 0; }
+/* la ficha del coche, impresa: papel de verdad, tinta, la foto montada con su borde blanco y cinta, como la hoja de inscripción */
+html body dialog.car-sheet { --print: 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif; border: 0; border-radius: 1px; color: #232326; background: linear-gradient(165deg, rgba(255, 255, 255, 0.4), transparent 38%, rgba(120, 95, 60, 0.12)), url('/art/welcome/paper.webp') center / 700px, #f1ece0; background-blend-mode: normal, multiply; box-shadow: 0 2px 2px rgba(0, 0, 0, 0.4), 0 30px 60px rgba(0, 0, 0, 0.75); }
+html body .car-sheet > header { margin: 12px 12px 0; padding: 4px 4px 4px 10px; background: #232326; border: 0; }
+html body .car-sheet h2 { font-family: var(--print) !important; text-shadow: none; text-transform: uppercase; color: #f1ece0; }
+html body .car-stage { margin: 14px 18px 4px; border: 7px solid #f7f5ef; background: radial-gradient(90% 70% at 45% 35%, #3a3c42, #0d0d10 80%); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 6px 10px -2px rgba(0, 0, 0, 0.45); transform: rotate(-0.8deg); }
+/* la cinta que sujeta la foto va en la ficha: la foto recorta lo que se sale */
+html body dialog.car-sheet::before { content: ''; position: absolute; z-index: 2; top: 57px; left: 50%; width: 84px; height: 24px; margin-left: -42px; background: url('/art/welcome/tape.webp') center / cover; opacity: 0.92; transform: rotate(-3deg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+html body .car-stage .thumb.empty { color: #c9c9cc; }
+html body .car-tags { font-family: var(--print); border-top: 1px solid #3c3d42; }
+html body .car-stats { border-top: 1px solid #3c3d42; border-bottom: 1px solid #3c3d42; }
+html body .car-stats > div + div { padding-left: 8px; border-left: 1px solid rgba(60, 61, 66, 0.45); }
+html body .car-stats dt { font-family: var(--print); text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
+html body .car-stats dd { font-family: var(--print); }
+html body .car-sheet :is(.car-tags, .car-stats) { mix-blend-mode: multiply; text-shadow: 0 0 0.4px currentColor; }
+/* los botones siguen siendo negros: su texto, claro */
+html body .car-sheet button:not(.primary):not(.danger) { color: #f1ece0; -webkit-text-fill-color: #f1ece0; }
+html body .car-sheet :is(.muted, label, p) { color: #3c3d42; }
+@keyframes sheet-up { from { opacity: 0; transform: translateY(46px); } }
+@keyframes car-in { 0% { opacity: 0; transform: translateX(70%) skewX(-6deg); } 60% { opacity: 1; transform: translateX(-2.5%) skewX(2.5deg); } 80% { transform: translateX(0.8%) skewX(-0.8deg); } 100% { transform: none; } }
+html body .car-stage::before { content: ''; position: absolute; z-index: 2; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.16) 50%, transparent 60%); transform: translateX(-110%); animation: glass 0.9s ease-out 0.45s; pointer-events: none; }
+@keyframes glass { to { transform: translateX(110%); } }
+@media (prefers-reduced-motion: reduce) {
+  html body .car-stage::before { animation: none; }
+  @keyframes sheet-up { from { opacity: 0; } }
+  @keyframes car-in { from { opacity: 0; } }
+}
+html body .shelf-plaque :is(span, small) { text-transform: uppercase !important; }
+html body .shelf .shelf-plaque { align-items: center; }
+@media (max-width: 899px) { html body .shelf li.wide { display: none; } }
+/* el pasador del gancho queda por delante de la anilla: la llave cuelga de él */
+/* la parte de la varilla y la punta que quedan delante de la anilla */
+html body .shelf li:not(.hook-free)::after { content: ''; position: absolute; z-index: 3; top: calc(5px + min(100cqi, 132px) * 0.0759 - 8.76px); left: 50%; width: 14px; height: 16px; margin-left: -7px; background: url('/art/garage/hook-front.webp') center / contain no-repeat; pointer-events: none; }
+@media (max-width: 899px) { html body .shelf .shelf-plaque { width: 40px; padding: 20px 1px; } html body .shelf-plaque span { font-size: 0.9rem; } html body .shelf-plaque small { font-size: 0.62rem; } }
+/* la etiqueta de cada balda: una chapa de aluminio cepillado renderizada (scripts/render-hardware.py, con la foto «Brushed aluminum» de floydian.pulse, CC0, Wikimedia Commons), con bisel y dos tornillos de estrella; los extremos no se estiran y la categoría va estampada */
+html body .shelf .shelf-plaque { width: 34px; margin: 18px 0 12px; padding: 2px 2px; align-self: center; max-height: calc(100% - 30px); border: solid transparent; border-width: 26px 0; border-radius: 0; border-image: url('/art/garage/plate.webp') 104 0 fill / 26px 0 stretch; background: none !important; box-shadow: none; filter: drop-shadow(2px 4px 3px rgba(0, 0, 0, 0.6)); color: #34383e !important; -webkit-text-fill-color: #34383e; text-shadow: 0 -1px 0 rgba(255, 255, 255, 0.85), 0 1px 0 rgba(0, 0, 0, 0.35); transform: rotate(180deg); }
+html body .shelf-plaque span { font-family: var(--poster) !important; font-size: 1.15rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase !important; }
+@media (max-width: 899px) { html body .shelf .shelf-plaque { width: 28px; padding: 2px 1px; border-width: 22px 0; border-image-width: 22px 0; } html body .shelf-plaque span { font-size: 0.95rem; } }
+/* el nombre del coche: un trozo de cinta de carrocero pegado al fondo bajo su llave, escrito a rotulador */
+html body .hook-tag { display: grid; justify-items: center; max-width: calc(100% - 2px); margin-top: 8px; padding: 5px 8px 4px; background: url('/art/welcome/tape.webp') center / cover; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); rotate: -1.6deg; }
+html body .shelf li:nth-child(even) .hook-tag { rotate: 1.8deg; }
+html body .shelf li:nth-child(3n) .hook-tag { rotate: -0.5deg; }
+html body .hook-tag :is(.hook-make, .hook-model) { white-space: normal; overflow: visible; text-align: center; line-height: 1.1; color: #1b1a1f !important; -webkit-text-fill-color: #1b1a1f; text-shadow: none !important; font-family: 'Ink Free', 'Segoe Print', 'Comic Sans MS', cursive !important; font-weight: 700; mix-blend-mode: multiply; }
+html body .hook-tag .hook-make { margin-top: 0; font-size: 0.9rem; letter-spacing: 0.03em; text-transform: uppercase !important; }
+html body .hook-tag .hook-model { font-size: 0.74rem; text-transform: none; opacity: 0.85; }
+@media (max-width: 899px) { html body .hook-tag { padding: 4px 5px 3px; } html body .hook-tag .hook-make { font-size: 0.74rem; letter-spacing: 0; } html body .hook-tag .hook-model { font-size: 0.66rem; } }
+/* el fondo del hueco: la luz entra por delante y arriba, las esquinas quedan en sombra */
+html body .shelf ul { box-shadow: inset 0 0 34px rgba(0, 0, 0, 0.5), inset 0 22px 24px -12px rgba(0, 0, 0, 0.6), inset 14px 0 18px -10px rgba(0, 0, 0, 0.45); }
+
+/* la foto de la llave real cuelga recta, y la ficha deja elegir otra */
+html body .key-chooser { margin: 8px 12px 0; }
+html body .key-chooser .actions { margin: 0; }
+html body .key-chooser label:focus-within { outline: 3px solid var(--lime); }
+html body .key-chooser ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+html body .key-chooser li button { width: 100%; padding: 0 !important; aspect-ratio: 1; overflow: hidden; background: #fff !important; }
+html body .key-chooser img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* la zona sensible es el botón, quieto: si fuera la llave, al balancearse entraría y saldría del cursor sin parar */
+html body .hang { pointer-events: none; }
+
+/* ---- Crono GPS: preparación, pantalla de conducción, tandas y repetición ---- */
+html body .crono-setup { display: grid; gap: 12px; }
+html body .crono-setup .field, html body .crono-studio .field { display: grid; gap: 6px; margin: 0; }
+html body .crono-setup :is(select, input) { width: 100%; text-transform: none; letter-spacing: normal; font-size: 1rem; color: var(--text); }
+html body .crono-setup .actions { margin: 0; }
+html body .crono-setup .actions button { flex: 1 1 140px; }
+html body .crono-ready { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+html body :is(.crono-ready, .crono-nums) dt { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+html body :is(.crono-ready, .crono-nums) dd { margin: 0; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+html body .crono-go { min-height: 64px; font-size: 1.5rem; }
+html body .crono-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+html body .crono-list button { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; padding: 10px 14px !important; text-align: left; }
+html body .crono-list span { font-size: 0.78rem; color: var(--muted); text-transform: none; }
+html body .crono-list em { grid-area: 1 / 2 / 3 / 3; align-self: center; font-style: normal; font-size: 1.4rem; color: var(--lime); font-variant-numeric: tabular-nums; }
+html body .crono-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; text-align: center; }
+html body .crono > .actions { margin: 12px 0; }
+
+html body .crono-hud { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); background: #07090a; color: #fff; text-align: center; user-select: none; }
+html body .crono-hud > * { margin: 0; flex: none; }
+html body .crono-hud header { display: flex; justify-content: space-between; gap: 10px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; color: #9aa0a6; }
+html body .crono-lapno { text-transform: uppercase; letter-spacing: 0.2em; color: var(--lime); }
+html body .crono-time { font: 700 clamp(3.4rem, 19vw, 9rem) / 1 var(--poster); font-variant-numeric: tabular-nums; }
+html body .crono-delta { align-self: center; min-width: 7ch; padding: 2px 18px; font: 700 clamp(2rem, 10vw, 4rem) / 1.15 var(--poster); font-variant-numeric: tabular-nums; background: #1d2124; }
+html body .crono-delta.fast { background: #12823a; }
+html body .crono-delta.slow { background: #c0112a; }
+html body .crono-hud .crono-nums { margin: 4px 0; }
+html body .crono-hud .crono-nums dd { font-size: clamp(1.4rem, 7vw, 2.6rem); }
+html body .crono-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; justify-items: center; flex: 1 1 0; min-height: 110px; }
+html body .crono-gauges svg { width: 100%; height: 100%; max-height: 260px; }
+html body :is(.crono-gauges, .crono-stage) .road { fill: none; stroke: #6d747a; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+html body :is(.crono-gauges, .crono-stage) .car.a { fill: var(--lime); }
+html body :is(.crono-gauges, .crono-stage) .car.b { fill: var(--pink); }
+html body .crono-gauges .ring { fill: none; stroke: #343a3f; stroke-width: 1.5; }
+html body .crono-hud .actions { justify-content: center; margin-top: auto; }
+html body .crono-hud .actions button { flex: 1 1 130px; min-height: 58px; }
+html body .crono-hud .crono-stop { background: #c0112a !important; color: #fff !important; }
+html body .crono-hud.done { justify-content: center; gap: 14px; }
+html body .crono-hud.done .actions { margin-top: 0; }
+
+html body .crono-stage { perspective: 700px; }
+html body .crono-stage svg { display: block; width: 100%; max-height: 420px; margin: 0 auto; transition: transform 0.28s cubic-bezier(0.77, 0, 0.175, 1); }
+html body .crono-stage.tilt svg { transform: rotateX(52deg) rotateZ(-18deg) scale(0.92); }
+html body .crono-readout { display: flex; justify-content: center; gap: 18px; margin: 6px 0; font-variant-numeric: tabular-nums; }
+html body .crono-readout .a { color: var(--lime); }
+html body .crono-readout .b { color: var(--pink); }
+html body .crono-scrub { width: 100%; }
+html body .crono-studio { display: grid; gap: 10px; margin-top: 10px; }
+html body .crono-studio :is(video, canvas) { width: 100%; max-height: 320px; background: #000; object-fit: contain; }
+@media (orientation: landscape) and (max-height: 520px) {
+  html body .crono-hud { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; align-content: start; column-gap: 18px; }
+  html body .crono-hud :is(header, .errors, .actions) { grid-column: 1 / -1; }
+  html body .crono-lapno { grid-column: 1; }
+  html body .crono-time { grid-column: 1; font-size: clamp(3rem, 11vw, 6rem); }
+  html body .crono-delta { grid-column: 1; justify-self: center; font-size: 2.4rem; }
+  html body .crono-hud .crono-nums dd { font-size: 1.5rem; }
+  html body .crono-hud .actions button { min-height: 46px; }
+  html body .crono-hud .crono-nums { grid-column: 1; }
+  html body .crono-gauges { grid-column: 2; grid-row: 2 / span 4; height: 100%; }
+  html body .crono-hud.done { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) { html body .crono-stage svg { transition: none; } }
+/* ajustar la línea de la vuelta: la vuelta en verde sobre el circuito y una cruceta para moverla */
+html body .crono-stage .lap { fill: none; stroke: var(--lime); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; opacity: 0.9; }
+html body .crono-pad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 6px; justify-content: center; margin: 8px 0; }
+html body .crono-pad button { min-width: 0; padding: 0; font-size: 1.1rem; touch-action: manipulation; }
+html body .crono-pad .up { grid-area: 1 / 2; } html body .crono-pad .left { grid-area: 2 / 1; } html body .crono-pad .step { grid-area: 2 / 2; font-size: 0.8rem; }
+html body .crono-pad .right { grid-area: 2 / 3; } html body .crono-pad .down { grid-area: 3 / 2; }
+
+/* ── pulido: curvas comunes, foco, zonas táctiles, bienvenida y cabeceras que no recortan ── */
+:root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); }
+/* el foco con teclado usa el verde de la marca, no el rojo del tema base */
+html body :focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+html body :is(h2, h3) { text-wrap: balance; }
+html body :is(p, li, figcaption, .notice) { text-wrap: pretty; }
+/* las barras de título pasan a otra línea en vez de aplastar los botones */
+html body .bar { flex-wrap: wrap; gap: 10px 12px; }
+html body .bar > :is(button, a, .bar-actions) { flex: 0 0 auto; }
+/* dedo: botones pequeños con zona de pulsación de 40 px (el borde de color no cambia) */
+@media (pointer: coarse) {
+  html body :is(.chips, .arow-actions, .type-switch, .ana .bar-actions, .lb-tabs) button { min-height: 40px; }
+}
+/* los gráficos se leen sobre fondo sólido, no sobre las siluetas de la escena */
+html body .chart { background: var(--strip); }
+
+/* inicio, pantalla ancha: el menú reparte las tiras a lo alto del pase en vez de quedarse corto y dejar un hueco debajo */
+@media (min-width: 1100px) {
+  html body .mm .gh-menu { align-self: stretch; grid-auto-rows: minmax(44px, 1fr); gap: clamp(4px, 1.1vh, 12px); }
+  html body .gh-tile b { font-size: clamp(1.25rem, 2.5vh, 1.75rem); }
+  html body .gh-tile .gh-icon, html body .gh-tile svg { width: clamp(24px, 3vh, 34px); height: clamp(24px, 3vh, 34px); }
+}
+
+/* ── inicio: al pasar por las tiras, el verde las barre desde la izquierda y la tira se adelanta; la inclinación no se pierde ── */
+html body .gh-tile { position: relative; transition: translate 200ms var(--ease-out), transform 140ms var(--ease-out); }
+html body .gh-tile::before { content: ''; position: absolute; inset: 0; z-index: 0; background: var(--lime); transform: scaleX(0); transform-origin: right; transition: transform 220ms var(--ease-out); }
+html body .gh-tile > * { position: relative; z-index: 1; transition: color 140ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  html body .gh-tile:is(:hover, :focus-visible)::before { transform: scaleX(1); transform-origin: left; }
+  html body .gh-tile:is(:hover, :focus-visible) { translate: 8px 0; transform: rotate(-1.5deg) !important; box-shadow: none !important; }
+}
+html body .gh-tile:active { transform: rotate(-1.5deg) scale(0.98) !important; }
+/* movimiento reducido: el barrido de color se queda (no marea), solo se quita el desplazamiento */
+@media (prefers-reduced-motion: reduce) {
+  html body .gh-tile:is(:hover, :focus-visible) { translate: none; }
+  html body .gh-tile::before { transition-duration: 160ms; }
+}

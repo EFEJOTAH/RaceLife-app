@@ -1,0 +1,145 @@
+/* ---- Inicio estilo menú de Gran Turismo 7: mosaicos grandes en fila, el elegido se agranda ---- */
+.gh { display: grid; gap: 22px; padding-bottom: 30px; }
+.gh-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.gh-brand { font: 900 1.4rem var(--font); font-style: italic; text-transform: uppercase; letter-spacing: 0.08em; }
+.gh-brand::before { content: ''; display: inline-block; width: 6px; height: 1.1em; margin-right: 10px; vertical-align: -0.15em; background: var(--f1); transform: skewX(-18deg); }
+.gh-date { margin-right: auto; color: var(--muted); text-transform: capitalize; font-size: 0.85rem; letter-spacing: 0.06em; }
+.gh-menu { display: flex; gap: 10px; padding: 36px 6px 44px; overflow-x: auto; scroll-snap-type: x proximity; background: radial-gradient(70% 90% at 50% 40%, rgba(var(--team-rgb), 0.2), transparent 70%); border-radius: 24px; }
+.gh-tile { flex: 1 0 118px; max-width: 170px; min-height: 210px; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; gap: 6px; padding: 18px 10px 16px; scroll-snap-align: center; color: var(--text); text-decoration: none; text-align: center; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 6px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02)); backdrop-filter: blur(8px); animation: gx-in 0.45s both; animation-delay: calc(var(--i, 0) * 60ms); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s, background 0.2s, box-shadow 0.25s; }
+@media (hover: hover) and (pointer: fine) { .gh-tile:hover { transform: translateY(-14px) scale(1.08); border-color: #fff; background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(var(--team-rgb), 0.18)); box-shadow: 0 22px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.4); z-index: 2; outline: none; } }
+.gh-tile:focus-visible { transform: translateY(-14px) scale(1.08); border-color: #fff; background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(var(--team-rgb), 0.18)); box-shadow: 0 22px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.4); z-index: 2; outline: none; }
+.gh-icon { display: grid; place-items: center; width: 64px; height: 64px; }
+.gh-icon svg { width: 52px; height: 52px; stroke-width: 1.4; }
+.gh-tile b { font: 800 0.82rem var(--font); letter-spacing: 0.16em; text-transform: uppercase; }
+.gh-tile small { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.04em; }
+@media (hover: hover) and (pointer: fine) { .gh-tile:hover small { color: var(--text); } }
+.gh-lower { display: grid; gap: 20px; }
+@media (min-width: 900px) { .gh-lower { grid-template-columns: minmax(260px, 340px) 1fr; align-items: start; } }
+.gh-profile { display: grid; gap: 12px; }
+.gh-h { margin: 0 0 8px; font: 800 0.8rem var(--font); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.gh-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gh-list li { display: grid; grid-template-columns: 96px 1fr auto auto; gap: 14px; align-items: center; padding: 10px 14px; border-left: 3px solid var(--f1); border-radius: 0 10px 10px 0; background: rgba(255, 255, 255, 0.05); font-size: 0.88rem; }
+.gh-list .gh-when { color: var(--muted); font-family: var(--mono); font-size: 0.78rem; }
+.gh-list b { font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .gh-tile { animation: none; transition: none; } }
+main:has(.gh) { max-width: 1280px; }
+.gh-menu { justify-content: center; }
+
+/* ---- Inicio: cuadro de mandos con widgets (cifras clave, barras, donut, torre de coches y récords) ---- */
+.hd { display: grid; gap: 14px; grid-template-columns: repeat(12, 1fr); }
+.hd > * { min-width: 0; }
+.hd-kpis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.hd-kpi { position: relative; padding: 14px 16px; border-radius: 14px; overflow: hidden; background: linear-gradient(135deg, rgba(var(--team-rgb), 0.28), rgba(255, 255, 255, 0.04) 70%); border: 1px solid rgba(255, 255, 255, 0.1); animation: gx-in 0.4s both; animation-delay: calc(var(--i, 0) * 60ms); }
+.hd-kpi::after { content: ''; position: absolute; right: -18px; top: -18px; width: 70px; height: 70px; border-radius: 50%; background: rgba(var(--team-rgb), 0.25); filter: blur(14px); }
+.hd-kpi small { display: block; font: 700 0.64rem var(--font); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.hd-kpi b { display: block; margin-top: 4px; font: 900 1.7rem/1 var(--mono); font-variant-numeric: tabular-nums; }
+.hd-kpi.best b { color: var(--t-purple, #c084fc); }
+.hd-card { grid-column: span 12; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.045); backdrop-filter: blur(8px); }
+@media (min-width: 900px) { .hd-card { grid-column: span 4; } .hd-wide { grid-column: span 12; } }
+.hd-card h3 { margin: 0 0 12px; font: 800 0.74rem var(--font); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.hd-card h3::before { content: ''; display: inline-block; width: 4px; height: 0.9em; margin-right: 8px; vertical-align: -0.1em; background: var(--f1); transform: skewX(-18deg); }
+.hd-bars { height: 150px; display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; align-items: end; }
+.hd-bar { height: 100%; display: grid; grid-template-rows: 1fr auto; gap: 4px; justify-items: center; }
+.hd-bar i { align-self: end; width: 100%; border-radius: 5px 5px 2px 2px; background: rgba(255, 255, 255, 0.1); transform-origin: bottom; animation: hd-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.hd-bar i.on { background: linear-gradient(180deg, var(--f1), rgba(var(--team-rgb), 0.45)); box-shadow: 0 0 12px rgba(var(--team-rgb), 0.5); }
+.hd-bar span { font: 700 0.6rem var(--mono); color: var(--muted); }
+@keyframes hd-grow { from { transform: scaleY(0); } }
+@keyframes hd-grow-x { from { stroke-dasharray: 0 400; } }
+.hd-tower, .hd-records { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.hd-tower li { display: grid; grid-template-columns: 22px minmax(0, 1.3fr) minmax(40px, 1fr) auto; gap: 8px; align-items: center; font-size: 0.82rem; }
+.hd-tower .pos { font: 900 0.9rem var(--mono); color: var(--muted); }
+.hd-tower .car { display: flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hd-tower .car .brand-logo { width: 16px; height: 16px; }
+.hd-tower .tw-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.hd-tower .tw-bar i { display: block; height: 100%; background: linear-gradient(90deg, rgba(var(--team-rgb), 0.5), var(--f1)); border-radius: 4px; animation: hd-bar-x 0.8s both; transform-origin: left; }
+@keyframes hd-bar-x { from { transform: scaleX(0); } }
+.hd-tower .km { font: 700 0.78rem var(--mono); }
+.hd-records li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 10px; border-left: 3px solid var(--t-purple, #c084fc); border-radius: 0 8px 8px 0; background: rgba(0, 0, 0, 0.25); }
+.hd-records .c { display: grid; font-weight: 700; font-size: 0.82rem; min-width: 0; }
+.hd-records .c small { color: var(--muted); font-weight: 500; }
+.hd-records b { font: 800 0.95rem var(--mono); color: var(--t-purple, #c084fc); }
+.hd-live { grid-column: 1 / -1; }
+.hd-live:empty { display: none; }
+.gh-menu { padding: 20px 6px 26px; }
+.gh-tile { min-height: 150px; }
+.gh-icon, .gh-icon svg { width: 40px; height: 40px; }
+@media (prefers-reduced-motion: reduce) { .hd-kpi, .hd-bar i, .hd-tower .tw-bar i { animation: none; } }
+@media (min-width: 900px) { .hd-half { grid-column: span 6; } }
+
+/* ---- Inicio: muro de boxes arriba (piloto con licencia, coche principal y última sesión) ---- */
+.gh-hero { position: relative; display: grid; gap: 14px; padding: 16px; border-radius: 24px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12); background: radial-gradient(60% 120% at 50% 0%, rgba(var(--team-rgb), 0.38), transparent 65%), linear-gradient(180deg, #14141c, #0b0b10); }
+.gh-hero::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 16px 16px; opacity: 0.85; }
+.gh-hero::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, transparent 0 40px, rgba(255, 255, 255, 0.025) 40px 42px); pointer-events: none; }
+.gh-hero > * { position: relative; z-index: 1; min-width: 0; }
+@media (min-width: 1000px) { .gh-hero { grid-template-columns: 310px minmax(0, 1fr) 290px; padding-top: 22px; } }
+.gh-driver { display: grid; gap: 10px; align-content: start; }
+.gh-licence { padding: 12px 14px; border-radius: 14px; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.1); }
+.gh-licence p { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; }
+.gh-licence p span { font: 700 0.64rem var(--font); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.gh-licence p b { font: 900 1.05rem var(--font); font-style: italic; text-transform: uppercase; }
+.gh-lic-bar { height: 9px; border-radius: 5px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.gh-lic-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, rgba(var(--team-rgb), 0.5), var(--f1)); box-shadow: 0 0 12px rgba(var(--team-rgb), 0.7); animation: hd-bar-x 1s both; transform-origin: left; }
+.gh-licence small { display: block; margin-top: 6px; color: var(--muted); font-size: 0.72rem; }
+.gh-main-car, .gh-session { position: relative; overflow: hidden; border-radius: 18px; padding: 16px 18px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(8px); }
+.gh-tag { grid-column: 1 / -1; display: inline-block; justify-self: start; margin-bottom: 4px; padding: 3px 10px; border-radius: 999px; background: var(--f1); font: 800 0.62rem var(--font); letter-spacing: 0.16em; text-transform: uppercase; color: #fff; }
+.gh-main-car dl, .gh-session dl { margin: 0 0 10px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.gh-main-car dl > div, .gh-session dl > div { padding: 6px 10px; border-left: 3px solid var(--f1); border-radius: 0 8px 8px 0; background: rgba(0, 0, 0, 0.3); }
+.gh-main-car dt, .gh-session dt { font: 700 0.58rem var(--font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.gh-main-car dd, .gh-session dd { margin: 1px 0 0; font: 800 0.95rem var(--mono); }
+.gh-main-car .best, .gh-session .best { border-left-color: var(--t-purple, #c084fc); }
+.gh-main-car .best dd, .gh-session .best dd { color: var(--t-purple, #c084fc); }
+.gh-link { color: #fff; font: 700 0.78rem var(--font); letter-spacing: 0.06em; text-decoration: none; border-bottom: 2px solid var(--f1); }
+.gh-session { display: grid; gap: 4px; align-content: start; }
+.gh-session h3 { margin: 4px 0 0; font: 900 1.2rem var(--font); font-style: italic; text-transform: uppercase; }
+.gh-sub { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }
+.gh-reg { margin-top: 8px; width: 100%; }
+.gh-empty { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: reduce) { .gh-lic-bar i { animation: none; } }
+/* coche principal: foto arriba a todo el ancho y datos debajo, para que las proporciones no se aprieten */
+
+.gps-km{font-size:3.5rem;font-weight:800;margin:.5rem 0;font-variant-numeric:tabular-nums}
+
+/* iPhone: nada se sale del ancho de la pantalla */
+@media (max-width: 600px) {
+  .bar { flex-wrap: wrap; }
+  .ses-pick, .ses-pick select, .panel input[type=file] { width: 100%; max-width: 100%; min-width: 0; }
+}
+
+/* Fotos de coche: el hueco tiene alto fijo y la imagen lo rellena entera (sin porcentajes de alto, que Safari resuelve distinto). */
+
+/* Logos de marca: emblema blanco sin fondo (archivos propios en public/logos), grandes. */
+.brand-logo:not(.brand-mark) { width: 34px; height: 34px; opacity: 0.95; }
+.brand-logo { filter: none; }
+.brand-mark { filter: none; opacity: 0.07; }
+.hd-tower .car .brand-logo { width: 34px; height: 34px; }
+
+/* Clasificación del circuito: páginas de 10 tiempos */
+.lb-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; font: 700 0.8rem var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lb-pager button { padding: 6px 14px; }
+
+/* Sección «En directo»: las dos últimas sesiones guardadas */
+
+/* ---- En directo: volante grande, marcha grande, pedales juntos y la velocidad en pequeño ---- */
+.wheel svg { width: 100%; max-width: 300px; height: auto; }
+.wheel figcaption b { font-size: 1.25rem; }
+.wheel-g { transition: transform 0.08s linear; }
+.wheel .rim { fill: none; stroke: #d7d9e0; stroke-width: 9; }
+.wheel .spoke { fill: none; stroke: #d7d9e0; stroke-width: 9; stroke-linecap: round; }
+.wheel .hub { fill: #15161b; stroke: #d7d9e0; stroke-width: 4; }
+.wheel .mark { stroke: #ffd21f; stroke-width: 6; stroke-linecap: round; }
+.cl-side { display: grid; justify-items: center; gap: 16px; }
+/* marcha de estilo rally: caja negra con cifra ámbar luminosa */
+.pedals { display: flex; align-items: flex-end; justify-content: center; gap: 24px; padding: 16px 22px 12px; border-radius: 6px; background: #343434; }
+.pedal [role='meter'] { position: relative; width: 36px; height: 134px; border-radius: 5px; overflow: hidden; background: #1d1c1b; }
+.pedal [role='meter'] i { position: absolute; inset: auto 0 0; transition: height 0.06s linear; }
+.pedal [role='meter'] b { position: absolute; top: 9px; left: 0; right: 0; text-align: center; color: #fff; font: 700 0.95rem var(--mono); text-shadow: 0 1px 3px #000; }
+.pedal.gas i { background: #3ddc84; }
+.pedal.brake i { background: #ff4d4d; }
+@media (max-width: 640px) {
+  .wheel svg { max-width: 240px; }
+}
+
+/* Imagen del circuito subida a mano: ocupa el sitio del mapa */
+.thumb.circuit-img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; border-radius: 12px; background: rgba(0, 0, 0, 0.25); }
+.card-map .thumb.circuit-img { max-height: 160px; }
+

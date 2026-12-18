@@ -1,0 +1,24 @@
+/* Apartado de tramos */
+.tramos .actions { flex-wrap: wrap; }
+.tramos label { display: grid; gap: 4px; margin-top: 10px; }
+.tramos .tramo-check { display: flex; align-items: center; gap: 8px; }
+.tramo-check input { width: auto; flex: none; }
+.tramos > .notice { background: var(--surface); }
+.tramo-search { display: flex; gap: 8px; }
+.tramo-search input { flex: 1; min-width: 0; }
+.tramo-map { position: relative; height: min(56vh, 520px); min-height: 320px; overflow: hidden; margin-top: 10px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: #222; touch-action: none; cursor: crosshair; user-select: none; }
+.tramo-map img { position: absolute; width: 256px; height: 256px; max-width: none; pointer-events: none; }
+.tramo-map svg { position: absolute; inset: 0; pointer-events: none; }
+.tramo-map polyline { fill: none; stroke: var(--f1); stroke-width: 5px; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000); }
+.tramo-map .tramo-pin { position: absolute; transform: translate(-50%, -50%); min-height: 0; min-width: 28px; height: 28px; padding: 0 8px; border: 2px solid #fff; border-radius: 14px; background: #000; color: #fff; font-size: 0.75rem; }
+.tramo-zoom { position: absolute; top: 8px; left: 8px; display: grid; gap: 4px; }
+.tramo-zoom button { width: 40px; height: 40px; padding: 0; background: var(--material); font-size: 1.3rem; }
+.tramo-layers { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+.tramo-layers button:not(.primary) { background: var(--material); }
+.tramo-credit { position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.65rem; }
+.tramo-stats { display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0 0; }
+.tramo-stats dt { color: var(--muted); font-size: 0.75rem; }
+.tramo-stats dd { margin: 0; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tramo-list > li { list-style: none; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.tramo-list { margin: 0; padding: 0; }
+.tramo-notes { max-height: 260px; overflow-y: auto; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,36 @@
+{
+  "name": "racelife-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RaceLife para Windows",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "pack": "node pack.mjs",
+    "installer": "node pack.mjs && electron-builder --win nsis --prepackaged ../release/RaceLife"
+  },
+  "build": {
+    "appId": "local.racelife.desktop",
+    "productName": "RaceLife",
+    "copyright": "RaceLife",
+    "directories": { "output": "../release/installer" },
+    "win": { "icon": "icon.ico", "target": "nsis", "signAndEditExecutable": false },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RaceLife",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "RaceLife-Setup-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "rcedit": "^5.0.2"
+  }
+}

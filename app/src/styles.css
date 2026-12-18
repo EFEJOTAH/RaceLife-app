@@ -1,0 +1,8 @@
+/* El orden importa: cada archivo puede pisar reglas de los anteriores. */
+@import './styles/01-base.css';
+@import './styles/02-tema.css';
+@import './styles/03-fichas.css';
+@import './styles/04-sesion-analisis.css';
+@import './styles/05-garaje.css';
+@import './styles/06-inicio.css';
+@import './styles/07-circuitos-y-herramientas.css';

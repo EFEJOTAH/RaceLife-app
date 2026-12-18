@@ -1,0 +1,146 @@
+import { useEffect, useState } from 'preact/hooks'
+import { fillCircuitData, putCircuitPhoto } from '../../circuits/autoFill'
+import { listActivities, listCircuits, listVehicles } from '../../db/repo'
+import { countryCodeFromName } from '../../domain/countries'
+import { byMode } from '../../domain/mode'
+import { PLACE_SORTS, shownPlaces, type PlaceSort } from '../../domain/places'
+import type { Circuit } from '../../domain/types'
+import '../../places.css'
+import { ActivityForm } from '../activities/ActivityForm'
+import { CircuitForm } from './CircuitForm'
+import { CircuitSheet } from './CircuitSheet'
+import { getMode } from '../shared/mode'
+import { PLACES, placeHref, usePlace } from '../shared/nav'
+import { PlaceCard } from './PlaceCard'
+import { SearchBox } from '../shared/SearchBox'
+import { useLive } from '../session/useLive'
+
+type View = { kind: 'list' } | { kind: 'sheet'; id: string } | { kind: 'form'; circuit?: Circuit } | { kind: 'log'; id: string }
+
+export function Circuits() {
+  const allCircuits = useLive(listCircuits)
+  const allActivities = useLive(listActivities)
+  const allVehicles = useLive(listVehicles)
+  const [view, setView] = useState<View>({ kind: 'list' })
+  const [query, setQuery] = useState('')
+  const [sim, setSim] = useState('')
+  const [sort, setSort] = useState<PlaceSort>('name')
+  const [layout, setLayout] = useState('grid')
+  const [bulk, setBulk] = useState<{ busy: boolean; text: string }>()
+  const place = usePlace()
+  // elegir otro tipo en el menú lleva a su lista
+  const mode = getMode()
+  useEffect(() => { setView({ kind: 'list' }); setSim('') }, [place, mode])
+
+  if (!allCircuits || !allActivities || !allVehicles) return null
+  const { circuits, activities, vehicles } = byMode(getMode(), allVehicles, allActivities, allCircuits)
+  const toList = () => setView({ kind: 'list' })
+
+  if (view.kind === 'form') {
+    return <CircuitForm circuit={view.circuit} kind={place.kind} onDone={toList} />
+  }
+  if (view.kind === 'log') {
+    return <ActivityForm circuitId={view.id} onSaved={toList} onCancel={toList} />
+  }
+  if (view.kind === 'sheet') {
+    const circuit = circuits.find((c) => c.id === view.id)
+    if (circuit) {
+      return (
+        <CircuitSheet circuit={circuit} onBack={toList} onLog={() => setView({ kind: 'log', id: circuit.id })} onEdit={() => setView({ kind: 'form', circuit })} />
+      )
+    }
+    // el circuito se borró: vuelve a la lista
+    queueMicrotask(toList)
+    return null
+  }
+
+  /** Completa con IA todas las localizaciones: foto de internet, país con bandera, longitud y descripción (solo lo que falta). */
+  async function completeAll() {
+    const todo = circuits!.filter((c) => !c.imageId || !(c.countryCode ?? countryCodeFromName(c.country)) || (!c.lengthKm && c.kind !== 'stage') || !c.notes)
+    if (todo.length === 0) {
+      setBulk({ busy: false, text: 'Todas las localizaciones ya tienen foto y datos.' })
+      return
+    }
+    let data = 0
+    let photos = 0
+    let stopped = ''
+    for (const [i, c] of todo.entries()) {
+      setBulk({ busy: true, text: `Completando ${i + 1} de ${todo.length}: ${c.name}…` })
+      try {
+        if ((await fillCircuitData(c)).fields.length) data++
+        const fresh = (await listCircuits()).find((x) => x.id === c.id) ?? c
+        if (!fresh.imageId && (await putCircuitPhoto(fresh))) photos++
+      } catch (err) {
+        stopped = err instanceof Error ? ` Se detuvo: ${err.message}` : ' Se detuvo por un error.'
+        break
+      }
+    }
+    setBulk({ busy: false, text: `Listo: datos en ${data} y fotos en ${photos} de ${todo.length} localizaciones.${stopped}` })
+  }
+
+  const shown = shownPlaces(circuits, activities, { kind: place.kind, sim, text: query, sort })
+  const sims = [...new Set(circuits.flatMap((c) => c.sim ?? []))].sort()
+  const filtering = query !== '' || sim !== ''
+
+  return (
+    <section class="locs">
+      <header class="locs-top">
+        <span>
+          {circuits.length > 0 && <button onClick={completeAll} disabled={bulk?.busy}>{bulk?.busy ? 'Completando…' : 'Completar con IA'}</button>}
+          <button class="primary" onClick={() => setView({ kind: 'form' })}>Añadir</button>
+        </span>
+      </header>
+      <h1>Localizaciones</h1>
+      <nav class="locs-kinds" aria-label="Tipo de localización">
+        {PLACES.map((p) => (
+          <a key={p.slug} href={placeHref(p.slug)} aria-current={p === place ? 'true' : undefined}>
+            {p.label} <small>{circuits.filter((c) => !p.kind || c.kind === p.kind).length}</small>
+          </a>
+        ))}
+      </nav>
+      {bulk && <p class={bulk.busy ? 'notice' : 'notice ok'} role="status">{bulk.text}</p>}
+      {circuits.length > 0 && (
+        <div class="locs-tools">
+          <SearchBox value={query} onInput={setQuery} label="Buscar por nombre" />
+          <label>
+            Orden
+            <select value={sort} onChange={(e) => setSort(e.currentTarget.value as PlaceSort)}>
+              {Object.entries(PLACE_SORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+          {sims.length > 0 && (
+            <label>
+              Simulador
+              <select value={sim} onChange={(e) => setSim(e.currentTarget.value)}>
+                <option value="">Todos</option>
+                {sims.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+          )}
+          <label>
+            Vista
+            <select value={layout} onChange={(e) => setLayout(e.currentTarget.value)}>
+              <option value="grid">Cuadrícula</option>
+              <option value="list">Lista</option>
+            </select>
+          </label>
+        </div>
+      )}
+      {shown.length === 0 ? (
+        <p class="empty-state">
+          {filtering ? (
+            <>Ninguna coincide. <button onClick={() => { setQuery(''); setSim('') }}>Quitar filtros</button></>
+          ) : 'Aún no hay nada aquí. Pulsa «Añadir».'}
+        </p>
+      ) : (
+        <ul class={`locs-grid${layout === 'list' ? ' list' : ''}`}>
+          {shown.map((c) => (
+            <li key={c.id}>
+              <PlaceCard circuit={c} activities={activities.filter((a) => a.circuitId === c.id)} vehicles={vehicles} onOpen={() => setView({ kind: 'sheet', id: c.id })} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
