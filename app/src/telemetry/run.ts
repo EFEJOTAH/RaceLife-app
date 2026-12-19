@@ -136,6 +136,7 @@ export function createRun() {
   let trace: LatLon[] = []
   let maxKmh = 0
   let stash: LapRun | undefined // lo recorrido antes del último reinicio de la sesión
+  let stashFrames: Frame[] = [] // sus muestras: si el aviso de vuelta llega tras el reinicio del contador (Rally en karting, a veces circuitos), la vuelta está aquí
   let sectors: number[] = []
   let lastSector: number | undefined
   let fuelStart: number | undefined
@@ -159,7 +160,7 @@ export function createRun() {
       if (last !== undefined && s.dist < last - 1) {
         // la sesión se reinició: el contador vuelve a cero; lo anterior se guarda por si hay que registrarlo como abandonado
         // menos de 100 m (lo rodado tras la meta) no es un intento: guardarlo haría que el siguiente se midiera como ese resto
-        if (start !== undefined && last - start >= 100) stash = { distanceM: Math.max(0, last - start), trace, maxKmh, driveMs } // sin sectores ni consumo: un intento cortado no cuenta para eso
+        if (start !== undefined && last - start >= 100) { stash = { distanceM: Math.max(0, last - start), trace, maxKmh, driveMs }; stashFrames = frames } // sin sectores ni consumo: un intento cortado no cuenta para eso
         reset(s.dist)
       }
       start ??= s.dist
@@ -189,6 +190,7 @@ export function createRun() {
     abandoned(): LapRun | undefined {
       const r = stash ?? this.lap()
       stash = undefined
+      stashFrames = []
       return r
     },
     /** Lo recorrido en el intento en curso, sin consumirlo. */
@@ -198,6 +200,21 @@ export function createRun() {
     /** `ms` es el tiempo oficial de la vuelta; `at`, cuándo se cruzó la meta (reloj de las muestras) si el aviso llega tarde. */
     lap(ms?: number, at?: number): LapRun | undefined {
       if (start === undefined || last === undefined) return undefined
+      // el contador de distancia se reinició justo al cruzar la meta: la vuelta que se acaba de terminar es la guardada, no los metros de la siguiente
+      if (stash && stashFrames.length && last - start < 100 && (at === undefined || !stashFrames.length || at >= stashFrames[stashFrames.length - 1].t)) {
+        const old = stash, oldFrames = stashFrames
+        stash = undefined
+        stashFrames = []
+        const clocked = byClock(oldFrames)
+        const timed = clocked ?? (ms ? timedLap(oldFrames, ms) : fromMoving(oldFrames))
+        const cut = !clocked && !!ms && !timed.length
+        const lapM = (clocked || ms) && timed.length ? timed[timed.length - 1].d : undefined
+        const first = timed[0], final = timed[timed.length - 1]
+        const closeM = timed.length > 1 && [first.x, first.z, final.x, final.z].every(Number.isFinite) ? Math.hypot(first.x - final.x, first.z - final.z) : undefined
+        const profile = buildProfile(timed)
+        const secs = thirdsOf(profile, ms)
+        return { ...old, ...(profile ? { profile } : {}), ...(lapM !== undefined ? { lapM } : {}), ...(closeM !== undefined ? { closeM } : {}), ...(cut ? { cut } : {}), ...(secs ? { sectors: secs } : {}) }
+      }
       // lo posterior al cruce de meta ya es de la vuelta siguiente
       let n = frames.length
       if (at !== undefined) while (n > 1 && frames[n - 1].t > at) n--

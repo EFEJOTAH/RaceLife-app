@@ -24,7 +24,7 @@ export function LapAnalysis({ open }: { open?: LapTrace }) {
   const mine = new Set(vehicles.filter((v) => v.type === getMode()).map((v) => v.id))
   const traces = allTraces.filter((t) => mine.has(t.vehicleId))
 
-  const circuitIds = [...new Set(traces.map((t) => t.circuitId))]
+  const circuitIds = [...new Set([...traces].sort((a, b) => b.at - a.at).map((t) => t.circuitId))] // el primero es el de la última vuelta
   const cid = circuitId && circuitIds.includes(circuitId) ? circuitId : circuitIds[0]
   const inCircuit = traces.filter((t) => t.circuitId === cid)
   const vehicleIds = [...new Set(inCircuit.map((t) => t.vehicleId))]
