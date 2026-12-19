@@ -100,7 +100,8 @@ async function bestMsOf(circuitId: string): Promise<number | undefined> {
  */
 export async function recordLap(lap: AcLap, session: AcSession | undefined, now = new Date(), sim = AC_SIM, run?: LapRun, partialMode: boolean | 'auto' = false): Promise<Activity> {
   // 'auto' (fin de un tramo de Rally): cuenta como terminado si llega al 95 % del intento más largo ya guardado en ese circuito
-  // sin tiempo no hay vuelta que anotar; el resto se anotan todas, también la de salida de boxes y las muy rápidas o lentas
+  // sin tiempo no hay vuelta; la de salida de boxes (no acaba donde empezó) suma distancia pero no se anota. El resto, todas, rápidas o lentas.
+  // shortcut: margen de 300 m o el 2 % de la vuelta (Nordschleife: ~400 m), subir si se ven vueltas buenas descartadas
   let partial = partialMode !== false || !(lap.ms > 0)
   const vehicle = await ensureVehicle(lap.car, sim)
 
@@ -128,6 +129,8 @@ export async function recordLap(lap: AcLap, session: AcSession | undefined, now 
       circuit = await saveCircuit({ ...circuit, kind: kindFromTrace(circuit.kind, points), trace: simplifyTrace(points, MAX_TRACE_POINTS), traceSource: 'telemetry', lengthKm: bad || circuit.traceSource === 'telemetry' || circuit.lengthKm === undefined ? round(lapM / 1000, 3) : circuit.lengthKm })
     }
     circuitId = circuit.id
+    // solo en circuito (un tramo de rally acaba lejos de donde empieza)
+    if (kind === 'circuit' && run?.closeM !== undefined && run.closeM > Math.max(300, (run.lapM ?? 0) * 0.02)) partial = true
   }
 
   const date = today(now)
