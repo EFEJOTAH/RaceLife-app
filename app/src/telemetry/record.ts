@@ -11,8 +11,6 @@ import { lengthPlausible } from './stageEnd'
 const MAX_LAPS = 500 // mismo tope que la validación de actividades
 const MIN_LAP_M = 500 // una vuelta con menos recorrido no es una vuelta (pit, reinicio…): no vale para el mapa
 const MIN_TRACE_POINTS = 50
-const MAX_CLOSE_M = 300 // una vuelta de circuito acaba donde empezó; si no, es la de salida de boxes (el juego la cronometra desde la salida)
-const TOO_FAST = 0.75 // una vuelta un 25 % más rápida que tu mejor con ese coche no es real
 const MAX_TRACE_POINTS = 300
 
 const norm = (s: string) => s.trim().toLowerCase()
@@ -102,7 +100,8 @@ async function bestMsOf(circuitId: string): Promise<number | undefined> {
  */
 export async function recordLap(lap: AcLap, session: AcSession | undefined, now = new Date(), sim = AC_SIM, run?: LapRun, partialMode: boolean | 'auto' = false): Promise<Activity> {
   // 'auto' (fin de un tramo de Rally): cuenta como terminado si llega al 95 % del intento más largo ya guardado en ese circuito
-  let partial = partialMode !== false
+  // sin tiempo no hay vuelta que anotar; el resto se anotan todas, también la de salida de boxes y las muy rápidas o lentas
+  let partial = partialMode !== false || !(lap.ms > 0)
   const vehicle = await ensureVehicle(lap.car, sim)
 
   let circuitId: string | undefined
@@ -114,7 +113,7 @@ export async function recordLap(lap: AcLap, session: AcSession | undefined, now 
     const points = run ? mapPoints(run) : []
     const lapM = run?.lapM ?? run?.distanceM ?? 0 // la vuelta en sí; la actividad sí suma todo lo rodado
     const goodLap = run && !run.cut && lapM >= MIN_LAP_M && points.length >= MIN_TRACE_POINTS
-    if (partialMode === 'auto' && circuit?.lengthKm && run && run.distanceM / 1000 >= circuit.lengthKm * 0.95) partial = false
+    if (partialMode === 'auto' && circuit?.lengthKm && run && run.distanceM / 1000 >= circuit.lengthKm * 0.95 && lap.ms > 0) partial = false
     // Rally y los avisos de fin de tramo son tramos; BeamNG es conducción libre por carretera; el resto, circuitos
     const kind = /rally/i.test(sim) || partialMode === 'auto' ? 'stage' : /beamng/i.test(sim) ? 'road' : 'circuit'
     if (!circuit) {
@@ -129,11 +128,6 @@ export async function recordLap(lap: AcLap, session: AcSession | undefined, now 
       circuit = await saveCircuit({ ...circuit, kind: kindFromTrace(circuit.kind, points), trace: simplifyTrace(points, MAX_TRACE_POINTS), traceSource: 'telemetry', lengthKm: bad || circuit.traceSource === 'telemetry' || circuit.lengthKm === undefined ? round(lapM / 1000, 3) : circuit.lengthKm })
     }
     circuitId = circuit.id
-    if (kind === 'circuit' && !partial) {
-      const mine = (await listActivities()).filter((a) => a.circuitId === circuit.id && a.vehicleId === vehicle.id).flatMap((a) => a.lapTimes ?? [])
-      const open = run?.closeM !== undefined && run.closeM > MAX_CLOSE_M
-      if (open || (mine.length > 0 && lap.ms > 0 && lap.ms < Math.min(...mine) * TOO_FAST)) partial = true // suma lo rodado, pero no se anota como vuelta
-    }
   }
 
   const date = today(now)

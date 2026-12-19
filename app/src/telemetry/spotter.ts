@@ -110,7 +110,8 @@ export function createCaller() {
 }
 
 const MIN_SPEED_KMH = 36
-const MAX_CLOSING_KMH = 43.2
+// AiMotor usa 43,2 km/h; así no se cantaban los adelantamientos con mucha diferencia de ritmo (clases distintas, salida de carrera)
+const MAX_CLOSING_KMH = 90
 const ALONGSIDE_M = 5.5
 const MIN_LANE_M = 1
 // shortcut: AiMotor no acota el ancho; aquí un coche a más de 7 m al lado se toma por otro tramo de pista. Subir si hay circuitos muy anchos.
@@ -120,20 +121,25 @@ const MAX_GAP_STEP_M = 25
 const MAX_BEAT_S = 0.5
 const MIN_HEADING_M = 3
 const HEADING_FRESH_S = 1.5
+const HAND_EVIDENCE = 3 // puntos de giro que fijan hacia qué lado crece el eje x
+const HAND_WAIT_S = 30 // sin pruebas tras tanto rodar, se usa la convención por defecto
 
 export interface SpotterState { active: boolean; left: number; right: number; aheadM?: number; behindM?: number; lastCall?: Call; lastCallAgoS?: number }
 
 /** Posiciones de los coches (mundo x, z) → coches a cada lado. Sin sensor de proximidad: todo sale de la geometría. */
-export function createSpotter(clock: () => number = () => performance.now() / 1000) {
+export function createSpotter(clock: () => number = () => performance.now() / 1000, saved?: { get(): 1 | -1 | undefined; set(h: 1 | -1): void }) {
   const caller = createCaller()
   let hist: { t: number; x: number; z: number }[] = []
   let kmh = 0
-  let hand = 1 // +1: derecha = (fz, −fx) (x a la derecha, z al frente); −1: el eje al revés. Se aprende al conducir.
+  let hand: 1 | -1 = saved?.get() ?? 1 // +1: derecha = (fz, −fx) (x a la derecha, z al frente); −1: el eje al revés. Se aprende al conducir y se recuerda.
+  let handSure = saved?.get() !== undefined // sin saber de qué lado crece el eje, derecha e izquierda saldrían cambiadas: no se canta hasta saberlo
   let handScore = 0
+  let drivenS = 0
   const prev = new Map<number, { ahead: number; t: number; closing: number }>()
   let lastCall: Call | undefined, lastCallAt = -Infinity
   let state: SpotterState = { active: false, left: 0, right: 0 }
   let seenAt = -Infinity
+  let lastMotionAt: number | undefined
 
   /** Rumbo de marcha: del punto de hace más de 3 m al actual. */
   function heading(): { x: number; z: number } | undefined {
@@ -155,7 +161,12 @@ export function createSpotter(clock: () => number = () => performance.now() / 10
     if (n < 1) return
     const cross = (v1x * v2z - v1z * v2x) / n
     handScore += -Math.sign(cross) * Math.sign(steer) * Math.min(1, Math.abs(cross) * 20)
-    if (Math.abs(handScore) > 3) hand = handScore > 0 ? 1 : -1
+    if (Math.abs(handScore) > HAND_EVIDENCE) {
+      const h = handScore > 0 ? 1 : -1
+      if (!handSure || h !== hand) saved?.set(h)
+      hand = h
+      handSure = true
+    }
   }
 
   return {
@@ -163,6 +174,7 @@ export function createSpotter(clock: () => number = () => performance.now() / 10
     motion(speedKmh: number, steer: number): void {
       kmh = speedKmh
       learn(steer)
+      if (kmh >= MIN_SPEED_KMH) { const n = clock(); if (lastMotionAt !== undefined && n - lastMotionAt < 1) drivenS += n - lastMotionAt; lastMotionAt = n }
     },
     /** Una foto de la parrilla: yo (x, z) y `flat` = [casilla, x, z, …]. Devuelve la llamada, si toca. */
     update(me: [number, number], flat: number[], tsMs: number): Call | undefined {
@@ -174,10 +186,12 @@ export function createSpotter(clock: () => number = () => performance.now() / 10
       const moving = kmh >= MIN_SPEED_KMH
       let left = 0, right = 0, ahead: number | undefined, behind: number | undefined
       let leftSlow = false, rightSlow = false
+      const seenSlots = new Set<number>()
       if (h) {
         seenAt = now
         for (let i = 0; i + 2 < flat.length; i += 3) {
           const slot = flat[i], dx = flat[i + 1] - me[0], dz = flat[i + 2] - me[1]
+          seenSlots.add(slot)
           const fwd = dx * h.x + dz * h.z
           const side = hand * (dx * h.z - dz * h.x) // + derecha
           const p = prev.get(slot)
@@ -197,13 +211,14 @@ export function createSpotter(clock: () => number = () => performance.now() / 10
         if (!leftSlow) left = 0
         if (!rightSlow) right = 0
       }
-      const active = moving && h !== undefined && now - seenAt <= HEADING_FRESH_S
+      for (const slot of prev.keys()) if (!seenSlots.has(slot)) prev.delete(slot) // coches que ya no están
+      const active = moving && h !== undefined && now - seenAt <= HEADING_FRESH_S && (handSure || drivenS >= HAND_WAIT_S)
       const call = caller.observe({ nowS: now, active, left, right })
       if (call) { lastCall = call; lastCallAt = now }
       state = { active, left, right, aheadM: ahead && Math.round(ahead), behindM: behind && Math.round(behind), lastCall, lastCallAgoS: lastCall ? Math.round((now - lastCallAt) * 10) / 10 : undefined }
       return call
     },
     state: (): SpotterState => state,
-    reset(): void { caller.reset(); hist = []; prev.clear(); state = { active: false, left: 0, right: 0 }; handScore = 0; hand = 1 },
+    reset(): void { caller.reset(); hist = []; prev.clear(); state = { active: false, left: 0, right: 0 }; handScore = 0; drivenS = 0; lastMotionAt = undefined; hand = saved?.get() ?? 1; handSure = saved?.get() !== undefined },
   }
 }

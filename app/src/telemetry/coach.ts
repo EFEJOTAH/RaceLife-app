@@ -127,7 +127,12 @@ let incidentLog: { kind: Incident['kind'] | 'off'; lap: number; text: string }[]
 let watched: string | undefined // qué clase de suceso acaba de avisar el vigilante de la referencia
 let physicsAt = -Infinity
 const rivals = createRivals()
-const spotter = createSpotter()
+// de qué lado crece el eje x depende del juego: se aprende una vez y se recuerda
+const HAND_KEY = 'petrolapp-spotter-hand'
+const spotter = createSpotter(undefined, {
+  get: () => { try { const v = localStorage.getItem(HAND_KEY); return v === '1' ? 1 : v === '-1' ? -1 : undefined } catch { return undefined } },
+  set: (h) => { try { localStorage.setItem(HAND_KEY, String(h)) } catch { /* sin almacenamiento: se vuelve a aprender */ } },
+})
 let lastNow: { kmh: number; gear?: number } | undefined
 let nowAt = -Infinity
 let notes = new Map<number, string>()
