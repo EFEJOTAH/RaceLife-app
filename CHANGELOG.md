@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.2.1 — 22 de diciembre de 2026
+
+### Novedades
+- Camiones 3D: el botón «Crear camiones 3D desde tu ETS2» los genera en tu PC con los archivos de tu juego (camiones, remolques, cargas y logotipos de empresa). Tarda unos minutos y ocupa cerca de 600 MB.
+
+### Arreglos
+- Sesión: la tabla de tiempos ya no sale aplastada contra un lado.
+
 ## 0.2.0 — 22 de diciembre de 2026
 
 ### Novedades

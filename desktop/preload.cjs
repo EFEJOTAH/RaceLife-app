@@ -12,6 +12,12 @@ contextBridge.exposeInMainWorld('petrolLan', {
   onSync: listen('sync:incoming'),
   reply: (id, bytes) => ipcRenderer.send('sync:reply', id, bytes),
 })
+// Camiones 3D de ETS2: se generan en este PC a partir de tu copia del juego (la página no manda rutas)
+contextBridge.exposeInMainWorld('petrolArt', {
+  status: () => ipcRenderer.invoke('art:status'),
+  generate: () => ipcRenderer.invoke('art:generate'),
+  onProgress: listen('art:progress'),
+})
 // Búsqueda y descarga de fotos de circuitos por internet
 contextBridge.exposeInMainWorld('petrolImages', {
   search: (q) => ipcRenderer.invoke('img:search', String(q)),

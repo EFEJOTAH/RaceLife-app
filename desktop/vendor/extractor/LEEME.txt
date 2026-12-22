@@ -1,0 +1,3 @@
+extractor.exe es «Extractor» de sk-zk, versión 2026-11-27, sin modificar, con licencia GPL-2.0 (COPYING.txt).
+Código fuente: https://github.com/sk-zk/Extractor/releases/tag/2026-11-27
+RaceLife lo ejecuta como programa aparte para leer tu copia de Euro Truck Simulator 2.

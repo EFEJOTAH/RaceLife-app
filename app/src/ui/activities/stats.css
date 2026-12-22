@@ -2,10 +2,10 @@
    Los !important ganan a los estilos globales de theme.css y 01-base.css, que también los usan. */
 
 /* la columna normal son 760 px: en ventana ancha o pantalla completa se quedaba diminuta */
-html body main:has(.stats) { max-width: clamp(760px, 72vw, 1100px) !important; }
+html body main:has(> :where(section).stats) { max-width: clamp(760px, 72vw, 1100px) !important; }
 @media (min-width: 1900px) and (min-height: 1000px) { html body main:has(> section.stats) { zoom: 1.35; } }
 
-html body .stats {
+html body :where(section).stats {
   --panel: #0f1013; --cell: #181a1f; --line: #24272e; --text: #f5f6f8; --dim: #8e949f;
 
   & h2.section-title { margin: 26px 0 10px; font-family: Bahnschrift, 'DIN Alternate', 'Segoe UI', sans-serif !important; font-size: 1.35rem; font-weight: 700; letter-spacing: 0; text-transform: none !important; color: var(--text); }

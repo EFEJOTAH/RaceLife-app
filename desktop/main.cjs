@@ -1,6 +1,7 @@
 const { app, BrowserWindow, protocol, net, Menu, shell, ipcMain, dialog, nativeImage, desktopCapturer } = require('electron')
 const path = require('node:path')
 const { unpacked } = require('./models.cjs')
+const { artFile, registerArt } = require('./ets2art/app.cjs')
 const { pathToFileURL } = require('node:url')
 const { startTelemetry } = require('./telemetry.cjs')
 const { startGt7 } = require('./gt7.cjs')
@@ -48,7 +49,9 @@ app.whenReady().then(() => {
     if (!file.startsWith(DIST + path.sep)) return new Response('Prohibido', { status: 403 })
     const model = await unpacked(file)
     if (model) return model
-    return net.fetch(pathToFileURL(file).toString())
+    // lo de ETS2 que no venga instalado sale de lo generado en este PC
+    const made = !fs.existsSync(file) && artFile(DIST, pathname)
+    return net.fetch(pathToFileURL(made || file).toString())
   })
   Menu.setApplicationMenu(null)
   const win = new BrowserWindow({ width: 1280, height: 800, minWidth: 360, backgroundColor: '#0b0b0f', title: 'RaceLife', icon: path.join(process.resourcesPath || __dirname, 'icon.ico'), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), backgroundThrottling: false } }) // la telemetría se sigue con el juego delante
@@ -62,6 +65,7 @@ app.whenReady().then(() => {
   const ses = win.webContents.session
   // Comprobador de periféricos (Sesión): la propia app puede leer volantes, pedales y mandos; teclados y ratones ya los veta Chromium
   ses.setDevicePermissionHandler((d) => d.deviceType === 'hid' && String(d.origin).startsWith('app://petrolapp'))
+  registerArt()
   ipcMain.removeHandler('moza:read')
   ipcMain.handle('moza:read', () => {
     try {

@@ -369,3 +369,9 @@ main:has(.td-shell) { max-width: 1560px !important; }
 .td-tools .td-online, .td-tools .td-online.td-dest-pick { position: static; max-width: 100%; flex-wrap: wrap; }
 html body .td-tools label { text-transform: none; font-family: inherit; letter-spacing: 0; display: inline-flex; align-items: center; gap: 8px; }
 .td-tools .td-dest-pick input { width: 150px; margin: 0; }
+
+/* crear los camiones 3D desde la copia del juego */
+.td .td-art { display: grid; justify-items: center; gap: 8px; padding: 14px 16px 16px; text-align: center; }
+.td .td-art p { margin: 0; font-size: 0.82rem; color: var(--mut); }
+.td .td-onroad .td-art { position: relative; z-index: 1; justify-items: start; max-width: 62%; padding: 0; text-align: left; }
+.td .td-art progress { width: min(100%, 320px); accent-color: var(--lime); }

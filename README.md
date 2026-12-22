@@ -2,14 +2,14 @@
 
 *Una aplicación creada por un fan del simracing y del motorsport, diseñada para otro fan del simracing y del motorsport.*
 
-**[⬇️ Descargar RaceLife para Windows](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.2.0/RaceLife-Setup-0.2.0.exe)** · 291 MB · [Todas las versiones](https://github.com/EFEJOTAH/RaceLife-app/releases)
+**[⬇️ Descargar RaceLife para Windows](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.2.1/RaceLife-Setup-0.2.1.exe)** · 291 MB · [Todas las versiones](https://github.com/EFEJOTAH/RaceLife-app/releases)
 
 
 RaceLife está creada para solventar las necesidades que quería cubrir en mis simuladores y en mi vida real. Es 100 % gratuita, de código abierto y sin suscripciones de pago.
 
 ## Instalar
 
-[Descarga el instalador aquí](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.2.0/RaceLife-Setup-0.2.0.exe). La app se instala con un instalador normal y corriente. Puede que salte el antivirus, pero es porque no tengo licencias de pago. Puedes pasarlo por un antivirus antes de instalarlo y verás que no tiene trampa.
+[Descarga el instalador aquí](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.2.1/RaceLife-Setup-0.2.1.exe). La app se instala con un instalador normal y corriente. Puede que salte el antivirus, pero es porque no tengo licencias de pago. Puedes pasarlo por un antivirus antes de instalarlo y verás que no tiene trampa.
 
 ## Privacidad
 
@@ -61,7 +61,7 @@ Tienes un apartado donde se añaden los coches a cada circuito que usas. Al marc
 
 ## Camiones
 
-He creado un sistema con el que puedes ver en el programa el mapa en tiempo real de ETS2 y ATS. También funciona en TruckersMP, y puedes ver a gente online. Incluye un dashboard interactivo con diferentes pantallas y el camión recreado en 3D, que cambia la carga en tiempo real: si cambias de tráiler, lo ves cambiar en el programa. También registra tus estadísticas. Las imágenes y el camión 3D sacados de ETS2 son del juego y no van en el instalador: sin ellos se muestra una foto de Wikimedia.
+He creado un sistema con el que puedes ver en el programa el mapa en tiempo real de ETS2 y ATS. También funciona en TruckersMP, y puedes ver a gente online. Incluye un dashboard interactivo con diferentes pantallas y el camión recreado en 3D, que cambia la carga en tiempo real: si cambias de tráiler, lo ves cambiar en el programa. También registra tus estadísticas. Las imágenes y el camión 3D son de ETS2 y no van en el instalador: con el juego instalado, el botón «Crear camiones 3D desde tu ETS2» los genera en tu PC. Sin ellos se muestra una foto de Wikimedia. Para leer los archivos del juego se usa [Extractor](https://github.com/sk-zk/Extractor) de sk-zk (GPL-2.0), que va como programa aparte.
 
 <img width="1706" height="1024" alt="Screenshot_11" src="screenshots/camiones-mapa.jpg" />
 

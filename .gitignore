@@ -12,3 +12,6 @@ desktop/voz/
 .env
 *.pem
 *.pfx
+
+# binario de terceros (ver desktop/vendor/extractor/LEEME.txt)
+desktop/vendor/**/*.exe

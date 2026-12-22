@@ -9,6 +9,7 @@ import { countryOf } from '../../truck/countries'
 import { companyColor, trailerFor } from '../../truck/look'
 import { shortDate } from './truckShared'
 import { TruckArt } from './TruckArt'
+import { TruckArtSetup } from './TruckArtSetup'
 import { gameCompany, gameTruck, gameTruck3d, hasGameArt } from '../../truck/gameArt'
 import { Drivers } from './Drivers'
 import { SYNC_GAMES } from '../../telemetry/sync'
@@ -264,6 +265,7 @@ export function TruckDashboard({ list, prefs, open, go, tab, page }: { list: Del
             <h3>{job ? 'Tu camión está en ruta' : 'Tu camión'}</h3>
             <p class="td-big">{job ? `${pct} %` : truck || 'Sin camión todavía'}{job && <small>del viaje a {info?.to}</small>}</p>
             <button type="button" class="td-cta" onClick={() => setView('ruta')}>Ver seguimiento</button>
+            {art === false && <TruckArtSetup />}
             {truckArt
               ? <iframe class="td-3d" key={truckArt} src={gameTruck3d(truckArt)} title={truck} tabIndex={-1} />
               : truckImg && <img src={truckImg} alt={truck} title={truckPhoto?.credit} />}
@@ -377,6 +379,7 @@ export function TruckDashboard({ list, prefs, open, go, tab, page }: { list: Del
             ) : (
               <TruckArt truck={truck} game={game} company={info?.fromCompany ?? ''} cargo={info?.cargo ?? ''} pct={pct} trailer={kind} />
             )}
+            {art === false && <TruckArtSetup />}
           </section>
           <section class="td-card td-info">
             <h3>Estado del encargo</h3>
