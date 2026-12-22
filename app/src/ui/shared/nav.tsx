@@ -11,6 +11,7 @@ export const ROUTES = [
   ['garaje', 'Garaje'],
   ['circuitos', 'Localizaciones'],
   ['tiempos', 'Tabla de tiempos'],
+  ['directo', 'Sesión'],
   ['herramientas', 'Herramientas'],
   ['sesion', 'Periféricos'],
   ['actividades', 'Actividades'],

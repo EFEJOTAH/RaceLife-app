@@ -130,7 +130,9 @@ export function Circuits() {
         <p class="empty-state">
           {filtering ? (
             <>Ninguna coincide. <button onClick={() => { setQuery(''); setSim('') }}>Quitar filtros</button></>
-          ) : 'Aún no hay nada aquí. Pulsa «Añadir».'}
+          ) : (
+            <>Aún no hay nada aquí.<button class="primary cta" onClick={() => setView({ kind: 'form' })}>Añadir una localización</button></>
+          )}
         </p>
       ) : (
         <ul class={`locs-grid${layout === 'list' ? ' list' : ''}`}>

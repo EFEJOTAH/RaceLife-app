@@ -16,7 +16,7 @@ const TABS: [Tab, string][] = [['yo', 'Tú'], ['juego', 'Juego y telemetría'], 
 
 export function Settings() {
   const meta = useLive(async () => ({ at: await getMeta<number>('lastBackupAt') }))
-  const [tab, setTab] = useState<Tab>('yo')
+  const [tab, setTab] = useState<Tab>(() => TABS.find(([id]) => id === location.hash.split('/')[2])?.[0] ?? 'yo')
   const [persisted, setPersisted] = useState<boolean>()
   const [mode, setMode] = useState<ImportMode>('merge')
   const [msg, setMsg] = useState<Msg>()
@@ -304,6 +304,10 @@ export function Settings() {
           )}
         </section>
 
+        <section class="panel" aria-label="Aviso legal">
+          <h2>Aviso legal</h2>
+          <p class="muted">RaceLife es el proyecto de un fan, de código abierto y sin ánimo de lucro: no se vende ni se gana dinero con él. Las imágenes de coches y circuitos, los logotipos y los nombres de marcas y juegos no son mías: pertenecen a sus dueños (fabricantes, estudios y autores de las fotos) y se usan solo para identificar cada coche y circuito. No tiene relación con ninguno de ellos ni su aprobación.</p>
+        </section>
         </>
       )}
     </section>

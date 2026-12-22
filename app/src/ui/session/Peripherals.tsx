@@ -250,14 +250,13 @@ export function Peripherals() {
 
   return (
     <div class="periph">
-      <h2 class="section-title">Periféricos</h2>
       {info && <MozaGear moza={info} pedals={pads?.find((p) => p.pedalSet)?.name} />}
       {!hid() ? (
         <p class="panel muted">El comprobador de volante y pedales solo funciona en la app de Windows.</p>
       ) : !pads?.length ? (
         <div class="panel">
           <p class="muted">{pads ? 'No se ve ningún volante, pedales ni mando conectado. Enchúfalo y pulsa «Buscar periféricos».' : 'Buscando volante y pedales…'}</p>
-          <button type="button" class="chip" onClick={() => find.current?.()}>Buscar periféricos</button>
+          <button type="button" class="primary" onClick={() => find.current?.()}>Buscar periféricos</button>
         </div>
       ) : (
         pads.map((pad) => {

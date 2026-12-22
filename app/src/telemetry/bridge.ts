@@ -9,7 +9,9 @@ import { createRun, type LapRun } from './run'
 import { createRbr, RBR_SIM } from './rbr'
 import { createSessionRecorder } from './sessions'
 import { reachedFinish } from './stageEnd'
+import { onPositions, onSample, onStandings, type LiveCar, type SessionInfo } from './live'
 import { coachCar, coachDrive, coachRivals } from './coach'
+import { recordResults } from './results'
 import type { CarData } from './carInfo'
 import { startRadio } from './radio'
 import { fmtLapTime } from '../domain/lapTime'
@@ -19,6 +21,7 @@ export type TelemetryStatus = { game?: string; car?: string; track?: string; las
 
 /** Evento ya interpretado que manda shm.ps1 (ACC, AC Rally…). */
 type ShmEvent = TruckMessage | ({ type: 'car'; game: string } & CarData) | { type: 'status'; game?: string | null } |{ type: 'lap'; game: string; lap: number; ms: number; car?: string; track?: string; sectors?: number[]; at?: number }
+  | { type: 'standings'; game: string; track?: string; session?: SessionInfo; cars: LiveCar[] }
   | { type: 'rivals'; game: string; ts?: number; p?: number[]; r: number[] }
   | { type: 'stageEnd'; reason?: 'frozen' | 'retired'; game: string; ms: number; car?: string; track?: string }
   | { type: 'sample'; game: string; dist: number; x: number; z: number; kmh: number; ts?: number; gas?: number; brake?: number; steer?: number; gear?: number; sector?: number; lastSector?: number; fuel?: number; rpm?: number; tyre?: number; clock?: number; w?: number[]; beta?: number; dmg?: number[] }
@@ -169,7 +172,11 @@ export function startTelemetry(): void {
     // ETS2 y ATS van aparte: no hay vueltas, sino entregas
     if (e.type === 'truck' || e.type === 'truckEvent' || e.type === 'truckStatus') void onTruckMessage(e)
     else if (e.type === 'car') coachCar(e)
-    else if (e.type === 'rivals') coachRivals(e.r, e.ts ?? performance.now(), e.p)
+    else if (e.type === 'standings') { onStandings(e); recordResults() }
+    else if (e.type === 'rivals') {
+      coachRivals(e.r, e.ts ?? performance.now(), e.p)
+      if (e.p) onPositions(e.game, e.p, e.r)
+    }
     else if (e.type === 'status') {
       if (!e.game) recorder.end()
       update({ game: e.game ?? undefined, ...(e.game ? {} : { kmh: undefined, gas: undefined, brake: undefined, steer: undefined, gear: undefined, clockMs: undefined }) })
@@ -177,6 +184,7 @@ export function startTelemetry(): void {
       coachDrive(e)
       run.sample(e)
       recorder.sample(e)
+      onSample(e.game, e.x, e.z)
       live({ game: e.game, kmh: Math.round(e.kmh), gas: e.gas, brake: e.brake, steer: e.steer, gear: e.gear, clockMs: e.clock || undefined })
     }
     else if (e.type === 'stageEnd' && e.car) {

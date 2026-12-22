@@ -149,6 +149,22 @@ function tips(lap: CornerMetrics, ref: CornerMetrics, phases: Record<PhaseName, 
   return out
 }
 
+/** La curva en una frase corta: lo primero que habría que cambiar en ella. */
+export function headline(c: CornerInsight): string {
+  if (!c.ref) return ''
+  const early = Math.round(c.ref.brakeStartM - c.lap.brakeStartM) // + = frenas antes que la referencia
+  const exit = Math.round(c.ref.exitSpeed - c.lap.exitSpeed)
+  const apex = Math.round(c.ref.apexSpeed - c.lap.apexSpeed)
+  const entry = Math.round(c.ref.entrySpeed - c.lap.entrySpeed)
+  if (early >= 5 && c.phases.braking > 0) return `Frena ${early} m más tarde`
+  if (early <= -5 && apex >= 3) return `Frena ${-early} m antes`
+  if (apex >= 3 && apex >= exit) return `Lleva ${apex} km/h más en el vértice`
+  if (exit >= 3) return `Sales ${exit} km/h más lento: da gas antes`
+  if (entry >= 5) return `Entra ${entry} km/h más rápido`
+  const worst = (Object.keys(c.phases) as PhaseName[]).reduce((a, b) => (c.phases[b] > c.phases[a] ? b : a))
+  return `El tiempo se va en ${PHASE_NAME[worst]}`
+}
+
 /** Compara una vuelta con la de referencia curva a curva: dónde se pierde el tiempo y por qué. */
 export function analyzeLap(lap: LapProfile, ref: LapProfile): { totalLossMs: number; corners: CornerInsight[] } {
   const refCorners = detectCorners(ref)

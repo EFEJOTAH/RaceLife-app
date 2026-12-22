@@ -6,9 +6,10 @@ import { fmtLapTime } from '../../domain/lapTime'
 import { fmtGap, leaderboards } from '../../domain/leaderboard'
 import { pageCount, pageOf } from '../../domain/paginate'
 import { countryForMake } from '../../domain/countries'
-import { CIRCUIT_KIND_LABEL, type Activity, type Circuit, type CircuitKind, type LapTrace } from '../../domain/types'
+import { CIRCUIT_KIND_LABEL, type Activity, type Circuit, type CircuitKind, type LapTrace, type Vehicle } from '../../domain/types'
 import { Flag } from '../shared/Flag'
 import { PhotoThumb } from '../shared/PhotoThumb'
+import { BrandLogo, logoFile } from '../garage/BrandLogo'
 import { getMode } from '../shared/mode'
 import { useLive } from '../session/useLive'
 
@@ -17,6 +18,11 @@ const PER_PAGE = 12
 const KINDS: CircuitKind[] = ['circuit', 'stage', 'road']
 
 /** Sectores de la mejor vuelta de ese coche en ese circuito (los de la vuelta que hizo ese tiempo), si el juego los dio. */
+/** La foto del coche; sin ella, el escudo de la marca: la miniatura no falta en ningún sitio. */
+function Mini({ v, alt }: { v?: Vehicle; alt: string }) {
+  return !v?.photoId && logoFile(v?.make ?? '') ? <BrandLogo make={v!.make} /> : <PhotoThumb photoId={v?.photoId} alt={alt} />
+}
+
 /** Número de la vuelta (dentro de su sesión) en la que ese coche hizo su mejor tiempo. */
 function bestLapNo(acts: Activity[], circuitId: string, vehicleId: string, bestMs: number): number | undefined {
   for (const a of acts) {
@@ -79,7 +85,7 @@ export function Challenge() {
   }
 
   if (!circuits || !vehicles || !acts) return <section><h1>Tabla de tiempos</h1><p class="muted">Cargando…</p></section>
-  if (withTimes.length === 0) return <section><h1>Tabla de tiempos</h1><p class="empty-state">Aún no hay tiempos: da unas vueltas y aparecerán aquí.</p></section>
+  if (withTimes.length === 0) return <section><h1>Tabla de tiempos</h1><p class="empty-state">Aún no hay tiempos: da unas vueltas y aparecerán aquí.<a class="cta" href="#/ajustes/juego">Configurar mi juego</a></p></section>
 
   const nSec = Math.max(0, ...(cur?.entries ?? []).map((e) => bestLapSectors(acts, circuit!.id, e.vehicleId, e.bestMs, traces)?.length ?? 0))
   const found = (cur?.entries ?? []).filter((e) => !q.trim() || name(e.vehicleId).toLowerCase().includes(q.trim().toLowerCase()))
@@ -132,7 +138,7 @@ export function Challenge() {
                     const v = vehicles.find((x) => x.id === e.vehicleId)
                     return (
                       <li key={e.vehicleId} class={`pod p${e.pos}`}>
-                        <span class="pod-photo"><PhotoThumb photoId={v?.photoId} alt={name(e.vehicleId)} /></span>
+                        <span class="pod-photo"><Mini v={v} alt={name(e.vehicleId)} /></span>
                         <b class="pod-pos">{e.pos}</b>
                         <strong>{name(e.vehicleId)}</strong>
                         <span class="pod-time">{fmtLapTime(e.bestMs)}</span>
@@ -143,7 +149,7 @@ export function Challenge() {
                 </ol>
               )}
               <input class="gt-search" type="search" placeholder="Buscar coche" aria-label="Buscar coche" value={q} onInput={(e) => { setQ(e.currentTarget.value); setPage(1) }} />
-              <div class="gt-board" style={{ '--cols': `4.5rem minmax(0, 3fr) minmax(0, 1fr) ${'minmax(0, 1.1fr) '.repeat(nSec)}minmax(0, 1.4fr) minmax(0, 1.3fr) minmax(0, 1fr) 3rem` } as Record<string, string>}>
+              <div class="gt-board" style={{ '--cols': `2.8rem minmax(0, 4fr) minmax(3rem, .6fr) ${'minmax(5rem, 1fr) '.repeat(nSec)}minmax(5.8rem, 1.1fr) minmax(4.8rem, 1fr) minmax(3rem, .7fr) 2.2rem` } as Record<string, string>}>
                 <div class="gt-head">
                   <span>Pos.</span>
                   <span class="car">Coche</span>
@@ -166,7 +172,7 @@ export function Challenge() {
                           <div class="gt-car">
                             <Flag code={v?.country ?? countryForMake(v?.make)} />
                             <strong>{name(e.vehicleId)}</strong>
-                            <span class="gt-photo"><PhotoThumb photoId={v?.photoId} alt={name(e.vehicleId)} /></span>
+                            <span class="gt-photo"><Mini v={v} alt={name(e.vehicleId)} /></span>
                           </div>
                           <span class="gt-n">{e.laps}</span>
                           {Array.from({ length: nSec }, (_, k) => (

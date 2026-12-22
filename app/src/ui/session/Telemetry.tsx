@@ -8,8 +8,7 @@ export function Telemetry() {
   useEffect(() => onTelemetryStatus((s) => setGame(s.game)), [])
   return (
     <div class="tele">
-      <header class="tele-bar"><div class="tele-brand"><b>RaceLife Coach</b><span class={`tele-game${game ? ' on' : ''}`}>{game ?? 'Sin juego abierto'}</span></div></header>
-      <LapAnalysis />
+      <LapAnalysis status={<span class={`tele-game${game ? ' on' : ''}`}>{game ?? 'Sin juego abierto'}</span>} />
       <RadioPanel />
     </div>
   )

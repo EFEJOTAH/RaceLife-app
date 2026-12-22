@@ -15,6 +15,8 @@ import { TotalsBlock } from '../shared/TotalsBlock'
 import { useLive } from '../session/useLive'
 import { byMode } from '../../domain/mode'
 import { getMode } from '../shared/mode'
+import { Races } from './Races'
+import './stats.css'
 
 const BUCKETS: Array<[Bucket, string]> = [['day', 'Día'], ['week', 'Semana'], ['month', 'Mes'], ['year', 'Año']]
 const METRICS = Object.entries(METRIC_LABEL) as Array<[Metric, string]>
@@ -27,6 +29,7 @@ export function Stats() {
   const [bucket, setBucket] = useState<Bucket>('month')
   const [metric, setMetric] = useState<Metric>('km')
   const scope = getMode()
+  const [tab, setTab] = useState<'actividad' | 'carreras'>('actividad')
   useEffect(() => setFilters({}), [scope])
 
   // solo lo del modo elegido en el menú
@@ -34,12 +37,31 @@ export function Stats() {
   const filtered = useMemo(() => filterActivities(mine.activities, mine.vehicles, filters), [mine, filters])
   const chartData = useMemo(() => series(filtered, bucket), [filtered, bucket])
 
+  // las carreras son del simulador: solo en modo virtual
+  const tabs = scope === 'virtual' && (
+    <nav class="lb-tabs" role="tablist" aria-label="Estadísticas">
+      {(['actividad', 'carreras'] as const).map((k) => (
+        <button key={k} role="tab" aria-selected={k === tab} class={k === tab ? 'on' : ''} onClick={() => setTab(k)}>{k === 'actividad' ? 'Actividad' : 'Carreras'}</button>
+      ))}
+    </nav>
+  )
+  if (tabs && tab === 'carreras') {
+    return (
+      <section class="stats">
+        <h1>Estadísticas</h1>
+        {tabs}
+        <Races />
+      </section>
+    )
+  }
+
   if (!vehicles || !activities || !circuits) return null
   if (mine.activities.length === 0) {
     return (
-      <section>
+      <section class="stats">
         <h1>Estadísticas</h1>
-        <p class="empty-state">Aún no hay actividades que mostrar.</p>
+        {tabs}
+        <p class="empty-state">Aún no hay actividades que mostrar.<a class="cta" href="#/actividades">Ir a Actividades</a></p>
       </section>
     )
   }
@@ -66,16 +88,15 @@ export function Stats() {
         (!filters.category || categoryKey(v.category) === categoryKey(filters.category)),
     ).length
   const rows = byVehicle(filtered, vehicles, stageIds)
-  // `rows` solo trae vehículos que existen, así que el tipo siempre se encuentra.
-  const typeOf = (id: string): VehicleType => vehicles.find((x) => x.id === id)?.type ?? 'real'
   const name = (id: string) => {
     const v = vehicles.find((x) => x.id === id)
     return v ? `${v.make} ${v.model}` : 'Desconocido'
   }
 
   return (
-    <section>
+    <section class="stats">
       <h1>Estadísticas</h1>
+      {tabs}
 
       <div class="filters">
         <label>Desde <input type="date" value={filters.from ?? ''} onInput={setFilter('from')} /></label>
@@ -114,16 +135,15 @@ export function Stats() {
           <TotalsBlock type={scope} t={split[scope]} vehicles={vehicleCount(scope)} />
 
           <h2 class="section-title">Por vehículo</h2>
-          <div class="table-wrap">
+          <div class="table-wrap timing">
             <table>
               <thead>
-                <tr><th>Vehículo</th><th>Tipo</th><th>Km</th><th>Horas</th><th>Act.</th><th>Vueltas</th><th>Etapas</th></tr>
+                <tr><th>Vehículo</th><th>Km</th><th>Horas</th><th>Act.</th><th>Vueltas</th><th>Etapas</th></tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.vehicleId}>
                     <td>{name(r.vehicleId)}</td>
-                    <td><span class={`tag ${typeOf(r.vehicleId)}`}>{TYPE_LABEL[typeOf(r.vehicleId)]}</span></td>
                     <td>{fmtKm(r.km)}</td>
                     <td>{fmtHours(r.hours)}</td>
                     <td>{r.count}</td>

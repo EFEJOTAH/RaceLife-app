@@ -1,19 +1,19 @@
-import { useMemo, useState } from 'preact/hooks'
-import { analyzeLap } from '../../analysis/corners'
-import { listAllLapTraces, listCircuits, listVehicles } from '../../db/repo'
+import type { ComponentChildren } from 'preact'
+import { useState } from 'preact/hooks'
+import { listActivities, listAllLapTraces, listCircuits, listVehicles } from '../../db/repo'
 import { fmtLapTime } from '../../domain/lapTime'
 import type { LapTrace } from '../../domain/types'
 import { fmtDate } from '../../lib/format'
 import { useLive } from './useLive'
-import { secs, tone } from './Workbench'
 import { getMode } from '../shared/mode'
 import { LapReport } from './LapReport'
 import { Handling } from './Handling'
 
-/** Compara una vuelta con otra en una sola vista: canales y repetición arriba, y debajo el resumen. */
-export function LapAnalysis({ open }: { open?: LapTrace }) {
+/** Elige la vuelta y con cuál compararla; debajo, el informe. */
+export function LapAnalysis({ open, status }: { open?: LapTrace; status?: ComponentChildren }) {
   const allTraces = useLive(listAllLapTraces)
   const circuits = useLive(listCircuits)
+  const activities = useLive(listActivities)
   const vehicles = useLive(listVehicles)
   const [circuitId, setCircuitId] = useState(open?.circuitId)
   const [vehicleId, setVehicleId] = useState(open?.vehicleId)
@@ -40,13 +40,21 @@ export function LapAnalysis({ open }: { open?: LapTrace }) {
   }
   const lapLabel = (t: LapTrace) => `${fmtLapTime(t.ms)} · ${fmtDate(t.date)} · vuelta ${t.lap}${t.id === best?.id ? ' · la mejor' : ''}`
   const refLap = ref && lap && ref.id !== lap.id ? ref : undefined
+  // los sectores los guarda la actividad, en el orden de sus vueltas
+  const sectorsOf = (t?: LapTrace) => (t ? activities?.find((a) => a.id === t.activityId)?.sectors?.[t.lap - 1] : undefined)
+  const all = (activities ?? []).filter((a) => a.circuitId === cid && a.vehicleId === vid).flatMap((a) => a.sectors ?? []).filter((s) => s.length === 3)
+  const sectors = { mine: sectorsOf(lap), ref: sectorsOf(refLap)?.length === 3 ? sectorsOf(refLap) : undefined, best: all.length ? [0, 1, 2].map((i) => Math.min(...all.map((s) => s[i]))) : undefined }
 
   return (
     <section class="ana">
       {traces.length === 0 ? (
+        <>
+        {status}
         <p class="empty-state">
           Aún no hay vueltas con datos de conducción. Se guardan solas con la telemetría de la app de Windows (simuladores) o con el Crono GPS (tu coche real); necesitas al menos dos vueltas del mismo coche en el mismo circuito para compararlas.
+          <a class="cta" href="#/ajustes/juego">Configurar mi juego</a>
         </p>
+        </>
       ) : (
         <>
           <div class="ana-pick">
@@ -70,42 +78,13 @@ export function LapAnalysis({ open }: { open?: LapTrace }) {
                 {[...inCircuit].sort((a, b) => a.ms - b.ms).map((t) => <option value={t.id}>{`${vehicleName(t.vehicleId)} · ${lapLabel(t)}`}</option>)}
               </select>
             </label>
+            {status}
           </div>
 
-          {lap && (
-            <LapReport key={lap.id} lap={lap} refLap={refLap} />
-          )}
+          {lap && <LapReport key={lap.id} lap={lap} refLap={refLap} sectors={sectors} />}
           {lap && <Handling lap={lap.profile} />}
-          {lap && <Analysis key={`${lap.id}-${refLap?.id}`} lap={lap} refLap={refLap} />}
         </>
       )}
     </section>
-  )
-}
-
-function Analysis({ lap, refLap }: { lap: LapTrace; refLap?: LapTrace }) {
-  const corners = useMemo(() => (refLap ? analyzeLap(lap.profile, refLap.profile).corners : []), [lap, refLap])
-  const worst = [...corners].sort((a, b) => b.lossMs - a.lossMs)[0]
-  const bestGain = [...corners].sort((a, b) => a.lossMs - b.lossMs)[0]
-  const total = refLap ? lap.ms - refLap.ms : 0
-
-  return (
-    <div class="ana-summary panel">
-      <div><span>Tu vuelta</span><b>{fmtLapTime(lap.ms)}</b></div>
-      {refLap ? (
-        <>
-          <div><span>Referencia</span><b class="t-purple">{fmtLapTime(refLap.ms)}</b></div>
-          <div class={`ana-total ${tone(total)}`}><span>Diferencia</span><b>{secs(total)}</b><small>{total > 30 ? 'más lenta que la referencia' : total < -30 ? 'más rápida que la referencia' : 'casi igual'}</small></div>
-          {worst && worst.lossMs > 30 && (
-            <div class="ana-jump lose"><span>Donde más pierdes</span><b>Curva {worst.n}</b><small>{secs(worst.lossMs)}</small></div>
-          )}
-          {bestGain && bestGain.lossMs < -30 && (
-            <div class="ana-jump gain"><span>Donde más ganas</span><b>Curva {bestGain.n}</b><small>{secs(bestGain.lossMs)}</small></div>
-          )}
-        </>
-      ) : (
-        <p class="muted">Elige otra vuelta en «Comparar con» para ver dónde ganas y pierdes tiempo.</p>
-      )}
-    </div>
   )
 }

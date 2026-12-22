@@ -7,7 +7,9 @@ function Emit($o) { [Console]::Out.WriteLine(($o | ConvertTo-Json -Compress)); [
 function Open-Map { try { [IO.MemoryMappedFiles.MemoryMappedFile]::OpenExisting('$R3E') } catch { $null } }
 function Str($v, $o, $n) { $b = New-Object byte[] $n; [void]$v.ReadArray($o, $b, 0, $n); ([Text.Encoding]::UTF8.GetString($b) -split "`0")[0].Trim() }
 
-$map = $null; $v = $null; $connected = $false; $lastLaps = $null; $lastTime = $null; $base = 0.0; $prevLd = $null
+$map = $null; $v = $null; $connected = $false; $lastLaps = $null; $lastTime = $null; $base = 0.0; $prevLd = $null; $boardAt = 0
+$sw = [Diagnostics.Stopwatch]::StartNew()
+$TYRES = @{ 0 = 'Principal'; 1 = 'Alternativo'; 2 = 'Blando'; 3 = 'Medio'; 4 = 'Duro' }
 
 while ($true) {
   if (-not $map) { $map = Open-Map; if ($map) { $v = $map.CreateViewAccessor() } }
@@ -32,6 +34,33 @@ while ($true) {
   Emit @{ type = 'sample'; game = 'RaceRoom'; ts = [long]($time * 1000); dist = $base + $ld; x = $v.ReadDouble(56); z = $v.ReadDouble(72)
           kmh = $v.ReadSingle(1392) * 3.6; gas = [math]::Max(0.0, [double]$v.ReadSingle(1500)); brake = [math]::Max(0.0, [double]$v.ReadSingle(1508))
           steer = $v.ReadSingle(1524); gear = $gear; fuel = $v.ReadSingle(1456); rpm = [int]($v.ReadSingle(1396) * 9.5493) }
+
+  # la clasificación en directo (apartado Sesión): el juego dice dónde empieza la parrilla y cuánto ocupa cada piloto
+  if ($sw.ElapsedMilliseconds -ge $boardAt) {
+    $boardAt = $sw.ElapsedMilliseconds + 300
+    $at = $v.ReadInt32(8); $size = $v.ReadInt32(12); $n = $v.ReadInt32($at)
+    if ($at -gt 0 -and $size -ge 272 -and $n -gt 0 -and $n -le 128) {
+      $cars = New-Object Collections.Generic.List[object]
+      $mx = $v.ReadDouble(56); $mz = $v.ReadDouble(72)
+      $session = $v.ReadInt32(780)
+      $kind = if ($session -eq 1) { 'quali' } elseif ($session -eq 2) { 'race' } else { '' }
+      for ($i = 0; $i -lt $n; $i++) {
+        $o = $at + 4 + $i * $size
+        $f = $v.ReadInt32($o + 264); $b = $v.ReadInt32($o + 268)
+        $tyre = if ($TYRES.ContainsKey($f)) { if ($f -eq $b -or -not $TYRES.ContainsKey($b)) { $TYRES[$f] } else { "$($TYRES[$f]) / $($TYRES[$b])" } } else { '' }
+        $x = $v.ReadSingle($o + 148); $z = $v.ReadSingle($o + 156)
+        $status = $v.ReadInt32($o + 128) # 1 en meta, 2 abandono, 4 no sale, 5 descalificado
+        $fin = if ($status -eq 1) { 1 } elseif ($status -eq 2 -or $status -eq 4) { 2 } elseif ($status -eq 5) { 3 } else { 0 }
+        $cars.Add(@{ id = $v.ReadInt32($o + 92); place = $v.ReadInt32($o + 132); name = (Str $v $o 64); car = ('modelo ' + $v.ReadInt32($o + 72)); cls = ''
+            laps = $v.ReadInt32($o + 164); best = [long]($v.ReadSingle($o + 208) * 1000); last = [long]($v.ReadSingle($o + 196) * 1000); pit = ($v.ReadInt32($o + 224) -eq 1); tyre = $tyre
+            me = ([math]::Abs($x - $mx) -lt 3 -and [math]::Abs($z - $mz) -lt 3); x = [math]::Round($x, 1); z = [math]::Round($z, 1); fin = $fin })
+      }
+      # las banderas de r3e.h (desde el byte 932): 1 = ondeando
+      $on = { param($o) $v.ReadInt32($o) -eq 1 }
+      $flag = if (& $on 968) { 'black' } elseif (& $on 976) { 'chequered' } elseif (& $on 932) { 'yellow' } elseif (& $on 964) { 'blue' } elseif (& $on 980) { 'white' } elseif (& $on 972) { 'green' } else { '' }
+      Emit @{ type = 'standings'; flag = $flag; game = 'RaceRoom'; kind = $kind; over = ($v.ReadInt32(796) -eq 6); track = ((Str $v 600 64) + ' ' + (Str $v 664 64)).Trim(); cars = $cars.ToArray() }
+    }
+  }
 
   $laps = $v.ReadInt32(1028)
   if ($null -ne $lastLaps -and $laps -gt $lastLaps) {

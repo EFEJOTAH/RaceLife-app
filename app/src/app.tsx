@@ -1,3 +1,4 @@
+import { Live } from './ui/live/Live'
 import { useEffect, useState } from 'preact/hooks'
 import { Activities } from './ui/activities/Activities'
 import { Backdrop } from './ui/shared/Backdrop'
@@ -18,6 +19,7 @@ import { Stats } from './ui/activities/Stats'
 import { Welcome } from './ui/home/Welcome'
 import { useMode } from './ui/shared/mode'
 import './apple.css'
+import './motion.css'
 
 export function App() {
   const [route, setRoute] = useState(currentRoute())
@@ -39,6 +41,7 @@ export function App() {
         {route === 'garaje' && <Garage />}
         {route === 'actividades' && <Activities />}
         {route === 'sesion' && <Session />}
+        {route === 'directo' && <Live />}
         {route === 'crono' && <Crono />}
         {route === 'herramientas' && <Tools />}
         {route === 'circuitos' && <Circuits />}

@@ -5,6 +5,7 @@ export const ICONS = {
   inicio: <svg {...I}><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="5" rx="2" /><rect x="13" y="11" width="8" height="10" rx="2" /><rect x="3" y="14" width="8" height="7" rx="2" /></svg>,
   garaje: <svg {...I}><path d="M3 11l9-7 9 7v9H3z" /><path d="M7 20v-6h10v6" /></svg>,
   sesion: <svg {...I}><path d="M4 18a8 8 0 1 1 16 0" /><path d="M12 18l4-6" /><circle cx="12" cy="18" r="1.2" /></svg>,
+  directo: <svg {...I}><circle cx="12" cy="12" r="2" /><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14" /></svg>,
   camiones: <svg {...I}><path d="M2 6h12v10H2zM14 9h4l3 3v4h-7" /><circle cx="6" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></svg>,
   tramos: <svg {...I}><path d="M6 21c0-5 12-6 12-11S9 7 9 4" /><circle cx="6" cy="21" r="1.6" /><path d="M9 4h6l-2 2 2 2H9" /></svg>,
   crono: <svg {...I}><circle cx="12" cy="13.5" r="7.5" /><path d="M12 13.5 15 10.500M9.500 2.500h5M12 2.500V6M18.500 7l1.500-1.500" /></svg>,
@@ -22,6 +23,7 @@ export const ICONS = {
 const TILES = [
   ['#/garaje', 'Garaje', ICONS.garaje],
   ['#/actividades', 'Actividades', ICONS.actividades],
+  ['#/directo', 'Sesión', ICONS.directo],
   ['#/sesion', 'Periféricos', ICONS.sesion],
   ['#/camiones', 'Camiones', ICONS.camiones],
   ['#/herramientas/telemetria', 'Telemetría', ICONS.analisis],

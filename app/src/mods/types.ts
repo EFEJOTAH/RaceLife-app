@@ -1,4 +1,4 @@
-export type GameId = 'ac' | 'ace' | 'acr' | 'beamng' | 'ets2' | 'rbr'
+export type GameId = 'ac' | 'ace' | 'acr' | 'ams2' | 'beamng' | 'ets2' | 'iracing' | 'lmu' | 'rbr' | 'rf2'
 
 /** Qué admite el juego: mods completos, solo coches, o solo pinturas. */
 export type ModSupport = 'full' | 'cars-only' | 'liveries-only'

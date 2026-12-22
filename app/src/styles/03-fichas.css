@@ -206,8 +206,6 @@ main:has(.gx) { max-width: 1280px; }
 .section-title { display: flex; align-items: center; gap: 10px; margin: 26px 0 12px; font: 900 1.05rem var(--font); font-style: italic; text-transform: uppercase; letter-spacing: 0.04em; }
 .section-title::before { content: ''; width: 6px; height: 1.1em; transform: skewX(-18deg); background: var(--f1); }
 .section-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
-main > section { animation: page-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* paneles de cristal con la línea de color de equipo */
 .panel { background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)); border-color: rgba(255, 255, 255, 0.11); box-shadow: inset 0 2px 0 rgba(var(--team-rgb), 0.9), 0 10px 28px rgba(0, 0, 0, 0.4); }

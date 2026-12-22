@@ -10,7 +10,7 @@ const CELL = 4
 const MAX_MEAN_M = 12
 const FAR_M = 60
 
-export function traceFromRoads(lap: Pick<LapProfile, 'x' | 'z'>, roads: Pt[][]): Pt[] | undefined {
+export function traceFromRoads(lap: Pick<LapProfile, 'x' | 'z'>, roads: Pt[][], maxCells = 4e6): Pt[] | undefined {
   const first = roads[0]?.[0]
   if (!first || lap.x.length < 20) return undefined
   const [lat0, lon0] = first
@@ -27,7 +27,7 @@ export function traceFromRoads(lap: Pick<LapProfile, 'x' | 'z'>, roads: Pt[][]):
   const minX = road.reduce((m, p) => Math.min(m, p[0]), Infinity) - FAR_M, minY = road.reduce((m, p) => Math.min(m, p[1]), Infinity) - FAR_M
   const W = Math.ceil((road.reduce((m, p) => Math.max(m, p[0]), -Infinity) + FAR_M - minX) / CELL)
   const H = Math.ceil((road.reduce((m, p) => Math.max(m, p[1]), -Infinity) + FAR_M - minY) / CELL)
-  if (W * H > 4e6) return undefined
+  if (W * H > maxCells) return undefined
   // en cada casilla, a cuántos metros está el asfalto y qué punto es
   const dist = new Float32Array(W * H).fill(FAR_M), who = new Int32Array(W * H).fill(-1)
   const reach = Math.ceil(FAR_M / CELL)
@@ -47,23 +47,25 @@ export function traceFromRoads(lap: Pick<LapProfile, 'x' | 'z'>, roads: Pt[][]):
   const step = Math.max(1, Math.floor(lap.x.length / 90))
   const idx = Array.from({ length: Math.ceil(lap.x.length / step) }, (_, k) => k * step)
   const poses: { cost: number; m: number; a: number; tx: number; ty: number }[] = []
+  // la vuelta pasa por el asfalto, así que solo se prueba a clavar un punto suyo (el más céntrico) sobre él, cada 10 m
+  const anchors = [...new Map(road.map((p) => [`${Math.round(p[0] / 10)},${Math.round(p[1] / 10)}`, p] as const)).values()]
+  const midX = idx.reduce((v, k) => v + lap.x[k], 0) / idx.length, midZ = idx.reduce((v, k) => v + lap.z[k], 0) / idx.length
+  let pin = 0
+  idx.forEach((k, n) => { if (Math.hypot(lap.x[k] - midX, lap.z[k] - midZ) < Math.hypot(lap.x[idx[pin]] - midX, lap.z[idx[pin]] - midZ)) pin = n })
   for (const m of [1, -1]) {
-    for (let deg = 0; deg < 360; deg += 3) {
+    for (let deg = 0; deg < 360; deg++) {
       const c = Math.cos(deg * RAD), s = Math.sin(deg * RAD)
       const p = idx.map((k): Pt => [c * lap.x[k] - s * lap.z[k] * m, s * lap.x[k] + c * lap.z[k] * m])
-      const lx = p.reduce((v, q) => Math.min(v, q[0]), Infinity), hx = p.reduce((v, q) => Math.max(v, q[0]), -Infinity)
-      const ly = p.reduce((v, q) => Math.min(v, q[1]), Infinity), hy = p.reduce((v, q) => Math.max(v, q[1]), -Infinity)
       let best = { cost: Infinity, m, a: deg * RAD, tx: 0, ty: 0 }
-      for (let tx = minX - lx; tx + hx < minX + W * CELL; tx += 12) {
-        for (let ty = minY - ly; ty + hy < minY + H * CELL; ty += 12) {
-          let sum = 0
-          const stop = best.cost * p.length
-          for (let k = 0; k < p.length && sum < stop; k++) {
-            const q = cell(p[k][0] + tx, p[k][1] + ty)
-            sum += q < 0 ? FAR_M : dist[q]
-          }
-          if (sum < stop) best = { cost: sum / p.length, m, a: deg * RAD, tx, ty }
+      for (const [ax, ay] of anchors) {
+        const tx = ax - p[pin][0], ty = ay - p[pin][1]
+        let sum = 0
+        const stop = Math.min(best.cost, 2.5 * MAX_MEAN_M) * p.length // más lejos que esto no sirve: se descarta antes
+        for (let k = 0; k < p.length && sum < stop; k++) {
+          const q = cell(p[k][0] + tx, p[k][1] + ty)
+          sum += q < 0 ? FAR_M : dist[q]
         }
+        if (sum < stop) best = { cost: sum / p.length, m, a: deg * RAD, tx, ty }
       }
       if (best.cost < Infinity) poses.push(best)
     }

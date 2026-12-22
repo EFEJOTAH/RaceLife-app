@@ -81,7 +81,7 @@ const HANG: Record<KeyFamily, [number, number, number, number]> = {
   'skoda': [232, 92, 0, 2],  // abierto, girada: cuelga de la ranura
   'smart': [265, 64, 0, 1],
   'subaru': [200, 114, 6, 2],
-  'pit-tag': [216, 98, 0, 2],  // etiqueta de boxes de los monoplazas: no llevan llave
+  'pit-tag': [216, 98, 0, 2],  // etiqueta de boxes de los coches de carreras: no llevan llave
   'tesla': [214, 47, 0, 1],
   'toyota': [217, 88, 0, 2],  // abierto
   'transponder': [224, 27, 0, 1],
@@ -135,15 +135,21 @@ const ALIAS: Record<string, string> = {
 
 const slug = (make: string) => make.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')
 
+// competición de circuito: sin llave de contacto, se arrancan con cortacorrientes y botón (rally y calle, no)
+const RACE_NO_KEY = /\b(gt-?[1-4]|lmgt\d?|gte|gtp|lmp\d?|lmdh|lmh|hypercar|dtm|tcr|nascar|super-gt|group-c|grupo-c|indycar|f[1-4]|prototipo|resistencia|turismos?|touring)\b/
+// los Porsche de calle que se llaman GT2/GT3/GT4 sí llevan llave; los de carreras añaden R, Cup, RSR o Clubsport
+const roadPorsche = (model: string) => /\bgt ?[234]\b/i.test(model) && !/\bgt ?[234] ?(r|cup)\b|clubsport|\brsr\b/i.test(model)
+
 /**
  * Qué llave llevaba un coche de esa marca y año (1970-hoy). Es la llave real de la época, no la pieza exacta de cada modelo:
  * muchos modelos compartían llave. Sin año se supone de hoy: casi todos los coches de los simuladores son actuales.
  */
-export function keyFamily(make: string, year?: number, category?: string): KeyFamily {
-  // un monoplaza no tiene llave: cuelga la etiqueta roja de boxes
-  if (/formul|monoplaz/.test(slug(category ?? ''))) return 'pit-tag'
+export function keyFamily(make: string, year?: number, category?: string, model = ''): KeyFamily {
   const m = slug(make)
   const y = year ?? new Date().getFullYear()
+  const kind = slug(category ?? '')
+  // un coche de carreras no tiene llave: cuelga la etiqueta roja de boxes. Antes de 1980 los de resistencia y GT aún la llevaban
+  if (/formul|monoplaz/.test(kind) || (y >= 1980 && RACE_NO_KEY.test(kind) && !(m === 'porsche' && roadPorsche(model)))) return 'pit-tag'
   if (m === 'porsche') return y < 1998 ? 'porsche-classic' : y < 2010 ? 'porsche-flip' : 'porsche-body'
   if (y < 1980) return 'classic'
   const table = BY_MAKE[ALIAS[m] ?? m]
@@ -166,6 +172,27 @@ export function shelves(vehicles: Vehicle[]): Array<[string, Vehicle[]]> {
 }
 
 const hash = (text: string) => [...text].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7)
+
+const familyOf = (car: Vehicle) => keyFamily(car.make, car.year, `${car.category ?? ''} ${car.subcategory ?? ''}`, car.model)
+
+/** Los colores de las etiquetas de boxes. */
+const TAG_COLORS = ['#e10600', '#0a5cff', '#00913f', '#e09b00', '#f25c05', '#7b2fd6', '#008c9e', '#d6006c', '#3a414c', '#5e8c00', '#8a4b12', '#1a2a7a']
+
+/** Un color por coche con etiqueta: sale de su id (así no cambia al filtrar) y no se repite hasta gastar todos. */
+export function tagColors(vehicles: Vehicle[]): Map<string, string> {
+  const used = TAG_COLORS.map(() => 0)
+  const tagged = vehicles.filter((v) => familyOf(v) === 'pit-tag').sort((a, b) => a.id.localeCompare(b.id))
+  return new Map(tagged.map((car) => {
+    const least = Math.min(...used)
+    let i = hash(car.id) % TAG_COLORS.length
+    while (used[i] > least) i = (i + 1) % TAG_COLORS.length
+    used[i]++
+    return [car.id, TAG_COLORS[i]]
+  }))
+}
+
+// tiñe solo lo rojo de la foto: el blanco de las letras y el gris del metal (rojo = verde) se quedan como están
+const tint = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16) / 255).map((c) => `${c} ${1 - c} 0 0 0`).join(' ') + ' 0 0 0 1 0'
 
 /** Un péndulo amortiguado: ángulo (rad) y velocidad angular. drive es el empujón de quien lo sostiene. */
 export interface Pendulum {
@@ -271,11 +298,11 @@ function RingDefs() {
 }
 
 /** El llavero: lengüeta de cuero con la chapa de la marca y, delante, la llave de ese coche colgando de las anillas. */
-function KeyFob({ car }: { car: Vehicle }) {
+function KeyFob({ car, color }: { car: Vehicle; color?: string }) {
   const key = slug(car.make)
   const logo = logoFile(car.make)
   const make = car.make.toLocaleUpperCase('es')
-  const family = keyFamily(car.make, car.year, `${car.category ?? ''} ${car.subcategory ?? ''}`)
+  const family = familyOf(car)
   const own = usePhotoUrl(car.keyPhotoId || undefined)
   const [hx, hy, angle, link] = HANG[family]
   // con anilla pequeña (radio 34), la grande la coge por arriba, justo dentro de su alambre
@@ -287,6 +314,11 @@ function KeyFob({ car }: { car: Vehicle }) {
     <svg class="fob" viewBox="0 0 160 222" aria-hidden="true">
       <RingDefs />
       <KeyRing />
+      {color && (
+        <filter id={`tag-${color.slice(1)}`} color-interpolation-filters="sRGB">
+          <feColorMatrix type="matrix" values={tint(color)} />
+        </filter>
+      )}
       {/* la lengüeta de cuero con la marca marcada, abierta hacia un lado y detrás para dejar ver la llave */}
       <g transform={`rotate(${27 * side} 80 36) translate(80 36) scale(0.58) translate(-80 -36)`}>
         <image href={art(`leather-${hash(key) % LEATHERS}`)} x="0" y="34" width="160" height="190" />
@@ -311,7 +343,7 @@ function KeyFob({ car }: { car: Vehicle }) {
               {/* la argolla o la anilla pequeña quedan por detrás: la llave tapa la parte que se mete en ella */}
               {link === 1 && <image href={art('key-bail')} x={hx - 27.5} y={hy - 15} width="51" height="40" />}
               {link === 2 && <Ring cx={hx} cy={hy - 34} r={34} />}
-              <image href={art(`key-${family}`)} width="432" height="1080" />
+              <image href={art(`key-${family}`)} width="432" height="1080" filter={color && `url(#tag-${color.slice(1)})`} />
               {/* la anilla pequeña entra en el agujero por delante de la llave y sale por detrás */}
               {link === 2 && <Ring cx={hx} cy={hy - 34} r={34} clip="url(#left-half)" />}
             </g>
@@ -326,8 +358,9 @@ function KeyFob({ car }: { car: Vehicle }) {
 }
 
 /** El armario de llaves del garaje: cada coche cuelga de su gancho; al coger una llave se abre su ficha. */
-export function KeyCabinet({ vehicles, picked, onPick }: { vehicles: Vehicle[]; picked?: string; onPick: (v: Vehicle) => void }) {
+export function KeyCabinet({ vehicles, all = vehicles, picked, onPick }: { vehicles: Vehicle[]; all?: Vehicle[]; picked?: string; onPick: (v: Vehicle) => void }) {
   const ref = useSwingingKeys(vehicles.map((v) => v.id).join())
+  const colors = tagColors(all)
   return (
     <div class="cabinet" ref={ref}>
       {shelves(vehicles).map(([name, cars]) => (
@@ -340,7 +373,7 @@ export function KeyCabinet({ vehicles, picked, onPick }: { vehicles: Vehicle[]; 
               <li key={car.id}>
                 <button data-id={car.id} class={`hook${picked === car.id ? ' picked' : ''}`} onClick={() => onPick(car)} aria-label={`Abrir ${car.make} ${car.model}`}>
                   <span class="hang">
-                    <KeyFob car={car} />
+                    <KeyFob car={car} color={colors.get(car.id)} />
                   </span>
                   {/* los nombres van fuera de lo que se balancea */}
                   <span class="hook-tag">

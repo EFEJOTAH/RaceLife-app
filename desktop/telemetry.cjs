@@ -81,6 +81,7 @@ function sources(send, rbrRoot) {
     iracing: reader('iracing.ps1'),
     rf2: reader('rf2.ps1'), // rFactor 2 y Le Mans Ultimate
     r3e: reader('r3e.ps1'), // RaceRoom
+    ams2: reader('ams2.ps1'), // Automobilista 2
     truck: reader('truck.ps1'), // ETS2 y ATS
   }
 }

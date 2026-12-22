@@ -1,0 +1,36 @@
+/* Movimiento al estilo Apple: corto, sin rebote, responde al tocar y explica de dónde sale cada cosa. */
+
+/* cambios de estado suaves */
+html :where(button, a.button, summary, select, input, textarea, .rail a, .tabbar a, .drawer a) {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, filter 0.2s ease, scale 0.16s var(--spring);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* al pulsar, se hunde un poco */
+  html :where(button, a.button, summary, .rail a, .tabbar a, .drawer a, .locs .loc):active:not(:disabled) { scale: 0.97; }
+
+  /* ventanas: suben y aparecen, el fondo se oscurece a la vez */
+  dialog[open] { animation: motion-sheet 0.36s var(--spring) backwards; }
+  dialog[open]::backdrop { animation: motion-fade 0.25s ease backwards; }
+
+  /* desplegables */
+  details[open] > :not(summary) { animation: motion-drop 0.26s var(--spring) backwards; }
+
+  /* listas: entran en cascada las primeras filas */
+  main :is(.gt-row, .locs .loc) { animation: motion-rise 0.36s var(--spring) backwards; }
+  main :is(.gt-row, .locs .loc):nth-child(2) { animation-delay: 30ms; }
+  main :is(.gt-row, .locs .loc):nth-child(3) { animation-delay: 60ms; }
+  main :is(.gt-row, .locs .loc):nth-child(4) { animation-delay: 90ms; }
+  main :is(.gt-row, .locs .loc):nth-child(5) { animation-delay: 120ms; }
+  main :is(.gt-row, .locs .loc):nth-child(n + 6) { animation-delay: 150ms; }
+
+  @keyframes motion-sheet { from { opacity: 0; translate: 0 24px; scale: 0.98; } }
+  @keyframes motion-drop { from { opacity: 0; translate: 0 -6px; } }
+  @keyframes motion-rise { from { opacity: 0; translate: 0 10px; } }
+}
+
+/* con «menos movimiento» (o las animaciones de Windows apagadas) nada se desplaza: solo aparece, como hace Apple */
+@media (prefers-reduced-motion: reduce) {
+  main.cam, main :is(.gt-row, .locs .loc), dialog[open], details[open] > :not(summary) { animation: motion-fade 0.28s ease backwards; }
+}
+@keyframes motion-fade { from { opacity: 0; } }

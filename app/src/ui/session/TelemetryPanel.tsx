@@ -90,8 +90,9 @@ export function TelemetryPanel() {
         <ul>
           <li><b>Assetto Corsa, Competizione, Rally y EVO</b>: nada que activar.</li>
           <li><b>iRacing</b> y <b>RaceRoom</b>: nada que activar.</li>
+          <li><b>Automobilista 2</b>: en Options → System, pon «Shared Memory» en «Project CARS 2».</li>
           <li><b>Richard Burns Rally</b> (con el plugin NGP, el de RallySimFans): activa la telemetría UDP a 127.0.0.1, puerto 6777. En el juego: Plugins → NGP y pulsa U. Deja la velocidad en km/h. MOZA Pit House y SimHub usan el 6776: para tenerlos a la vez, pon en RichardBurnsRally.ini <code>udpTelemetryEndpoints=127.0.0.1:6776,127.0.0.1:6777</code> (con RallySimFans, también en la configuración del launcher).</li>
-          <li><b>rFactor 2</b>: necesita el plugin «rF2 Shared Memory Map» activado en el juego. <b>Le Mans Ultimate</b> lo usa también.</li>
+          <li><b>rFactor 2</b>: necesita el plugin «rF2 Shared Memory Map» activado en el juego. <b>Le Mans Ultimate</b> no necesita nada.</li>
           <li><b>Gran Turismo 7</b> (PS4/PS5): el PC y la consola en la misma red. Pon arriba la IP de la consola (en la consola: Ajustes → Red → Ver estado de conexión). Se guardan las vueltas y se ve la telemetría en directo; GT7 no da el nombre del coche ni del circuito, así que salen como «Coche» + su código y «Gran Turismo 7».</li>
           <li><b>BeamNG.drive</b>: en Opciones → Otros → Protocolos, activa OutGauge (127.0.0.1, puerto 4444) y MotionSim, u OutSim en versiones antiguas (127.0.0.1, puerto 4445). Las vueltas se detectan al volver al punto de salida.</li>
         </ul>

@@ -9,7 +9,7 @@ import { countryOf } from '../../truck/countries'
 import { companyColor, trailerFor } from '../../truck/look'
 import { shortDate } from './truckShared'
 import { TruckArt } from './TruckArt'
-import { gameCompany, gameTruck, gameTruck3d } from '../../truck/gameArt'
+import { gameCompany, gameTruck, gameTruck3d, hasGameArt } from '../../truck/gameArt'
 import { Drivers } from './Drivers'
 import { SYNC_GAMES } from '../../telemetry/sync'
 import { useSync } from '../shared/SyncGuide'
@@ -56,8 +56,8 @@ function Profit({ rows, game, today }: { rows: Delivery[]; game: TruckGame; toda
       <h3>Ingresos en el tiempo</h3>
       <p class="td-big">{money(values.reduce((a, b) => a + b, 0), game)}<small>últimos 6 meses</small></p>
       <svg viewBox="0 0 300 104" preserveAspectRatio="none" role="img" aria-label={months.map((mo, i) => `${mo.label}: ${money(values[i], game)}`).join(', ')}>
-        <path d={`${line}L300 104L0 104Z`} fill="rgba(10,132,255,.16)" />
-        <path d={line} fill="none" stroke="#0a84ff" stroke-width="2" vector-effect="non-scaling-stroke" />
+        <path d={`${line}L300 104L0 104Z`} style={{ fill: 'var(--lime, #c6f22e)', fillOpacity: .16 }} />
+        <path d={line} fill="none" style={{ stroke: 'var(--lime, #c6f22e)' }} stroke-width="2" vector-effect="non-scaling-stroke" />
       </svg>
       <div class="td-axis">{months.map((mo) => <span key={mo.key}>{mo.label}</span>)}</div>
     </section>
@@ -169,8 +169,10 @@ export function TruckDashboard({ list, prefs, open, go, tab, page }: { list: Del
   const loaded = kind ?? trailerFor(sample?.trailer ?? '', trip?.cargo ?? '')
   const kind3d = loaded === 'coches' ? 'plataforma' : loaded
   const cerrado = !!sample?.trailer && !['plataforma', 'gondola', 'contenedor', 'madera'].includes(loaded)
-  const truckArt = gameTruck(truck)
-  const truckPhoto = usePhoto(truckArt ? [] : truckQueries(truck))
+  const [art, setArt] = useState<boolean>()
+  useEffect(() => { void hasGameArt().then(setArt) }, [])
+  const truckArt = art ? gameTruck(truck) : undefined
+  const truckPhoto = usePhoto(art === undefined || truckArt ? [] : truckQueries(truck))
   const truckImg = truckArt ?? truckPhoto?.thumbUrl
   const at = demo !== undefined ? DEMOS[demo].at : sample ? toLatLon(game, sample.x, sample.z) : undefined
   // con camión el mapa va fijado a él: si se arrastrara o se hiciera zoom dentro, el marcador se quedaría en otro sitio
@@ -252,7 +254,7 @@ export function TruckDashboard({ list, prefs, open, go, tab, page }: { list: Del
             <div class="td-eff-row">
               <div class="td-donut" style={{ '--a': `${share(clean)}%`, '--b': `${share(clean + damaged)}%`, '--c': jobs.length ? '#f47067' : '#2a2f2c' }}><span><b>{jobs.length}</b>encargos</span></div>
               <ul>
-                <li><i style={{ background: '#0a84ff' }} />Sin daños<b>{clean}</b></li>
+                <li><i style={{ background: 'var(--lime, #c6f22e)' }} />Sin daños<b>{clean}</b></li>
                 <li><i style={{ background: '#f8c51c' }} />Con daños<b>{damaged}</b></li>
                 <li><i style={{ background: '#f47067' }} />Canceladas<b>{cancelled}</b></li>
               </ul>
@@ -315,10 +317,10 @@ export function TruckDashboard({ list, prefs, open, go, tab, page }: { list: Del
                 <RouteOverlay game={game} at={[lat, lon]} zoom={mapZoom} route={demo === undefined && live.job ? live.job.route : []} others={others} dest={dest} destName={destName} />
                 <span class="td-pin" aria-hidden="true">
                   <svg viewBox="0 0 48 60">
-                    <path d="M24 58.5C24 58.5 3 38 3 23a21 21 0 0 1 42 0c0 15-21 35.5-21 35.5z" fill="#2f80ed" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" />
+                    <path d="M24 58.5C24 58.5 3 38 3 23a21 21 0 0 1 42 0c0 15-21 35.5-21 35.5z" fill="#2f80ed" style={{ fill: 'var(--lime, #c6f22e)' }} stroke="#10140a" stroke-width="2.5" stroke-linejoin="round" />
                     <path d="M14.5 12a4 4 0 0 1 4-4h11a4 4 0 0 1 4 4v20.500h-19zM15.500 32h4v4h-4zM28.500 32h4v4h-4zM10.500 14h2.500v7h-2.500zM35 14h2.500v7H35z" fill="#fff" />
-                    <path d="M17.500 12.500h13v8.500h-13z" fill="#2f80ed" />
-                    <path d="M19.500 25h9M19.500 28h9" stroke="#2f80ed" stroke-width="1.600" stroke-linecap="round" />
+                    <path d="M17.500 12.500h13v8.500h-13z" style={{ fill: 'var(--lime, #c6f22e)' }} />
+                    <path d="M19.500 25h9M19.500 28h9" style={{ stroke: 'var(--lime, #c6f22e)' }} stroke-width="1.600" stroke-linecap="round" />
                   </svg>
                 </span>
                 {demo === undefined && (

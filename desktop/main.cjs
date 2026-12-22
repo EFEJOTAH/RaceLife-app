@@ -1,5 +1,6 @@
 const { app, BrowserWindow, protocol, net, Menu, shell, ipcMain, dialog, nativeImage, desktopCapturer } = require('electron')
 const path = require('node:path')
+const { unpacked } = require('./models.cjs')
 const { pathToFileURL } = require('node:url')
 const { startTelemetry } = require('./telemetry.cjs')
 const { startGt7 } = require('./gt7.cjs')
@@ -7,7 +8,7 @@ const { startTruckExtras } = require('./truck-extras.cjs')
 const { installTrack, listTracks, trackPath } = require('./tracks.cjs')
 const { startLan } = require('./lan.cjs')
 const images = require('./images.cjs')
-const { carList, carPhoto } = require('./carphotos.cjs')
+const { carList, carPhoto, lmuCars } = require('./carphotos.cjs')
 const { findFolder, saveChosen, rbrRoot, steamLibraries } = require('./modfolders.cjs')
 const { createAcr } = require('./acr.cjs')
 const { readMoza } = require('./moza.cjs')
@@ -39,12 +40,14 @@ app.on('second-instance', () => {
 })
 
 app.whenReady().then(() => {
-  protocol.handle('app', (req) => {
+  protocol.handle('app', async (req) => {
     const { pathname } = new URL(req.url)
     // El service worker de la versión web no existe en el esquema app:// (los archivos ya son locales): sin esto da un error en cada arranque.
     if (pathname === '/registerSW.js') return new Response('', { headers: { 'content-type': 'text/javascript' } })
     const file = path.normalize(path.join(DIST, decodeURIComponent(pathname === '/' ? '/index.html' : pathname)))
     if (!file.startsWith(DIST + path.sep)) return new Response('Prohibido', { status: 403 })
+    const model = await unpacked(file)
+    if (model) return model
     return net.fetch(pathToFileURL(file).toString())
   })
   Menu.setApplicationMenu(null)
@@ -107,9 +110,10 @@ app.whenReady().then(() => {
   // fotos de circuitos: la página pide buscar y descargar imágenes (aquí no hay límites de CORS)
   ipcMain.handle('img:search', (_e, q) => images.search(q))
   ipcMain.handle('img:fetch', (_e, url) => images.fetchImage(url))
-  // fotos de coches que traen los juegos (Assetto Corsa y RallySimFans)
-  const gameRoot = (game) => (/^rbr(tracks)?$/.test(game) ? rbrRoot(chosenFile, modDirs()) : /^ac(tracks)?$/.test(game) ? findFolder('ac', chosenFile, modDirs()) : undefined)
-  ipcMain.handle('car:list', (_e, game) => carList(game, gameRoot(game)).map(({ id, name }) => ({ id, name })))
+  // fotos de coches que traen los juegos (Assetto Corsa, RallySimFans y Le Mans Ultimate)
+  const steamGame = (name) => steamLibraries().map((l) => path.join(l, 'steamapps', 'common', name)).find((d) => require('node:fs').existsSync(d))
+  const gameRoot = (game) => (/^rbr(tracks)?$/.test(game) ? rbrRoot(chosenFile, modDirs()) : /^ac(tracks)?$/.test(game) ? findFolder('ac', chosenFile, modDirs()) : /^lmu(tracks)?$/.test(game) ? steamGame('Le Mans Ultimate') : undefined)
+  ipcMain.handle('car:list', (_e, game) => (game === 'lmu' ? lmuCars(path.join(app.getPath('userData'), 'lmu-cars.json')) : carList(game, gameRoot(game)).map(({ id, name }) => ({ id, name }))))
   ipcMain.handle('car:photo', (_e, game, id) => {
     const photo = carPhoto(game, gameRoot(game), id)
     // la app pinta los PNG como coches sin fondo: las imágenes de circuitos van en JPEG

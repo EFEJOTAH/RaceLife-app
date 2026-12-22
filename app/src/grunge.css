@@ -400,3 +400,41 @@ html body .pass .pass-clip .clip-3d { position: absolute; inset: 0; width: 100%;
 html body .pass .pass-clip.gl3d ~ .pass-sleeve::before { visibility: hidden; }
 html body .pass .pass-clip.gl3d { background: none; }
 html body .pass .pass-clip.gl3d::before, html body .pass .pass-clip.gl3d::after { visibility: hidden; }
+
+/* Menú lateral: «Tabla de tiempos» entero (aquí al final: esta hoja manda sobre las demás). */
+html body .rail :is(a, button:where(.nav-group)) span { font-size: .93rem !important; letter-spacing: .02em !important; max-width: 180px; }
+
+/* Menú de Inicio: en ventanas bajas caben todas las secciones. */
+@media (min-width: 1100px) and (max-height: 950px) {
+  html body .gh-menu.gh-menu { gap: 3px; align-content: start; }
+  html body .gh-menu .gh-tile { min-height: 38px; padding-block: 0 !important; margin-bottom: 0; }
+  html body .gh-menu .gh-tile b { font-size: 1.1rem; }
+}
+
+/* Revisión por tamaños de pantalla */
+@media (min-width: 1100px) { html body .gh-menu.gh-menu { grid-auto-rows: auto !important; } html body .gh-menu.gh-menu .gh-tile { min-height: 0 !important; height: clamp(34px, 4.7vh, 56px) !important; padding-block: 0 !important; } }
+@media (min-width: 1100px) {
+  html body .gh-menu.gh-menu { gap: 3px; align-content: start; }
+  html body .gh-menu .gh-tile { margin-bottom: 0; }
+}
+@media (max-width: 700px) {
+  html body main .locs-top:not(#_):not(#__) { position: static; margin-bottom: 8px; }
+  html body main .search-box:not(#_) { background: #1b1d22 !important; }
+  html body main :is(.chips, .filters-chips) button:not([aria-pressed='true']):not(.on) { background: rgba(14, 15, 17, .88); }
+}
+/* la gráfica tarda un instante en ajustarse: que no saque barra horizontal mientras */
+html body main .chart { overflow: hidden; }
+html body main .chart canvas { max-width: 100%; }
+@media (max-width: 700px) { html body main { overflow-x: clip; } }
+/* en el móvil las columnas no caben: la tabla se desliza de lado */
+@media (max-width: 700px) {
+}
+/* Tabla de tiempos */
+.gt-board{container-type:inline-size}
+@container (width<=1150px) {
+  html body .gt-car strong{min-width:0}
+}
+@media (width<=700px) {
+  html body .gt-board:not(#_){overflow-x:auto}
+  html body .gt-board:not(#_) :is(.gt-head,.gt-row){min-width:900px}
+}

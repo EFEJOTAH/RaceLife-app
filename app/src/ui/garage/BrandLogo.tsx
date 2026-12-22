@@ -3,7 +3,7 @@ import { LOGO_FILES } from './brandLogos'
 /** Nombres alternativos de una marca → el nombre con el que figura en la lista de logos. */
 const ALIAS: Record<string, string> = {
   alfa: 'alfa romeo', vw: 'volkswagen', chevy: 'chevrolet', mercedes: 'mercedes-benz', 'mercedes-amg': 'mercedes-benz', amg: 'mercedes-benz',
-  'bmw m': 'bmw', 'toyota gazoo racing': 'toyota', 'gazoo racing': 'toyota', gr: 'toyota', 'cupra racing': 'cupra', 'ds automobiles': 'ds',
+  'bmw m': 'bmw', 'toyota gazoo racing': 'toyota', 'gazoo racing': 'toyota', gr: 'toyota', corvette: 'chevrolet', 'cupra racing': 'cupra', 'ds automobiles': 'ds',
 }
 
 const clean = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')

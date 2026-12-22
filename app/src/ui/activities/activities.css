@@ -1,0 +1,59 @@
+/* «Actividades»: la hoja de tiempos de «Sesión» y «Estadísticas»: filas oscuras, el día en una ficha blanca
+   como la posición, la categoría con su color real y las cinco cifras siempre en la misma columna.
+   Los !important ganan a los estilos globales de theme.css y 01-base.css, que también los usan. */
+
+html body main:has(.acts) { max-width: clamp(760px, 72vw, 1100px) !important; }
+@media (min-width: 1900px) and (min-height: 1000px) { html body main:has(> section.acts) { zoom: 1.35; } }
+
+html body .acts {
+  --panel: #0f1013; --cell: #181a1f; --line: #24272e; --text: #f5f6f8; --dim: #8e949f;
+  container-type: inline-size; color: var(--text); font-variant-numeric: tabular-nums;
+
+  & .act-month, & .act-month * { font-family: Bahnschrift, 'DIN Alternate', 'Segoe UI', sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+  & .act-month > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 22px 0 8px; padding: 8px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--dim); font-size: 0.95rem; }
+  & .act-month h2 { width: auto; margin: 0 auto 0 0; padding: 0; background: none; border: 0; transform: none; font-size: 1.35rem; font-weight: 700; color: var(--text); }
+  & ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+  & .act { display: grid; grid-template-columns: 52px 40px minmax(0, 1fr) auto; grid-template-areas: 'day logo id do' 'day data data data'; align-items: center; gap: 10px 12px; margin: 0; padding: 10px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+  & .act-day { grid-area: day; display: flex; flex-direction: column; justify-content: center; align-items: center; align-self: stretch; border-radius: 8px; background: var(--text); color: #101114; line-height: 1.1; }
+  & .act-day b { font-size: 1.8rem; font-weight: 700; color: inherit; }
+  & .act-day span { font-size: 0.85rem; color: inherit; }
+  & .act-logo { grid-area: logo; display: grid; place-items: center; height: 40px; }
+  & .act-logo img { width: 32px; height: 32px; object-fit: contain; }
+  & .act-logo i { font-style: normal; font-weight: 700; color: var(--dim); }
+
+  & .act-id { grid-area: id; min-width: 0; }
+  & .act-id h3 { margin: 0; font-size: 1.3rem; font-weight: 700; line-height: 1.2; color: var(--text); overflow-wrap: anywhere; }
+  & .act-id p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 2px 0 0; font-size: 0.95rem; color: var(--dim); }
+  & .act-cls { padding: 1px 7px; border-radius: 4px; font-weight: 700; color: #fff; background: #5c6069; }
+  & .act-cls[data-cls='hyper'] { background: #da291c; }
+  & .act-cls[data-cls='lmp2'] { background: #005eb8; }
+  & .act-cls[data-cls='lmp3'] { background: #6d2077; }
+  & .act-cls[data-cls='gt'] { background: #fe5000; }
+
+  & .act-data { grid-area: data; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin: 0; }
+  & .act-data div { display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0; padding: 7px 4px !important; border: 0; border-radius: 8px; background: var(--cell) !important; text-align: center; }
+  & .act-data dt { margin: 0; font-size: 0.8rem; font-weight: 400; white-space: nowrap; color: var(--dim); }
+  & .act-data dd { margin: 0; font-size: 1.25rem; font-weight: 700; white-space: nowrap; color: var(--text); }
+  /* colores de cronometraje: morado el mejor de todos, verde el mejor de este vehículo, amarillo lo demás */
+  & .act-data dd[data-time='purple'] { color: #bf5af2; }
+  & .act-data dd[data-time='green'] { color: #30d158; }
+  & .act-data dd[data-time='yellow'] { color: #ffd60a; }
+
+  & .act-do { grid-area: do; display: flex; gap: 4px; }
+  & .act-do button { width: auto; min-height: 36px; margin: 0; padding: 4px 12px; border: 0; border-radius: 8px !important; background: transparent !important; box-shadow: none !important; transform: none; font-size: 0.9rem; color: var(--dim) !important; }
+  & .act-do button:hover { background: var(--cell) !important; color: var(--text) !important; }
+  & .act-do button.danger:hover { color: #ff453a !important; }
+
+  /* ventana estrecha: los botones bajan y las cifras van de tres en tres */
+  @container (max-width: 520px) {
+    & .act { grid-template-columns: 44px 32px minmax(0, 1fr); grid-template-areas: 'day logo id' 'data data data' 'do do do'; }
+    & .act-data { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    & .act-data div { grid-column: span 2; }
+    & .act-data div:nth-child(n + 4) { grid-column: span 3; }
+    & .act-data dd { font-size: 1.05rem; }
+    & .act-logo img { width: 26px; height: 26px; }
+    & .act-do { justify-content: flex-end; }
+    & .act-month h2 { flex-basis: 100%; }
+  }
+}

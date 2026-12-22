@@ -27,6 +27,10 @@ const TRAILERS: Record<TrailerKind, string> = {
 
 const base = () => `${import.meta.env.BASE_URL}juego/`
 
+let installed: Promise<boolean> | undefined
+/** El instalador público no lleva los archivos de ETS2: sin ellos se enseña la foto de Commons, no un visor vacío. */
+export const hasGameArt = () => (installed ??= fetch(`${base()}index.json`).then((r) => r.json()).then(() => true, () => false))
+
 export function gameTruck(truck: string): string | undefined {
   const hit = TRUCKS.find(([re]) => re.test(truck.trim().toLowerCase()))
   return hit && `${base()}render/${hit[1]}.webp`

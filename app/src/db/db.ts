@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { Activity, Circuit, LapTrace, Photo, Setup, TelemetrySession, Vehicle } from '../domain/types'
 import type { Delivery } from '../truck/logbook'
+import type { Result } from '../domain/results'
 
 export interface MetaRow {
   key: string
@@ -17,6 +18,7 @@ class RaceLifeDb extends Dexie {
   setups!: Table<Setup, string>
   sessions!: Table<TelemetrySession, string>
   deliveries!: Table<Delivery, string>
+  results!: Table<Result, string>
 
   constructor() {
     super('petrolapp')
@@ -46,6 +48,10 @@ class RaceLifeDb extends Dexie {
     // v6: entregas de camión (ETS2 y ATS). Lo anterior se conserva tal cual.
     this.version(6).stores({
       deliveries: 'id,date',
+    })
+    // v7: clasificaciones finales de qualy y carrera. Lo anterior se conserva tal cual.
+    this.version(7).stores({
+      results: 'id,at',
     })
   }
 }

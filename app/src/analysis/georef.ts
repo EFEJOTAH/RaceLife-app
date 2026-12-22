@@ -14,6 +14,8 @@ const PULL_SPAN_M = 130
 export interface Georef {
   lat0: number
   lon0: number
+  /** cuánto se separa la forma de la vuelta del trazado, en metros (para elegir entre variantes) */
+  err?: number
   /** de coordenadas del juego a metros sobre el mapa: [este, sur] desde (lat0, lon0) */
   place(x: number, z: number): Pt
 }
@@ -98,7 +100,7 @@ export function georeference(lap: Pick<LapProfile, 'x' | 'z'>, trace: Pt[], warp
     tx = dc[0] - c * sc[0] + d * sc[1]
     ty = dc[1] - d * sc[0] - c * sc[1]
   }
-  if (!warp) return { lat0, lon0, place: (x, z) => move([x, z * mirror]) }
+  if (!warp) return { lat0, lon0, err: best.err, place: (x, z) => move([x, z * mirror]) }
   // y lo que queda (el juego nunca es idéntico al mundo real) se corrige por zonas, suavizado para no borrar la trazada
   const moved = src.map(move)
   const off = moved.map((p): Pt => {
@@ -120,7 +122,7 @@ export function georeference(lap: Pick<LapProfile, 'x' | 'z'>, trace: Pt[], warp
     return [x / ws, y / ws]
   })
   return {
-    lat0, lon0,
+    lat0, lon0, err: best.err,
     place(x, z) {
       const p = move([x, z * mirror])
       let wx = 0, wy = 0, ws = 1e-9

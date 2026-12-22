@@ -5,6 +5,7 @@ import { CATEGORY_LABEL, EVENT_LABEL, MODE_LABEL, type Delivery } from '../truck
 import type { TruckSettings } from '../truck/store'
 import { getProfile, profileFromJson, profileToJson, type Profile } from '../profile/profile'
 import type { Activity, Circuit, LapTrace, Photo, TelemetrySession, Vehicle } from '../domain/types'
+import type { Result } from '../domain/results'
 import {
   sanitizeActivity, sanitizeCircuit, sanitizeVehicle, validateActivity, validateCircuit, validateVehicle,
 } from '../domain/validate'
@@ -59,7 +60,7 @@ export async function exportBackup(): Promise<Blob> {
   const profile = profileToJson(await getProfile())
   files['data.json'] = strToU8(JSON.stringify({ vehicles, activities, circuits, ...(profile ? { profile } : {}) }))
   // La telemetría va en su propio archivo: una app anterior lo ignora y una copia sin él se importa igual.
-  files['telemetry.json'] = strToU8(JSON.stringify({ laptraces, sessions }))
+  files['telemetry.json'] = strToU8(JSON.stringify({ laptraces, sessions, results: await db.results.toArray() }))
   // Camiones, en su archivo por lo mismo
   files['truck.json'] = strToU8(JSON.stringify({ deliveries: await db.deliveries.toArray(), settings: await getMeta('truck') }))
   return new Blob([zipSync(files) as BlobPart], { type: 'application/zip' })
@@ -113,6 +114,12 @@ function isTrace(r: unknown): r is LapTrace {
   if (!nums(p.speed)) return false
   const n = p.speed.length
   return [p.brake, p.gas, p.steer, p.gear, p.t, p.x, p.z].every((a) => nums(a, n)) && (p.rpm === undefined || nums(p.rpm, n)) && (p.origin === undefined || nums(p.origin, 2))
+}
+
+function isResult(r: unknown): r is Result {
+  const x = r as Partial<Result> | null
+  if (!x || !text(x.id, x.game) || typeof x.track !== 'string' || !finite(x.at, x.updatedAt) || (x.kind !== 'quali' && x.kind !== 'race')) return false
+  return Array.isArray(x.rows) && x.rows.every((c) => !!c && typeof c.name === 'string' && typeof c.car === 'string' && typeof c.cls === 'string' && finite(c.place, c.laps, c.best))
 }
 
 function isSession(r: unknown): r is TelemetrySession {
@@ -236,12 +243,13 @@ export async function importBackup(
   const telemetry = files['telemetry.json'] ? readJson(files, 'telemetry.json') : undefined
   const traces = list(telemetry?.laptraces).filter(isTrace)
   const sessions = list(telemetry?.sessions).filter(isSession)
+  const results = list(telemetry?.results).filter(isResult)
 
   const truck = files['truck.json'] ? readJson(files, 'truck.json') : undefined
   const deliveries = list(truck?.deliveries).filter(isDelivery)
   const truckSettings = isTruckSettings(truck?.settings) ? truck.settings : undefined
 
-  return db.transaction('rw', [db.vehicles, db.activities, db.photos, db.circuits, db.meta, db.laptraces, db.sessions, db.deliveries], async () => {
+  return db.transaction('rw', [db.vehicles, db.activities, db.photos, db.circuits, db.meta, db.laptraces, db.sessions, db.deliveries, db.results], async () => {
     const merging = mode === 'merge'
     // «Sustituir todo» solo vacía los camiones si la copia trae los suyos
     if (truck && !merging) await Promise.all([db.deliveries.clear(), db.meta.delete('truck'), db.meta.delete('truckJob')])
@@ -282,6 +290,7 @@ export async function importBackup(
       // las vueltas se vacían para no dejarlas huérfanas; las sesiones solo si la copia trae telemetría
       await Promise.all([db.vehicles.clear(), db.activities.clear(), db.photos.clear(), db.circuits.clear(), db.laptraces.clear()])
       if (telemetry) await db.sessions.clear()
+      if (telemetry?.results) await db.results.clear() // una copia anterior a los resultados no los borra
     }
 
     const newV = [...vMap.values()].filter((v) => isNewer(v, existingV.get(v.id)))
@@ -303,6 +312,8 @@ export async function importBackup(
     for (const t of newT) await pruneLapTraces(t.circuitId, t.vehicleId)
     await db.sessions.bulkPut(sessions)
     await trimSessions()
+    const had = new Map((await db.results.toArray()).map((r) => [r.id, r]))
+    await db.results.bulkPut(results.filter((r) => isNewer(r, had.get(r.id))))
 
     // Perfil: «Sustituir todo» lo cambia por el de la copia (o lo borra si la copia no tiene); «Combinar» solo lo rellena si estaba vacío.
     const local = (await db.meta.get('profile'))?.value as Profile | undefined

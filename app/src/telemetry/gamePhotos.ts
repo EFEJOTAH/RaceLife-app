@@ -1,8 +1,10 @@
 import { EVO_TRACKS } from '../circuits/evoImages'
 import { gameStageImages } from '../circuits/gameImages'
+import { realTrackKey } from '../circuits/realTracks'
 import { getPhoto, listCircuits, listVehicles, saveVehicle, setCircuitImage, type PhotoInput, type VehicleInput } from '../db/repo'
 import type { Circuit, Vehicle } from '../domain/types'
 import { cutoutToPng } from '../lib/cutout'
+import { blobToPng } from '../lib/image'
 import { AC_SIM, carFromId, trackName } from './ac'
 import { ACR_CARS, EVO_CARS, type BundledCar } from './carImages'
 import { RBR_SIM } from './rbr'
@@ -21,10 +23,13 @@ export interface PhotoDeps {
   load?: (file: string) => Promise<PhotoInput | undefined>
   /** Quita el fondo y encuadra; `null` deja la foto tal cual (conduciendo no se pone a calcular). */
   cut?: ((b: Blob) => Promise<PhotoInput>) | null
+  /** Las de Le Mans Ultimate son WebP ya sin fondo: a PNG, que es como la app reconoce un recorte. */
+  png?: (b: Blob) => Promise<PhotoInput>
 }
 
 /** Juegos cuyas fotos se leen de la carpeta del juego (app de Windows) y los que van ya sacadas dentro de la app. */
-const GAMES: Record<string, string> = { [AC_SIM]: 'ac', [RBR_SIM]: 'rbr' }
+const LMU_SIM = 'Le Mans Ultimate'
+const GAMES: Record<string, string> = { [AC_SIM]: 'ac', [RBR_SIM]: 'rbr', [LMU_SIM]: 'lmu' }
 const BUNDLED: Record<string, ReadonlyArray<BundledCar>> = { 'Assetto Corsa Rally': ACR_CARS, 'Assetto Corsa EVO': EVO_CARS }
 const norm = (s: string) => s.trim().toLowerCase()
 const flat = (s: string) => s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -39,7 +44,7 @@ async function loadBundled(file: string): Promise<PhotoInput | undefined> {
 export const canUseGamePhoto = (v: Vehicle) => !!v.simulators?.some((s) => BUNDLED[s] || (api() && GAMES[s]))
 
 /** La foto que trae el juego para ese coche del garaje, reconocido por su nombre. */
-export async function findGamePhoto(v: Vehicle, { cars = api(), load = loadBundled }: PhotoDeps = {}): Promise<PhotoInput | undefined> {
+export async function findGamePhoto(v: Vehicle, { cars = api(), load = loadBundled, png = (b) => blobToPng(b, 1000) }: PhotoDeps = {}): Promise<PhotoInput | undefined> {
   for (const sim of v.simulators ?? []) {
     const bundled = BUNDLED[sim]
     if (bundled) {
@@ -56,7 +61,9 @@ export async function findGamePhoto(v: Vehicle, { cars = api(), load = loadBundl
       return norm(n.make) === norm(v.make) && norm(n.model) === norm(v.model)
     })
     const photo = hit && (await cars.photo(game, hit.id))
-    if (photo) return { bytes: new Uint8Array(photo.bytes).buffer, mime: photo.mime }
+    if (!photo) continue
+    const bytes = new Uint8Array(photo.bytes).buffer
+    return photo.mime === 'image/webp' ? png(new Blob([bytes], { type: photo.mime })) : { bytes, mime: photo.mime }
   }
   return undefined
 }
@@ -93,7 +100,7 @@ export async function putGamePhoto(id: string, force = false, deps: PhotoDeps = 
 /** Listas de circuitos que se leen de la carpeta del juego (app de Windows); Rally y EVO van ya sacadas dentro de la app. */
 const TRACK_GAMES: Record<string, string> = { [AC_SIM]: 'actracks', [RBR_SIM]: 'rbrtracks' }
 
-export const canUseTrackPhoto = (c: Circuit) => !!c.sim && (c.sim === 'Assetto Corsa Rally' || c.sim === 'Assetto Corsa EVO' || !!(api() && TRACK_GAMES[c.sim]))
+export const canUseTrackPhoto = (c: Circuit) => !!c.sim && (c.sim === 'Assetto Corsa Rally' || c.sim === 'Assetto Corsa EVO' || !!(api() && (c.sim === LMU_SIM || TRACK_GAMES[c.sim])))
 
 /** El trazado de EVO que mejor casa con el nombre; sin pista del trazado, el de Gran Premio. */
 function evoTrack(name: string): string | undefined {
@@ -117,6 +124,11 @@ export async function findTrackPhoto(c: Circuit, { cars = api(), load = loadBund
   if (c.sim === 'Assetto Corsa EVO') {
     const file = evoTrack(c.name)
     return file ? load(file) : undefined
+  }
+  if (c.sim === LMU_SIM) {
+    const file = realTrackKey(c.name)
+    const card = file && (await cars?.photo('lmutracks', file))
+    return card ? { bytes: new Uint8Array(card.bytes).buffer, mime: card.mime } : undefined
   }
   const game = c.sim && TRACK_GAMES[c.sim]
   if (!game || !cars) return undefined

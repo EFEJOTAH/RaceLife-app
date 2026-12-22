@@ -1,6 +1,11 @@
 /** El texto como lo diría una persona: la voz lee mal «km/h», «0,23 s» o «29.7». */
 export function spoken(text: string): string {
   return text
+    // un tiempo de vuelta se dice de corrido: «uno treinta y seis con cinco», no cifra a cifra
+    .replace(/\b(\d):([0-5]\d)[.,](\d)\d*\b/g, (_a, m: string, s: string, d: string) => `${m === '1' ? 'un minuto' : `${m} minutos`} ${Number(s)} con ${d}`)
+    .replace(/\bS([123])\b/g, 'sector $1')
+    .replace(/\bP(\d{1,2})\b/g, 'posición $1')
+    .replace(/(\d) ?L\b/g, '$1 litros')
     .replace(/\b0[,.]0?(\d{1,2}) ?s\b/g, (all, _d) => {
       const c = Math.round(Number(all.replace(/ ?s$/, '').replace(',', '.')) * 100)
       return c === 1 ? 'una centésima' : `${c} centésimas`

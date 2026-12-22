@@ -173,7 +173,8 @@ function stopVoice(): void {
 
 const turns = createTurns(play, stopVoice)
 export const speak = (text: string, who: Speaker = 'coach'): void => {
-  if (view.enabled) turns.say(text, who)
+  // conduciendo no habla: solo contesta cuando le preguntas por la radio
+  if (view.enabled && who === 'radio') turns.say(text, who)
 }
 export const micOpen = (open: boolean): void => turns.mic(open)
 

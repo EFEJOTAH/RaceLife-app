@@ -101,15 +101,15 @@ html body :is(.brand, .rail-brand) { font-family: var(--poster) !important; text
 
 /* ── entradas: el título cae de golpe y las tiras llegan desde la izquierda ── */
 @media (prefers-reduced-motion: no-preference) {
-  html body :is(h1, .gx-title h1) { animation: slam 0.3s cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+  html body :is(h1, .gx-title h1) { animation: slam 0.35s var(--spring) backwards; }
   html body :is(.gh-tile) { animation: strip-in 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
   html body :is(.gh-tile):nth-child(2) { animation-delay: 50ms; }
   html body :is(.gh-tile):nth-child(3) { animation-delay: 100ms; }
   html body :is(.gh-tile):nth-child(4) { animation-delay: 150ms; }
   html body :is(.gh-tile):nth-child(5) { animation-delay: 200ms; }
   html body :is(.gh-tile):nth-child(n + 6) { animation-delay: 250ms; }
-  @keyframes slam { from { opacity: 0; transform: perspective(600px) rotateY(42deg) rotate(-3deg) translateX(-24px); } }
-  @keyframes strip-in { from { opacity: 0; translate: -60px 0; } }
+  @keyframes slam { from { opacity: 0; translate: 0 8px; } }
+  @keyframes strip-in { from { opacity: 0; translate: -20px 0; } }
   html body .gh-menu.still .gh-tile { animation: none; }
 }
 
@@ -141,8 +141,8 @@ html body li.card { border: 0 !important; border-radius: 2px !important; border-
 
 /* ── cambio de sección: la cámara gira hacia la nueva pantalla ── */
 @media (prefers-reduced-motion: no-preference) {
-  main.cam { animation: cam 0.28s cubic-bezier(0.23, 1, 0.32, 1) backwards; }
-  @keyframes cam { from { opacity: 0; transform: perspective(1200px) translateX(48px) rotateY(-7deg) scale(1.03); } }
+  main.cam { animation: cam 0.32s var(--spring) backwards; }
+  @keyframes cam { from { opacity: 0; translate: 0 10px; scale: 0.992; } }
 }
 
 /* ── un solo menú: con pantalla ancha, en Inicio manda el menú grande y se esconde la barra lateral; en estrecho ya está la barra inferior ── */

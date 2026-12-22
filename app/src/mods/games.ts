@@ -43,6 +43,19 @@ export const GAMES: readonly Game[] = [
     notices: [SAFETY],
   },
   {
+    id: 'ams2',
+    name: 'Automobilista 2',
+    support: 'full',
+    supportNote: 'Sin soporte oficial de mods: los de la comunidad (coches y circuitos) se instalan a mano en la carpeta del juego.',
+    steps: [
+      'Añade abajo tu sitio de mods de confianza, ábrelo con «Abrir sitio» y elige un mod.',
+      'Sigue al pie de la letra las instrucciones del autor: suelen pedir copiar carpetas dentro de la del juego.',
+      'Guarda antes una copia de los archivos que vayas a sustituir.',
+      'Abre el juego y comprueba que el mod aparece; tras una actualización del juego puede dejar de funcionar.',
+    ],
+    notices: [SAFETY, 'La instalación automática desde RaceLife no está disponible para este juego.'],
+  },
+  {
     id: 'beamng',
     name: 'BeamNG.drive',
     support: 'full',
@@ -69,6 +82,31 @@ export const GAMES: readonly Game[] = [
     notices: [SAFETY, 'Lee la descripción del mod: no todos son compatibles con la última versión del juego.'],
   },
   {
+    id: 'iracing',
+    name: 'iRacing',
+    support: 'liveries-only',
+    supportNote: 'Los coches y circuitos son oficiales y se compran dentro de iRacing: la comunidad hace pinturas y reglajes.',
+    steps: [
+      'Añade abajo tu sitio de confianza de pinturas (por ejemplo, Trading Paints) y ábrelo con «Abrir sitio».',
+      'Las pinturas van en Documentos\\iRacing\\paint, en la carpeta de cada coche; Trading Paints las pone solo mientras está abierto.',
+      'Los reglajes van en Documentos\\iRacing\\setups, también en la carpeta de cada coche.',
+      'Entra en una sesión con ese coche y comprueba que aparece.',
+    ],
+    notices: [SAFETY, 'La instalación automática desde RaceLife no está disponible para este juego.'],
+  },
+  {
+    id: 'lmu',
+    name: 'Le Mans Ultimate',
+    support: 'liveries-only',
+    supportNote: 'El juego no admite mods de coches ni de circuitos: la comunidad hace sobre todo pinturas y reglajes (por confirmar).',
+    steps: [
+      'Añade abajo tu sitio de confianza de pinturas o reglajes y ábrelo con «Abrir sitio».',
+      'Sigue las instrucciones del autor para saber en qué carpeta del juego va cada archivo.',
+      'Abre el juego y comprueba que aparece; una actualización puede obligar a ponerlo de nuevo.',
+    ],
+    notices: [SAFETY, 'La instalación automática desde RaceLife no está disponible para este juego.'],
+  },
+  {
     id: 'rbr',
     name: 'Richard Burns Rally',
     support: 'full',
@@ -80,5 +118,18 @@ export const GAMES: readonly Game[] = [
       'Para mods en ZIP o 7z (skins, sonidos, copiloto) sigue las instrucciones del autor: suelen descomprimirse en la carpeta del juego.',
     ],
     notices: [SAFETY, 'Haz una copia de lo que vayas a sustituir: un mod mal puesto puede impedir que el juego arranque.'],
+  },
+  {
+    id: 'rf2',
+    name: 'rFactor 2',
+    support: 'full',
+    supportNote: 'Admite mods completos: coches y circuitos, desde Steam Workshop o como paquetes .rfcmp.',
+    steps: [
+      'En Steam Workshop de rFactor 2, elige un mod y pulsa «Suscribirse».',
+      'Si descargas un archivo .rfcmp de otra web, cópialo a la carpeta «Packages» del juego.',
+      'Instálalo desde el gestor de contenido del lanzador del juego.',
+      'Abre el juego y comprueba que el coche o el circuito aparece.',
+    ],
+    notices: [SAFETY, 'La instalación automática desde RaceLife no está disponible para este juego.'],
   },
 ]

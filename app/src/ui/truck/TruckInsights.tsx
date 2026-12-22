@@ -83,7 +83,7 @@ export function Milestone({ rows }: { rows: Delivery[] }) {
         <div class="td-mile-row">
           <svg viewBox="0 0 100 100" role="img" aria-label={`${Math.floor(next.pct)} % de ${next.label}`}>
             <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(120,120,128,.3)" stroke-width="9" />
-            <circle cx="50" cy="50" r={r} fill="none" stroke="#0a84ff" stroke-width="9" stroke-linecap="round" stroke-dasharray={`${(next.pct / 100) * c} ${c}`} transform="rotate(-90 50 50)" />
+            <circle cx="50" cy="50" r={r} fill="none" style={{ stroke: 'var(--lime, #c6f22e)' }} stroke-width="9" stroke-linecap="round" stroke-dasharray={`${(next.pct / 100) * c} ${c}`} transform="rotate(-90 50 50)" />
             <text x="50" y="56" text-anchor="middle">{Math.floor(next.pct)}%</text>
           </svg>
           <p><b>{next.label}</b><span class="td-muted">{done} de {list.length} hitos conseguidos</span></p>

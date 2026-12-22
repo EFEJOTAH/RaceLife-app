@@ -1,6 +1,7 @@
 // Fotos de coches que traen los juegos instalados. La página pide la lista de un juego y una foto por su id: nunca manda rutas.
 const fs = require('node:fs')
 const path = require('node:path')
+const zlib = require('node:zlib')
 
 const names = (dir) => { try { return fs.readdirSync(dir) } catch { return [] } }
 
@@ -43,10 +44,58 @@ function carList(game, root) {
   return []
 }
 
+/** Un archivo de dentro de un zip, o null. No carga el zip entero: el de Le Mans Ultimate pesa 1,2 GB. */
+function zipEntry(file, name) {
+  const fd = fs.openSync(file, 'r')
+  const read = (at, len) => { const b = Buffer.alloc(len); fs.readSync(fd, b, 0, len, at); return b }
+  try {
+    const size = fs.fstatSync(fd).size
+    const tail = read(Math.max(0, size - 65557), Math.min(size, 65557))
+    const end = tail.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]))
+    if (end < 0) return null
+    const dir = read(tail.readUInt32LE(end + 16), tail.readUInt32LE(end + 12))
+    for (let p = 0; p + 46 <= dir.length;) {
+      const len = dir.readUInt16LE(p + 28)
+      if (dir.toString('utf8', p + 46, p + 46 + len).replace(/\\/g, '/') === name) { // el de LMU separa con «\»
+        const at = dir.readUInt32LE(p + 42)
+        const head = read(at, 30)
+        const data = read(at + 30 + head.readUInt16LE(26) + head.readUInt16LE(28), dir.readUInt32LE(p + 20))
+        return dir.readUInt16LE(p + 10) === 8 ? zlib.inflateRawSync(data) : data
+      }
+      p += 46 + len + dir.readUInt16LE(p + 30) + dir.readUInt16LE(p + 32)
+    }
+    return null
+  } finally {
+    fs.closeSync(fd)
+  }
+}
+
+/** Coches de Le Mans Ultimate: los dice el propio juego abierto; la lista se guarda para cuando esté cerrado. */
+async function lmuCars(cache, get = fetch) {
+  try {
+    const res = await get('http://localhost:6397/rest/sessions/getAllVehicles', { signal: AbortSignal.timeout(4000) })
+    const cars = (await res.json()).map((v) => ({ id: String(v.id), name: String(v.desc) }))
+    if (cars.length) {
+      fs.writeFileSync(cache, JSON.stringify(cars))
+      return cars
+    }
+  } catch { /* juego cerrado: vale la lista guardada */ }
+  try { return JSON.parse(fs.readFileSync(cache, 'utf8')) } catch { return [] }
+}
+
+/** Fotos de Le Mans Ultimate: van dentro de la interfaz del juego (`Bin/UI.zip`). */
+function lmuPhoto(game, root, id) {
+  const zip = root && path.join(root, 'Bin', 'UI.zip')
+  if (!zip || !fs.existsSync(zip)) return null
+  const bytes = zipEntry(zip, game === 'lmu' ? `start/images/cars/${id}_frontAngle.webp` : `start/images/tracks/cards/${id}.webp`)
+  return bytes ? { bytes, mime: 'image/webp' } : null
+}
+
 /** Los bytes de la foto de ese coche o circuito, o null. */
 function carPhoto(game, root, id) {
+  if (game === 'lmu' || game === 'lmutracks') return lmuPhoto(game, root, id)
   const car = carList(game, root).find((c) => c.id === id)
   return car ? { bytes: fs.readFileSync(car.file), mime: car.file.endsWith('.png') ? 'image/png' : 'image/jpeg' } : null
 }
 
-module.exports = { carList, carPhoto }
+module.exports = { carList, carPhoto, lmuCars }

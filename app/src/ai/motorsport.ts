@@ -5,7 +5,7 @@ export const MOTORSPORT = `Ventanas de referencia en caliente y en seco (psi; gr
 - GT2 y GTE: presión 25-27; goma 75-100; frenos 350-650.
 - Copas monomarca (Porsche Cup, Ferrari Challenge, Super Trofeo): presión 26-29; goma 75-100; frenos 350-650.
 - Hypercar, LMDh, LMP1, LMP2: presión 24-28; goma 75-100; frenos de carbono 400-800. LMP3: presión 25-27; goma 70-95.
-- Fórmula 1 actual: presión delante 22-25, detrás 19-22; goma 90-110; frenos de carbono 400-1000.
+- Fórmula 1 actual (Pirelli 2026): presión mínima delante 24-29 según el circuito, detrás unos puntos menos; caída máxima cerca de -3°; goma 90-110; frenos de carbono 400-1000.
 - F2, F3, F4, Fórmula Regional: presión 19-24; goma 75-100 (F4 65-90).
 - IndyCar en circuito: presión 22-28; goma 85-105. En óvalo la izquierda va bastante más baja que la derecha.
 - NASCAR y stock cars en óvalo: izquierda 20-32, derecha 40-52; en circuito rutero 28-38; goma 80-110.
@@ -17,6 +17,17 @@ export const MOTORSPORT = `Ventanas de referencia en caliente y en seco (psi; gr
 - Drift: detrás 30-45, delante 28-35.
 - Karting: presión 10-17; goma 50-80.
 - Camiones de carreras: presión 100-125.
+En la vida real (reglamento y suministrador; son mínimos y límites de un evento o serie concretos, no el ideal de un juego):
+- Hypercar, 24 Horas de Le Mans 2026 (Michelin): mínimo estabilizado 2,1 bar (30,5 psi) delante y detrás, mojado en frío 1,2 bar; caída máxima -2,7° delante y -2,0° detrás.
+- LMGT3, Le Mans 2026 (Goodyear): mínimo 1,80 bar en frío y 1,85 estabilizado (26,8 psi); caída máxima -3,2° delante y -2,2° detrás.
+- LMP2, Le Mans 2026 (Goodyear): mismas presiones que LMGT3; caída máxima -2,3° delante y -1,3° detrás.
+- GT3 y GT4 SRO (libros Pirelli 2018-2019, goma ya sustituida): mínimo 1,4 bar en frío, objetivo en caliente 2,0 bar (29 psi); caída máxima -3,5° delante y -3,0° detrás.
+- F4 CEZ 2026 (Pirelli): objetivo en caliente 1,4 bar (20,3 psi), mínimo delante 1,2 bar; caída máxima -4°.
+- GT1, GT2, LMP1, LMP3, F2 y F3: no hay cifra oficial publicada; las de arriba por categoría son orientativas.
+Por simulador (solo lo publicado; del resto no hay dato fiable y vale la categoría):
+- Assetto Corsa Competizione: presión en caliente 26,0-27,0 psi en todos los GT; goma 70-100, ideal 80-90.
+- iRacing GT3: sal con la presión mínima; en caliente 22-24 psi (1,50-1,55 bar); goma 80-90. Temperaturas y desgaste solo se actualizan al parar en box.
+- Le Mans Ultimate: sal con la presión mínima; goma 85-95 en LMP3 (guía oficial) y en GT3.
 Cómo leerlo:
 - Banda por dentro 5-10 grados más caliente que por fuera: caída correcta. Más diferencia, sobra caída negativa; fuera más caliente, falta.
 - Centro más caliente que los dos bordes: sobra presión. Centro más frío que los bordes: falta presión.

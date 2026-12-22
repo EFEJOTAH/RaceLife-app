@@ -1,7 +1,7 @@
 /* Localizaciones, con las pautas de diseño de Apple: título grande, control segmentado, cristal esmerilado,
    tarjetas de esquinas grandes con foto protagonista, una sola tipografía, mucho aire y sombras suaves. */
 main:has(.locs) { max-width: 1400px; }
-.locs { --ap-blue: #0a84ff; --ap-green: #30d158; --ap-label: #f5f5f7; --ap-sub: rgba(235, 235, 245, .6); --ap-fill: rgba(120, 120, 128, .24); --ap-sep: rgba(84, 84, 88, .55);
+.locs { --ap-blue: var(--lime, #c6f22e); --ap-green: #30d158; --ap-label: #f5f5f7; --ap-sub: rgba(235, 235, 245, .6); --ap-fill: rgba(120, 120, 128, .24); --ap-sep: rgba(84, 84, 88, .55);
   padding: 8px 4px 24px; color: var(--ap-label); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 
 /* :not(#_) sube la prioridad por encima de los estilos del tema (llevan !important) */
@@ -12,10 +12,10 @@ html body .locs h2:not(#_) { margin-bottom: 10px; font-size: 1.25rem; font-weigh
 html body .locs :is(button, .file-btn, input, select):not(#_) { min-height: 44px; border-radius: 12px !important; font-family: inherit !important; text-transform: none !important; letter-spacing: 0; transform: none; clip-path: none; }
 html body .locs :is(button, .file-btn):not(#_) { border: 0; background: var(--ap-fill); color: var(--ap-label); font-size: .95rem; font-weight: 500; transition: transform .15s ease, background .2s ease; }
 html body .locs :is(button, .file-btn):not(#_):active { transform: scale(.97); }
-html body .locs button:is(.go, .primary):not(#_) { background: var(--ap-blue) !important; color: #fff !important; box-shadow: none !important; font-weight: 600; }
+html body .locs button:is(.go, .primary):not(#_) { background: var(--ap-blue) !important; color: var(--on-lime, #0b0c0e) !important; box-shadow: none !important; font-weight: 600; }
 html body .locs button.danger:not(#_) { background: rgba(255, 69, 58, .2); color: #ff6961; }
 html body .locs :is(input, select):not(#_) { border: 0; background: var(--ap-fill); color: var(--ap-label); font-size: .95rem; }
-html body .locs .lb-tabs button.on:not(#_) { background: var(--ap-blue); color: #fff; }
+html body .locs .lb-tabs button.on:not(#_) { background: var(--ap-blue); color: var(--on-lime, #0b0c0e); }
 html body .locs .panel:not(#_) { border: 0 !important; border-radius: 22px !important; background: rgba(44, 44, 46, .72) !important; -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); }
 
 .locs-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
@@ -42,7 +42,7 @@ html body .locs .loc:not(#_) { display: flex; flex-direction: column; align-item
 .loc-pills > span { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; background: rgba(28, 28, 30, .55); -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); color: #fff; font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .loc-pills svg { width: 13px; height: 13px; }
 .loc-corner { position: absolute; z-index: 1; top: 10px; right: 10px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ap-green); color: #fff; font-size: .8rem; font-weight: 700; }
-.loc-corner.new { background: var(--ap-blue); }
+.loc-corner.new { background: var(--ap-blue); color: var(--on-lime, #0b0c0e); }
 .loc-name { order: 1; padding: 14px 16px 2px; font-size: 1.15rem; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .loc-tags { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 0 16px 10px; color: var(--ap-sub); font-size: .82rem; }
 .loc-tags > span { display: inline-flex; align-items: center; gap: 6px; }

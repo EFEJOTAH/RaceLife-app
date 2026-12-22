@@ -215,45 +215,62 @@ a.button:active { transform: scale(0.97); }
 .back-btn:hover, .back-btn:focus-visible { filter: brightness(1.1); outline: 2px solid #fff; outline-offset: 2px; }
 
 /* Desafío de tiempos: categoría, circuito, foto y mapa arriba; clasificación debajo */
-.challenge-pick { display: flex; align-items: center; gap: 0.6rem; margin: 0.8rem 0; font-weight: 700; }
-.challenge-pick select { min-width: 16rem; max-width: 100%; }
-.challenge-media { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.8rem; align-items: start; margin-bottom: 1rem; }
-.challenge-media .circuit-img { width: 100%; max-height: 16rem; object-fit: cover; border-radius: 0.5rem; }
-.challenge .lb-thumb { display: inline-block; vertical-align: middle; margin-right: 0.4rem; }
 
 /* clasificación: resultados estilo Gran Turismo con el lenguaje de Apple (material de cristal, esquinas continuas, separadores finos, jerarquía por peso) */
-.challenge { max-width: none; width: 100%; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
-.gt-board { margin-top: 1rem; padding: 0.9rem 1rem 1rem; background: rgba(28, 28, 30, 0.6); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); overflow: hidden; }
-.gt-head, .gt-row { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: 1rem; min-width: 0; }
-.gt-head { margin-bottom: 0.6rem; padding: 0 0.7rem 0.65rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); color: rgba(235, 235, 245, 0.55); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
-.gt-head > span { text-align: center; }
-.gt-head > .car { text-align: left; }
-.gt-board ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
-.gt-row { min-height: 5.6rem; padding-right: 0.7rem; border-radius: 16px; background: rgba(255, 255, 255, 0.05); transition: background 0.2s ease; }
-.gt-row:hover { background: rgba(255, 255, 255, 0.1); }
-.gt-row.first { background: linear-gradient(100deg, rgba(191, 140, 255, 0.62) 0%, rgba(124, 82, 235, 0.34) 45%, rgba(94, 70, 200, 0.08) 100%); box-shadow: inset 0 0 0 1px rgba(214, 190, 255, 0.28); }
-.gt-pos { display: grid; place-items: center; width: 2.9rem; height: 2.9rem; margin: 0 auto; background: rgba(255, 255, 255, 0.12); border-radius: 12px; font-size: 1.4rem; font-weight: 600; }
-.gt-row.first .gt-pos { background: rgba(255, 255, 255, 0.92); color: #5b34c9; }
-.gt-car { display: flex; align-items: center; gap: 0.9rem; min-width: 0; font-size: 1.4rem; }
-.gt-car strong { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; letter-spacing: -0.01em; }
-.gt-photo { display: block; flex: none; }
-.gt-photo .thumb { width: clamp(7rem, 12vw, 13rem); height: 4.2rem; display: block; background: transparent; border: 0; box-shadow: none; }
-.gt-photo .thumb:not(.cut):not(.empty) { object-fit: cover; border-radius: 10px; }
-.gt-photo .thumb.cut { object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45)); }
-.gt-photo .thumb.empty { visibility: hidden; }
-.gt-gap { text-align: center; font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; color: #ff9f0a; }
-.gt-gap.lead { color: rgba(235, 235, 245, 0.6); font-weight: 500; font-size: 0.95rem; }
-.gt-n, .gt-sec, .gt-time { text-align: center; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.gt-n { color: rgba(235, 235, 245, 0.75); }
-.gt-sec { padding: 0.3rem 0; border-radius: 10px; font-weight: 500; }
-.gt-sec.best { background: rgba(175, 130, 255, 0.35); color: #fff; }
-.gt-time { font-weight: 600; font-size: 1.5rem; }
-.gt-time.best { color: #e6d6ff; }
 
 /* foto y mapa del mismo tamaño: dos cajas iguales 16:9 */
-.challenge-media { grid-template-columns: 1fr 1fr; gap: 1rem; align-items: stretch; }
-.challenge-media > * { width: 100%; height: 100%; aspect-ratio: 16 / 9; margin: 0; border-radius: 0.5rem; overflow: hidden; box-sizing: border-box; }
-.challenge-media .circuit-img, .challenge-media .thumb { width: 100%; height: 100%; max-height: none; object-fit: cover; }
-.challenge-media .trackmap { display: grid; place-items: center; background: rgba(12, 14, 18, 0.7); }
-.challenge-media .trackmap svg { width: 100%; height: 100%; }
-main:has(.challenge) { max-width: 98vw; }
+
+/* Formularios de página (vehículo, localización, actividad): sobre panel opaco, que encima de la foto no se leían. */
+html body main form.form:has(> h1) { width: min(100%, 880px); margin-inline: auto; padding: 22px; background: rgba(14, 15, 17, .92); border: 1px solid rgba(255, 255, 255, .1); border-radius: 20px; }
+html body main form.form:has(> h1) :is(input:not([type=checkbox], [type=radio], [type=range]), select, textarea) { background-color: #1b1d22; border: 1px solid rgba(255, 255, 255, .18); }
+html body main form.form:has(> h1) :is(input, textarea)::placeholder { color: #8b909a; }
+@media (min-width: 900px) {
+  html body main form.form:has(> h1) { grid-template-columns: 1fr 1fr; align-items: end; }
+  html body main form.form:has(> h1) > :is(h1, fieldset, .errors, .actions, .photo-field, p, div), html body main form.form:has(> h1) > label:has(textarea) { grid-column: 1 / -1; }
+}
+/* Guardar y Cancelar siempre a la vista, por largo que sea el formulario. */
+html body main form.form:has(> h1) > .actions { position: sticky; bottom: 0; z-index: 2; justify-content: flex-end; margin: 0 -22px -22px; padding: 14px 22px; background: #0e0f11; border-top: 1px solid rgba(255, 255, 255, .1); border-radius: 0 0 20px 20px; }
+
+/* Pantalla vacía: el texto y debajo el paso siguiente. */
+.empty-state > .cta { display: block; width: max-content; margin: 16px auto 0; }
+.empty-state > a.cta { padding: 11px 20px; border-radius: 12px; background: var(--lime); color: var(--ink, #17150f); font-weight: 700; text-decoration: none; }
+/* Tabla de tiempos */
+.challenge-pick{align-items:center;gap:.6rem;margin:.8rem 0;font-weight:700;display:flex}
+.challenge-pick select{min-width:16rem;max-width:100%}
+.challenge-media{grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));align-items:start;gap:.8rem;margin-bottom:1rem;display:grid}
+.challenge-media .circuit-img{object-fit:cover;border-radius:.5rem;width:100%;max-height:16rem}
+.challenge .lb-thumb{vertical-align:middle;margin-right:.4rem;display:inline-block}
+.challenge{width:100%;max-width:none;font-family:-apple-system,BlinkMacSystemFont,SF Pro Display,Segoe UI Variable Display,Segoe UI,system-ui,sans-serif}
+.gt-board{-webkit-backdrop-filter:blur(30px)saturate(180%);backdrop-filter:blur(30px)saturate(180%);background:#1c1c1e99;border:1px solid #ffffff24;border-radius:22px;margin-top:1rem;padding:.9rem 1rem 1rem;overflow:hidden;box-shadow:0 20px 50px #0006}
+.gt-head,.gt-row{grid-template-columns:var(--cols);align-items:center;column-gap:1rem;min-width:0;display:grid}
+.gt-head{color:#ebebf58c;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;border-bottom:1px solid #ffffff1f;margin-bottom:.6rem;padding:0 .7rem .65rem 0;font-size:.72rem;font-weight:600}
+.gt-head>span{text-align:center}
+.gt-head>.car{text-align:left}
+.gt-board ol{gap:.3rem;margin:0;padding:0;list-style:none;display:grid}
+.gt-row{background:#ffffff0d;border-radius:16px;min-height:5.6rem;padding-right:.7rem;transition:background .2s}
+.gt-row:hover{background:#ffffff1a}
+.gt-row.first{background:linear-gradient(100deg,#bf8cff9e 0%,#7c52eb57 45%,#5e46c814 100%);box-shadow:inset 0 0 0 1px #d6beff47}
+.gt-pos{background:#ffffff1f;border-radius:12px;place-items:center;width:2.9rem;height:2.9rem;margin:0 auto;font-size:1.4rem;font-weight:600;display:grid}
+.gt-row.first .gt-pos{color:#5b34c9;background:#ffffffeb}
+.gt-car{align-items:center;gap:.9rem;min-width:0;font-size:1.4rem;display:flex}
+.gt-car strong{white-space:nowrap;text-overflow:ellipsis;letter-spacing:-.01em;flex:1;font-weight:600;overflow:hidden}
+.gt-photo{flex:none;display:block}
+.gt-photo .thumb{width:clamp(7rem,12vw,13rem);height:4.2rem;box-shadow:none;background:0 0;border:0;display:block}
+.gt-photo .thumb:not(.cut):not(.empty){object-fit:cover;border-radius:10px}
+.gt-photo .thumb.cut{object-fit:contain;filter:drop-shadow(0 6px 8px #00000073)}
+.gt-photo .thumb.empty{display:grid;place-items:center;font-size:.7rem;color:#ebebf580;border:1px dashed #ffffff2e;border-radius:10px}
+.gt-photo .brand-logo{display:block;width:clamp(5rem,8vw,8rem);height:3.4rem;object-fit:contain}
+.gt-gap{text-align:center;font-variant-numeric:tabular-nums;color:#ff9f0a;font-size:1.1rem;font-weight:600}
+.gt-gap.lead{color:#ebebf599;font-size:.95rem;font-weight:500}
+.gt-n,.gt-sec,.gt-time{text-align:center;font-variant-numeric:tabular-nums;font-size:1.35rem}
+.gt-n{color:#ebebf5bf}
+.gt-sec{border-radius:10px;padding:.3rem 0;font-weight:500}
+.gt-sec.best{color:#fff;background:#af82ff59}
+.gt-time{font-size:1.5rem;font-weight:600}
+.gt-time.best{color:#e6d6ff}
+.challenge-media{grid-template-columns:1fr 1fr;align-items:stretch;gap:1rem}
+.challenge-media>*{aspect-ratio:16/9;box-sizing:border-box;border-radius:.5rem;width:100%;height:100%;margin:0;overflow:hidden}
+.challenge-media .circuit-img,.challenge-media .thumb{object-fit:cover;width:100%;height:100%;max-height:none}
+.challenge-media .trackmap{background:#0c0e12b3;place-items:center;display:grid}
+.challenge-media .trackmap svg{width:100%;height:100%}
+main:has(.challenge){max-width:98vw}

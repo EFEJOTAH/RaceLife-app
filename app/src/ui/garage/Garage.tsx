@@ -323,13 +323,13 @@ export function Garage() {
         </div>
       )}
       {vehicles.length === 0 ? (
-        <p class="empty-state">Aún no tienes vehículos. Añade el primero.</p>
+        <p class="empty-state">Aún no tienes vehículos.<button class="primary cta" onClick={() => setEditing('new')}>Añadir tu primer vehículo</button></p>
       ) : shown.length === 0 ? (
         <p class="empty-state">
           Ningún vehículo coincide con el filtro. <button onClick={() => { setFilter({}); setQuery('') }}>Quitar filtros</button>
         </p>
       ) : (
-        <KeyCabinet vehicles={shown} picked={picked} onPick={(v) => setPicked(v.id)} />
+        <KeyCabinet vehicles={shown} all={vehicles} picked={picked} onPick={(v) => setPicked(v.id)} />
       )}
       {car && (
         <CarSheet key={car.id} make={car.make} model={car.model} onClose={() => setPicked(undefined)}>

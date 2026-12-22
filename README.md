@@ -2,14 +2,14 @@
 
 *Una aplicación creada por un fan del simracing y del motorsport, diseñada para otro fan del simracing y del motorsport.*
 
-**[⬇️ Descargar RaceLife para Windows](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.1.0/RaceLife-Setup-0.1.0.exe)** · 495 MB · [Todas las versiones](https://github.com/EFEJOTAH/RaceLife-app/releases)
+**[⬇️ Descargar RaceLife para Windows](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.2.0/RaceLife-Setup-0.2.0.exe)** · 291 MB · [Todas las versiones](https://github.com/EFEJOTAH/RaceLife-app/releases)
 
 
 RaceLife está creada para solventar las necesidades que quería cubrir en mis simuladores y en mi vida real. Es 100 % gratuita, de código abierto y sin suscripciones de pago.
 
 ## Instalar
 
-[Descarga el instalador aquí](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.1.0/RaceLife-Setup-0.1.0.exe). La app se instala con un instalador normal y corriente. Puede que salte el antivirus, pero es porque no tengo licencias de pago. Puedes pasarlo por un antivirus antes de instalarlo y verás que no tiene trampa.
+[Descarga el instalador aquí](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.2.0/RaceLife-Setup-0.2.0.exe). La app se instala con un instalador normal y corriente. Puede que salte el antivirus, pero es porque no tengo licencias de pago. Puedes pasarlo por un antivirus antes de instalarlo y verás que no tiene trampa.
 
 ## Privacidad
 
@@ -61,7 +61,7 @@ Tienes un apartado donde se añaden los coches a cada circuito que usas. Al marc
 
 ## Camiones
 
-He creado un sistema con el que puedes ver en el programa el mapa en tiempo real de ETS2 y ATS. También funciona en TruckersMP, y puedes ver a gente online. Incluye un dashboard interactivo con diferentes pantallas y el camión recreado en 3D, que cambia la carga en tiempo real: si cambias de tráiler, lo ves cambiar en el programa. También registra tus estadísticas.
+He creado un sistema con el que puedes ver en el programa el mapa en tiempo real de ETS2 y ATS. También funciona en TruckersMP, y puedes ver a gente online. Incluye un dashboard interactivo con diferentes pantallas y el camión recreado en 3D, que cambia la carga en tiempo real: si cambias de tráiler, lo ves cambiar en el programa. También registra tus estadísticas. Las imágenes y el camión 3D sacados de ETS2 son del juego y no van en el instalador: sin ellos se muestra una foto de Wikimedia.
 
 <img width="1706" height="1024" alt="Screenshot_11" src="screenshots/camiones-mapa.jpg" />
 
@@ -73,8 +73,12 @@ He creado un sistema con el que puedes ver en el programa el mapa en tiempo real
 
 RaceLife es un **proyecto de fans, de código abierto y sin ánimo de lucro**. Es gratuito, no tiene publicidad ni cobra por nada, y nadie obtiene dinero con él.
 
-No está afiliado, patrocinado ni respaldado por ningún estudio de videojuegos, fabricante ni marca. Todos los nombres, logotipos, marcas, coches, circuitos y tramos que aparecen (por ejemplo los de Assetto Corsa EVO, Assetto Corsa Rally, Euro Truck Simulator 2, American Truck Simulator o los fabricantes de coches) pertenecen a sus respectivos dueños, y se muestran solo para identificar el contenido al que se refieren.
+No está afiliado, patrocinado ni respaldado por ningún estudio de videojuegos, fabricante ni marca. Todos los nombres, logotipos, marcas, coches, circuitos y tramos que aparecen (por ejemplo los de Assetto Corsa EVO, Assetto Corsa Rally, Euro Truck Simulator 2, American Truck Simulator o los fabricantes de coches) pertenecen a sus respectivos dueños, y se muestran solo para identificar el contenido al que se refieren. Las imágenes de coches y circuitos no son mías.
 
 Si eres titular de derechos de alguna imagen o contenido y quieres que se retire, abre un *issue* en este repositorio y se quitará lo antes posible.
 
 El código se publica bajo la licencia MIT (ver `LICENSE`). Esa licencia cubre el código de RaceLife, no las imágenes, marcas ni contenidos de terceros mencionados arriba.
+
+## Cambios
+
+Arreglos y mejoras de cada versión: [CHANGELOG.md](CHANGELOG.md).

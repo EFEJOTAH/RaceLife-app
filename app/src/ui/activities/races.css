@@ -1,0 +1,64 @@
+/* Carreras: mismo lenguaje que «Sesión» (Bahnschrift, ficha blanca para el puesto, color de categoría real). */
+html body .races {
+  --panel: #0f1013; --cell: #181a1f; --line: #24272e; --text: #f5f6f8; --dim: #8e949f;
+  --gold: #e8b53a; --silver: #c9ced8; --bronze: #c8824a; --me: #c6f22e; --purple: #bf5af2;
+  container-type: inline-size;
+  color: var(--text); font-family: Bahnschrift, 'DIN Alternate', 'Segoe UI', system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  & ul, & ol, & dl, & dd { margin: 0; padding: 0; list-style: none; }
+  & li::before { content: none; }
+  & small { font-weight: 400; color: var(--dim); }
+  & h2:not(#_) { margin: 26px 0 10px !important; font-family: inherit !important; font-size: 1.35rem !important; font-weight: 700 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text) !important; }
+  & h2 small { margin-left: 8px; font-size: 1rem; }
+  & .trophy { display: block; max-width: 100%; height: auto; aspect-ratio: 320 / 420; }
+  & .trophy.off { filter: grayscale(1) brightness(0.7); opacity: 0.22; }
+
+  /* vitrina: cristal, un foco desde arriba y la balda donde apoyan las copas */
+  & .cups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; padding: 16px 12px 14px !important; border-radius: 14px; border: 1px solid var(--line); background: radial-gradient(60% 85% at 50% 0%, rgba(255, 240, 200, 0.16), transparent 70%), var(--panel); }
+  & .cups li { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  & .cups .trophy { width: clamp(84px, 21cqi, 200px); } & .cups .p1 .trophy { width: clamp(112px, 29cqi, 280px); filter: drop-shadow(0 0 20px rgba(226, 172, 44, 0.28)); }
+  & .cups .p1 .trophy.off { filter: grayscale(1) brightness(0.7); }
+  & .cups b { font-size: 2.6rem; font-weight: 700; line-height: 1; }
+  & .cups span { color: var(--dim); }
+  & .numbers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding: 6px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+  & .numbers div { display: flex; flex: 1 1 100px; flex-direction: column; justify-content: center; align-items: center; padding: 10px 6px !important; border-radius: 8px; background: var(--cell) !important; text-align: center; }
+  & .numbers dt { font-size: 0.8rem; white-space: nowrap; color: var(--dim); }
+  & .numbers dd { font-size: 1.6rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+
+  & .hint { padding: 22px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); text-align: center; color: var(--dim); }
+
+  /* resultados */
+  & .meetings { display: flex; flex-direction: column; gap: 8px; }
+  & .meeting { border-radius: 12px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+  & .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; }
+  & .where { display: flex; flex: 1; flex-direction: column; min-width: 180px; }
+  & .where b { font-size: 1.2rem; }
+  & button.session, & button.remove { display: flex; align-items: center; gap: 8px; width: auto; min-height: 44px; margin: 0 !important; padding: 5px 12px !important; border: 1px solid var(--line) !important; border-radius: 10px !important; background: var(--cell) !important; box-shadow: none !important; color: var(--text) !important; font-family: inherit !important; font-size: 1rem !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; }
+  /* mismas columnas en todas las carreras */
+  & button.session { justify-content: center; min-width: 140px; }
+  & button.session[aria-expanded='true'] { border-color: var(--text) !important; }
+  & button.remove { border-color: transparent !important; background: transparent !important; color: var(--dim) !important; font-weight: 400 !important; }
+  & .myplace { display: inline-flex; justify-content: center; align-items: center; min-width: 36px; height: 28px; padding: 0 4px; border-radius: 6px; background: #fff; color: #0b0c0e; font-size: 1.2rem; font-weight: 700; }
+  & .myplace.p1 { background: var(--gold); } & .myplace.p2 { background: var(--silver); } & .myplace.p3 { background: var(--bronze); }
+  & .plate { min-width: 50px; padding: 1px 6px; border-radius: 5px; background: var(--cls, #5c6069); color: #fff; font-size: 0.85rem; font-weight: 700; }
+  & .hyper { --cls: #da291c; } & .lmp2 { --cls: #005eb8; } & .lmp3 { --cls: #6d2077; } & .gt { --cls: #fe5000; }
+
+  /* cada copa ganada en una ficha: la copa, el puesto en tu categoría, el circuito y la fecha */
+  & .won-cups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px; max-height: 60vh; overflow-y: auto; }
+  & .won-cups li { display: grid; grid-template-columns: 60px auto; justify-content: center; align-content: center; column-gap: 14px; min-width: 0; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+  & .won-cups .trophy { grid-row: span 3; align-self: center; width: 60px; }
+  & .won-cups b { display: flex; align-items: center; gap: 6px; font-size: 1.15rem; }
+  & .won-cups span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  /* ventana estrecha: todo más junto */
+  @container (max-width: 440px) {
+    & .cups b { font-size: 2rem; }
+    & .numbers div { flex-basis: 90px; }
+    & .where { flex-basis: 100%; }
+    & button.session { flex: 1; min-width: 0; }
+  }
+}
+
+/* la clasificación es la misma torre que «Sesión», encajada dentro de su carrera */
+html body .races .sheet .tower { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+html body .races .sheet .scroll { max-height: 70vh; padding: 0 8px; }
+

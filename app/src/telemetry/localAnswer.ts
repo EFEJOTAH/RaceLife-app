@@ -3,8 +3,9 @@ import { fmtLapTime } from '../domain/lapTime'
 import type { FuelSnapshot } from '../analysis/fuel'
 import { damageReport, readTyres, type CarData } from './carInfo'
 import { words, type Wheel } from './engineerWords'
-import { heatOf, TEMP_WINDOW } from './tyreWindow'
+import { heatOf, tyreWindowFor, type TyreWindow } from './tyreWindow'
 import { wheelAnswer } from './wheelAnswer'
+import { myClass } from './live'
 
 export interface Facts {
   /** vueltas de la sesión que cuentan, de la más antigua a la última (ms) */
@@ -46,10 +47,10 @@ const WHEELS = ['delantera izquierda', 'delantera derecha', 'trasera izquierda',
 const WHEEL_CODES: Wheel[] = ['FL', 'FR', 'RL', 'RR']
 
 /** Fría, en su ventana de trabajo o sobrecalentada, con el consejo de AiMotor para calentarlas. Portado de PremiumTyres.HeatOf. */
-function tyreHeatVerdict(core: number[]): string {
+function tyreHeatVerdict(core: number[], limits: TyreWindow): string {
   const worst = core.indexOf(Math.min(...core))
-  const heat = heatOf(core[worst], TEMP_WINDOW)
-  if (heat === 'cold') return `${words.tyresColdAlert(WHEEL_CODES[worst], Math.round(TEMP_WINDOW.lowC - core[worst]), false)} Empuja en la vuelta de salida para calentarlos.`
+  const heat = heatOf(core[worst], limits)
+  if (heat === 'cold') return `${words.tyresColdAlert(WHEEL_CODES[worst], Math.round(limits.lowC - core[worst]), false)} Empuja en la vuelta de salida para calentarlos.`
   if (heat === 'hot') return 'Neumáticos sobrecalentados: baja el ritmo o entra a boxes antes de que se degraden.'
   return 'Neumáticos en su temperatura de trabajo.'
 }
@@ -140,9 +141,10 @@ export function localAnswer(question: string, f: Facts): string | undefined {
     if (!c) return NO_CAR
     if (!fits(c.core, 5, 250)) return 'El juego no me da la temperatura de los neumáticos ahora mismo, no puedo decirte si están listos.'
     const lo = Math.min(...c.core), hi = Math.max(...c.core)
+    const limits = tyreWindowFor(c.game, `${myClass()} ${c.car ?? ''}`)
     const all4 = `Delante izquierda ${Math.round(c.core[0])}, delante derecha ${Math.round(c.core[1])}, detrás izquierda ${Math.round(c.core[2])}, detrás derecha ${Math.round(c.core[3])} grados`
-    if (lo < TEMP_WINDOW.lowC) return `No, no puedes tirar todavía: las ruedas están demasiado frías, caliéntalas un poco más. ${all4}; necesitan al menos ${TEMP_WINDOW.lowC}.`
-    if (hi > TEMP_WINDOW.highC) return `No, no aprietes más: las ruedas están demasiado calientes, se degradan. ${all4}; su ventana llega a ${TEMP_WINDOW.highC}.`
+    if (lo < limits.lowC) return `No, no puedes tirar todavía: las ruedas están demasiado frías, caliéntalas un poco más. ${all4}; necesitan al menos ${limits.lowC}.`
+    if (hi > limits.highC) return `No, no aprietes más: las ruedas están demasiado calientes, se degradan. ${all4}; su ventana llega a ${limits.highC}.`
     return `Sí, puedes tirar: las cuatro ruedas están en su ventana. ${all4}.`
   }
   if (has(/freno|disco/) && has(/temperatura|grados|calor|calient/))
@@ -152,16 +154,17 @@ export function localAnswer(question: string, f: Facts): string | undefined {
     if (!c) return NO_CAR
     if (!fits(c.core, 5, 250)) return 'El juego no me da la temperatura de los neumáticos ahora mismo.'
     // sí o no y, si no, lo que le falta a cada eje (por su rueda más fría) para entrar en la ventana de trabajo
-    if (Math.min(...c.core) >= TEMP_WINDOW.lowC) return 'Sí.'
-    const missing = (a: number, b: number) => Math.max(0, Math.round(TEMP_WINDOW.lowC - Math.min(a, b)))
+    const limits = tyreWindowFor(c.game, `${myClass()} ${c.car ?? ''}`)
+    if (Math.min(...c.core) >= limits.lowC) return 'Sí.'
+    const missing = (a: number, b: number) => Math.max(0, Math.round(limits.lowC - Math.min(a, b)))
     const axle = (name: string, n: number) => (n > 0 ? `${name}: le faltan ${n} grados` : `${name}: ya está`)
-    return `No. ${axle('Eje delantero', missing(c.core[0], c.core[1]))}. ${axle('Eje trasero', missing(c.core[2], c.core[3]))}. La temperatura óptima empieza en ${TEMP_WINDOW.lowC}.`
+    return `No. ${axle('Eje delantero', missing(c.core[0], c.core[1]))}. ${axle('Eje trasero', missing(c.core[2], c.core[3]))}. La temperatura óptima empieza en ${limits.lowC}.`
   }
   if (has(/(ruedas|neumaticos|gomas)/) && has(/temperatura|grados|calor|calient|fri[oa]|estan|tienen|equilibrio|banda/)) {
     if (!c) return NO_CAR
     const read = readTyres(c)
     const core = fits(c.core, 5, 250) ? `Temperatura del núcleo: delante ${c.core[0].toFixed(0)} y ${c.core[1].toFixed(0)}, detrás ${c.core[2].toFixed(0)} y ${c.core[3].toFixed(0)} grados.` : ''
-    const verdict = fits(c.core, 5, 250) ? tyreHeatVerdict(c.core) : ''
+    const verdict = fits(c.core, 5, 250) ? tyreHeatVerdict(c.core, tyreWindowFor(c.game, `${myClass()} ${c.car ?? ""}`)) : ''
     return [verdict, core, read].filter(Boolean).join(' ') || 'El juego no me da la temperatura de las ruedas ahora mismo.'
   }
   if (has(/clima|llueve|lluvia|mojad|calor|temperatura (del )?(aire|ambiente|asfalto|pista)|(aire|asfalto|pista|ambiente)/) && has(/clima|llueve|lluvia|mojad|temperatura|grados|calor|hace|esta/)) {

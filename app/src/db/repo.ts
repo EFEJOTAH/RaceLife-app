@@ -1,7 +1,8 @@
-import { stageIfOpen } from '../domain/circuitShape'
+import { circuitKind } from '../domain/circuitShape'
 import type { Activity, Circuit, LapTrace, Photo, TelemetrySession, Vehicle } from '../domain/types'
 import { ValidationError, validateActivity, validateCircuit, validateVehicle } from '../domain/validate'
 import { db } from './db'
+import type { Result } from '../domain/results'
 
 export type VehicleInput = Omit<Vehicle, 'id' | 'updatedAt' | 'photoId' | 'keyPhotoId'> & { id?: string }
 export type ActivityInput = Omit<Activity, 'id' | 'updatedAt'> & { id?: string }
@@ -98,7 +99,7 @@ export async function saveCircuit(input: CircuitInput): Promise<Circuit> {
   return db.transaction('rw', db.circuits, async () => {
     const existing = await db.circuits.get(id)
     // un circuito cuyo recorrido no se cierra es un tramo
-    const circuit: Circuit = { ...input, id, name: input.name.trim(), kind: stageIfOpen(input.kind, input.trace), updatedAt: nextStamp(existing?.updatedAt) }
+    const circuit: Circuit = { ...input, id, name: input.name.trim(), kind: circuitKind(input), updatedAt: nextStamp(existing?.updatedAt) }
     // editar el circuito no debe quitarle la imagen que se subió
     if (circuit.imageId === undefined && existing?.imageId) circuit.imageId = existing.imageId
     await db.circuits.put(circuit)
@@ -128,7 +129,7 @@ export async function setCircuitImage(circuitId: string, photo: PhotoInput | nul
 export async function reclassifyCircuits(): Promise<number> {
   let changed = 0
   for (const c of await db.circuits.toArray()) {
-    if (stageIfOpen(c.kind, c.trace) === c.kind) continue
+    if (circuitKind(c) === c.kind) continue
     await saveCircuit(c) // al guardar se aplica la regla
     changed++
   }
@@ -234,9 +235,13 @@ export async function trimSessions(): Promise<void> {
 /** Las sesiones guardadas, la más reciente primero. */
 export const listSessions = (): Promise<TelemetrySession[]> => db.sessions.orderBy('startedAt').reverse().toArray()
 
+export const listResults = (): Promise<Result[]> => db.results.toArray()
+export const saveResult = async (r: Result): Promise<void> => { await db.results.put(r) }
+export const deleteResults = (ids: string[]): Promise<void> => db.results.bulkDelete(ids)
+
 export async function resetAll(): Promise<void> {
-  await db.transaction('rw', [db.vehicles, db.activities, db.photos, db.circuits, db.laptraces, db.setups, db.sessions, db.meta], async () => {
-    await Promise.all([db.vehicles.clear(), db.activities.clear(), db.photos.clear(), db.circuits.clear(), db.laptraces.clear(), db.setups.clear(), db.sessions.clear()])
+  await db.transaction('rw', [db.vehicles, db.activities, db.photos, db.circuits, db.laptraces, db.setups, db.sessions, db.results, db.meta], async () => {
+    await Promise.all([db.vehicles.clear(), db.activities.clear(), db.photos.clear(), db.circuits.clear(), db.laptraces.clear(), db.setups.clear(), db.sessions.clear(), db.results.clear()])
     await db.meta.where('key').noneOf(['groqKey', 'groqModel']).delete()
   })
 }

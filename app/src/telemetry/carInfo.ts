@@ -1,14 +1,19 @@
 // Lo que el coche está diciendo ahora mismo (ruedas, frenos, combustible…), en frases para que la radio pueda contestar.
 import { wheelAnswer } from './wheelAnswer'
+import { TEMP_WINDOW, tyreWindowFor, type TyreWindow } from './tyreWindow'
+import { myClass } from './live'
 
 /** Ruedas siempre en orden: delantera izquierda, delantera derecha, trasera izquierda, trasera derecha. */
 export interface CarData {
+  flag?: string
   game?: string
   car?: string | null
   track?: string | null
   /** compuesto de neumático que da el juego, p. ej. «Slick (S)» */
   compound?: string | null
   fuel: number
+  /** capacidad del depósito en litros, si el juego la da */
+  tank?: number
   rpm: number
   press: number[]
   wear: number[]
@@ -17,6 +22,9 @@ export interface CarData {
   inner: number[]
   middle: number[]
   outer: number[]
+  /** goma bajo la superficie, y 1 = pinchada, 2 = arrancada (solo rFactor 2 y Le Mans Ultimate) */
+  deep?: number[]
+  flat?: number[]
   damage: number[]
   air: number
   road: number
@@ -49,22 +57,48 @@ export function quickAnswer(question: string, c: CarData | undefined): string | 
   return undefined
 }
 
+/** Las zonas de la banda de una rueda, o undefined si el juego no las da. */
+export function zonesOf(c: CarData, i: number): { inner: number; middle: number; outer: number } | undefined {
+  if (!fits(c.inner, 5, 300) || !fits(c.middle, 5, 300) || !fits(c.outer, 5, 300)) return undefined
+  return { inner: c.inner[i], middle: c.middle[i], outer: c.outer[i] }
+}
+
+/**
+ * Lo que dicen esas zonas: presión (centro frente a bordes) y caída (dentro frente a fuera). Con la goma fría no dicen nada
+ * fiable: se avisa de eso y se calla el resto. `core` es la temperatura de carcasa, `psi` la presión en caliente.
+ */
+export function tyreAdvice(z: { inner: number; middle: number; outer: number }, w: TyreWindow = TEMP_WINDOW, core?: number, psi?: number): { cold?: boolean; pressure?: 'sobra' | 'falta'; camber?: 'mucha' | 'poca'; centre: number; spread: number } {
+  const centre = z.middle - (z.inner + z.outer) / 2, spread = z.inner - z.outer
+  const temp = core && core > 5 ? core : (z.inner + z.middle + z.outer) / 3
+  if (temp < w.lowC) return { cold: true, centre, spread }
+  // si se sabe la presión buena del juego, manda el manómetro; si no, lo que dibuja la banda
+  const pressure = w.lowPsi && w.highPsi && psi && psi > 5
+    ? (psi < w.lowPsi ? 'falta' : psi > w.highPsi ? 'sobra' : undefined)
+    : centre >= 4 ? 'sobra' : centre <= -4 ? 'falta' : undefined
+  return { pressure, camber: spread > (w.maxSpread ?? 12) ? 'mucha' : spread < 2 ? 'poca' : undefined, centre, spread }
+}
+
 const avg = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
 
 /** Lo que dicen las ruedas, ya cruzado: banda dentro-fuera, centro frente a bordes, delante-detrás e izquierda-derecha. */
 export function readTyres(c: CarData): string | undefined {
   const out: string[] = []
   if (fits(c.inner, 5, 300) && fits(c.middle, 5, 300) && fits(c.outer, 5, 300)) {
+    const limits = tyreWindowFor(c.game, `${myClass()} ${c.car ?? ''}`)
+    let cold = 0
     const worn = WHEELS.flatMap((w, i) => {
-      const edges = (c.inner[i] + c.outer[i]) / 2, centre = c.middle[i] - edges, camber = c.inner[i] - c.outer[i]
+      const { cold: chilly, pressure, camber, centre, spread } = tyreAdvice({ inner: c.inner[i], middle: c.middle[i], outer: c.outer[i] }, limits, c.core?.[i], c.press?.[i])
+      if (chilly) cold++
       const say: string[] = []
-      if (centre >= 4) say.push(`centro ${Math.round(centre)} grados más caliente que los bordes: sobra presión`)
-      else if (centre <= -4) say.push(`centro ${Math.round(-centre)} grados más frío que los bordes: falta presión`)
-      if (camber > 12) say.push(`dentro ${Math.round(camber)} grados más que fuera: mucha caída negativa`)
-      else if (camber < 2) say.push(`dentro solo ${Math.round(camber)} grados más que fuera: poca caída negativa`)
+      const gap = Math.round(centre)
+      const bands = gap >= 4 ? `centro ${gap} grados más caliente que los bordes: ` : gap <= -4 ? `centro ${-gap} grados más frío que los bordes: ` : ''
+      if (pressure) say.push(`${bands}${pressure} presión`)
+      if (camber === 'mucha') say.push(`dentro ${Math.round(spread)} grados más que fuera: mucha caída negativa`)
+      else if (camber) say.push(`dentro solo ${Math.round(spread)} grados más que fuera: poca caída negativa`)
       return say.length ? [`${w}: ${say.join(' y ')}`] : []
     })
-    out.push(worn.length ? worn.join('; ') : 'bandas equilibradas: presión y caída correctas')
+    if (cold) out.push(`${cold === 4 ? 'las cuatro ruedas' : cold === 1 ? 'una rueda' : `${cold} ruedas`} con la goma fría (menos de ${limits.lowC} grados): aún no se puede juzgar su presión ni su caída`)
+    if (worn.length || !cold) out.push(worn.length ? worn.join('; ') : 'bandas equilibradas: presión y caída correctas')
   }
   if (fits(c.core, 5, 250)) {
     const front = avg(c.core.slice(0, 2)), rear = avg(c.core.slice(2)), left = (c.core[0] + c.core[2]) / 2, right = (c.core[1] + c.core[3]) / 2

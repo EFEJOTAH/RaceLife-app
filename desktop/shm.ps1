@@ -23,6 +23,7 @@ function Get-Game {
   if ($n -match '(?i)^BeamNG\.drive') { return 'BeamNG.drive' }
   if ($n -match '(?i)^iRacingSim') { return 'iRacing' }
   if ($n -match '(?i)^RRRE') { return 'RaceRoom' }
+  if ($n -match '(?i)^AMS2(AVX)?$') { return 'Automobilista 2' }
   if ($n -match '(?i)^Le Mans Ultimate|^LMU$') { return 'Le Mans Ultimate' }
   if ($n -match '(?i)^rFactor2') { return 'rFactor 2' }
   return $null
@@ -70,8 +71,16 @@ function Emit-Car($view, $game) {
     if ($s) { $who = Read-Text $s 68; $where = Read-Text $s 134 }
     $gg = Get-View 'acpmf_graphics'
     if ($gg) { $comp = Read-Text $gg 176 66 }
+    # la bandera que me enseñan: AC en el byte 268; ACC en el 1224, más sus banderas de pista (roja, a cuadros, amarilla...). Rally no la documenta
+    $flag = ''
+    $names = @{ 1 = 'blue'; 2 = 'yellow'; 3 = 'black'; 4 = 'white'; 5 = 'chequered'; 7 = 'green'; 8 = 'repair' }
+    if ($gg -and $game -eq 'Assetto Corsa') { $flag = [string]$names[$gg.ReadInt32(268)] }
+    if ($gg -and $game -eq 'Assetto Corsa Competizione') {
+      $flag = if ($gg.ReadInt32(1528) -eq 1) { 'red' } elseif ($gg.ReadInt32(1524) -eq 1) { 'chequered' } elseif ($names[$gg.ReadInt32(1224)]) { $names[$gg.ReadInt32(1224)] }
+              elseif ($gg.ReadInt32(1500) -eq 1) { 'yellow' } elseif ($gg.ReadInt32(1516) -eq 1) { 'white' } elseif ($gg.ReadInt32(1520) -eq 1) { 'green' } else { '' }
+    }
   }
-  Emit @{ type = 'car'; game = $game; car = $who; track = $where; compound = $comp; fuel = (& $f 12 1)[0]; rpm = $view.ReadInt32(20); press = (& $f 88 4); wear = (& $f 120 4); core = (& $f 152 4); damage = (& $f 224 5); air = (& $f 288 1)[0]; road = (& $f 292 1)[0]; brakes = (& $f 348 4); inner = (& $f 368 4); middle = (& $f 384 4); outer = (& $f 400 4); bias = (& $f 564 1)[0] }
+  Emit @{ type = 'car'; game = $game; flag = $flag; car = $who; track = $where; compound = $comp; fuel = (& $f 12 1)[0]; rpm = $view.ReadInt32(20); press = (& $f 88 4); wear = (& $f 120 4); core = (& $f 152 4); damage = (& $f 224 5); air = (& $f 288 1)[0]; road = (& $f 292 1)[0]; brakes = (& $f 348 4); inner = (& $f 368 4); middle = (& $f 384 4); outer = (& $f 400 4); bias = (& $f 564 1)[0] }
 }
 # Los demás coches de la pista como casilla, x, z, seguidos (dos veces por segundo): con ellos la app calcula los huecos y su tendencia.
 $rivalAt = 0

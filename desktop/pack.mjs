@@ -2,9 +2,11 @@
 // Resultado: ../release/RaceLife/RaceLife.exe
 import { execSync } from 'node:child_process'
 import { rcedit } from 'rcedit'
-import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 
 const out = '../release/RaceLife'
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 execSync('npm run build', { cwd: '../app', stdio: 'inherit' })
 rmSync(out, { recursive: true, force: true })
 cpSync('node_modules/electron/dist', out, { recursive: true })
@@ -14,8 +16,17 @@ await rcedit(`${out}/RaceLife.exe`, { icon: 'icon.ico', 'version-string': { Prod
 rmSync(`${out}/resources/default_app.asar`, { force: true })
 mkdirSync(`${out}/resources/app`, { recursive: true })
 cpSync('icon.ico', `${out}/resources/icon.ico`)
-for (const f of ['main.cjs', 'telemetry.cjs', 'rbr.cjs', 'gt7.cjs', 'lan.cjs', 'images.cjs', 'carphotos.cjs', 'modfolders.cjs', 'cert.cjs', 'cert.ps1', 'listen.ps1', 'preload.cjs', 'shm.ps1', 'iracing.ps1', 'rf2.ps1', 'r3e.ps1', 'truck.ps1', 'truck-extras.cjs', 'drivers.cjs', 'simsetup.cjs', 'tracks.cjs', 'acr.cjs', 'moza.cjs', 'coach-overlay.cjs', 'coach-voice.cjs']) if (existsSync(f)) cpSync(f, `${out}/resources/app/${f}`)
-writeFileSync(`${out}/resources/app/package.json`, JSON.stringify({ name: 'racelife', version: '0.1.0', main: 'main.cjs' }))
+for (const f of ['main.cjs', 'telemetry.cjs', 'rbr.cjs', 'gt7.cjs', 'lan.cjs', 'images.cjs', 'carphotos.cjs', 'modfolders.cjs', 'cert.cjs', 'cert.ps1', 'listen.ps1', 'preload.cjs', 'shm.ps1', 'iracing.ps1', 'rf2.ps1', 'r3e.ps1', 'ams2.ps1', 'truck.ps1', 'truck-extras.cjs', 'drivers.cjs', 'simsetup.cjs', 'tracks.cjs', 'acr.cjs', 'moza.cjs', 'coach-overlay.cjs', 'coach-voice.cjs', 'models.cjs']) if (existsSync(f)) cpSync(f, `${out}/resources/app/${f}`)
+writeFileSync(`${out}/resources/app/package.json`, JSON.stringify({ name: 'racelife', version, main: 'main.cjs' }))
 cpSync('../app/dist', `${out}/resources/app-dist`, { recursive: true })
-if (existsSync('voz')) cpSync('voz', `${out}/resources/voz`, { recursive: true, filter: (f) => !f.endsWith('.zip') })
+// para pesar menos: los modelos 3D de los camiones van comprimidos (main.cjs los descomprime al vuelo)
+const models = `${out}/resources/app-dist/juego/_3d`
+for (const f of existsSync(models) ? readdirSync(models, { recursive: true }) : []) {
+  if (!/\.(json|dds)$/.test(f)) continue
+  writeFileSync(`${models}/${f}.gz`, gzipSync(readFileSync(`${models}/${f}`), { level: 9 }))
+  rmSync(`${models}/${f}`)
+}
+// y sin los idiomas del navegador que la app no usa
+for (const f of readdirSync(`${out}/locales`)) if (!['es.pak', 'es-419.pak', 'en-US.pak'].includes(f)) rmSync(`${out}/locales/${f}`)
+if (existsSync('voz')) cpSync('voz', `${out}/resources/voz`, { recursive: true, filter: (f) => !f.endsWith('.zip') && !(f.endsWith('_dict') && !/[\\/](es|en)_dict$/.test(f)) })
 console.log('Listo:', `${out}/RaceLife.exe`)
