@@ -173,7 +173,13 @@ export function shelves(vehicles: Vehicle[]): Array<[string, Vehicle[]]> {
 
 const hash = (text: string) => [...text].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7)
 
-const familyOf = (car: Vehicle) => keyFamily(car.make, car.year, `${car.category ?? ''} ${car.subcategory ?? ''}`, car.model)
+// los coches que crea el juego vienen sin categoría: en estos simuladores todos son de carreras, y un dorsal (#50) delata una inscripción
+const RACE_SIMS = ['Le Mans Ultimate', 'iRacing']
+
+export const familyOf = (car: Vehicle): KeyFamily =>
+  car.simulators?.some((s) => RACE_SIMS.includes(s)) || /#\d/.test(car.model ?? '')
+    ? 'pit-tag'
+    : keyFamily(car.make, car.year, `${car.category ?? ''} ${car.subcategory ?? ''}`, car.model)
 
 /** Los colores de las etiquetas de boxes. */
 const TAG_COLORS = ['#e10600', '#0a5cff', '#00913f', '#e09b00', '#f25c05', '#7b2fd6', '#008c9e', '#d6006c', '#3a414c', '#5e8c00', '#8a4b12', '#1a2a7a']

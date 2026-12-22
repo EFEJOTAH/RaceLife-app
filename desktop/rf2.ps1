@@ -57,6 +57,12 @@ while ($true) {
       $t0 = $telOf[$cid]
       if ($null -ne $t0) { $f = Str $tv ($t0 + 620) 18; $b = Str $tv ($t0 + 638) 18; $tyre = if ($f -eq $b) { $f } else { "$f / $b" } }
       if ($null -ne $t0) { $model = Str $tv ($t0 + 796) 30 } # el modelo («Ferrari 499P»): de ahí sale la marca
+      # gasolina (litros) y goma que queda (%, DI DD TI TD) de cada coche: el juego las da de todos
+      $gas = -1; $goma = $null
+      if ($null -ne $t0 -and $tv.ReadDouble($t0 + 608) -gt 0) {
+        $gas = [math]::Round($tv.ReadDouble($t0 + 524), 1)
+        $goma = @(0, 1, 2, 3 | ForEach-Object { [int][math]::Round($tv.ReadDouble($t0 + 848 + $_ * 260 + 152) * 100) })
+      }
       $best = $sv.ReadDouble($o + 144); $lastT = $sv.ReadDouble($o + 168)
       # sectores (el juego da el 2.º sumado al 1.º) de la última vuelta y los mejores, en milisegundos; 0 = sin dato
       $a = $sv.ReadDouble($o + 152); $b2 = $sv.ReadDouble($o + 160)
@@ -71,7 +77,7 @@ while ($true) {
       if ($p4 -gt 0 -and $best -gt $p4) { $own[2] = [long](($best - $p4) * 1000) }
       $cars.Add(@{ gap = [math]::Round($sv.ReadDouble($o + 244), 3); gapLaps = $sv.ReadInt32($o + 252); int = [math]::Round($sv.ReadDouble($o + 232), 3); intLaps = $sv.ReadInt32($o + 240); stops = [int]$sv.ReadInt16($o + 192); sec = $sec; own = $own
           id = $cid; model = $model; place = [int]$sv.ReadByte($o + 199); name = (Str $sv ($o + 4) 32); car = (Str $sv ($o + 36) 64); cls = (Str $sv ($o + 200) 32)
-          laps = [int]$sv.ReadInt16($o + 100); best = [long]($best * 1000); last = [long]($lastT * 1000); pit = [bool]$sv.ReadByte($o + 198); tyre = $tyre; me = ($o -eq $S); fin = [int]$sv.ReadByte($o + 103)
+          laps = [int]$sv.ReadInt16($o + 100); best = [long]($best * 1000); last = [long]($lastT * 1000); pit = [bool]$sv.ReadByte($o + 198); tyre = $tyre; fuel = $gas; wear = $goma; me = ($o -eq $S); fin = [int]$sv.ReadByte($o + 103)
           x = [math]::Round($sv.ReadDouble($o + 264), 1); z = [math]::Round($sv.ReadDouble($o + 280), 1) })
     }
     $end = $sv.ReadDouble($info + 76); $cur = $sv.ReadDouble($info + 68)

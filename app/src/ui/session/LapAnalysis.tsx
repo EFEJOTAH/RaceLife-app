@@ -3,11 +3,13 @@ import { useState } from 'preact/hooks'
 import { listActivities, listAllLapTraces, listCircuits, listVehicles } from '../../db/repo'
 import { fmtLapTime } from '../../domain/lapTime'
 import type { LapTrace } from '../../domain/types'
+import { optimalLap, OPTIMAL_ID } from '../../analysis/optimal'
 import { fmtDate } from '../../lib/format'
 import { useLive } from './useLive'
 import { getMode } from '../shared/mode'
 import { LapReport } from './LapReport'
 import { Handling } from './Handling'
+import { secs } from './Workbench'
 
 /** Elige la vuelta y con cuál compararla; debajo, el informe. */
 export function LapAnalysis({ open, status }: { open?: LapTrace; status?: ComponentChildren }) {
@@ -31,14 +33,16 @@ export function LapAnalysis({ open, status }: { open?: LapTrace; status?: Compon
   const vid = vehicleId && vehicleIds.includes(vehicleId) ? vehicleId : vehicleIds[0]
   const laps = inCircuit.filter((t) => t.vehicleId === vid).sort((a, b) => a.ms - b.ms)
   const best = laps[0]
-  const lap = laps.find((t) => t.id === lapId) ?? [...laps].sort((a, b) => b.at - a.at)[0]
-  const ref = inCircuit.find((t) => t.id === refId) ?? (best && best.id !== lap?.id ? best : laps[1])
+  const optimal = optimalLap(laps)
+  const lap = (lapId === OPTIMAL_ID ? optimal : laps.find((t) => t.id === lapId)) ?? [...laps].sort((a, b) => b.at - a.at)[0]
+  const ref = (refId === OPTIMAL_ID ? optimal : inCircuit.find((t) => t.id === refId)) ?? (best && best.id !== lap?.id ? best : laps[1])
   const circuitName = (id: string) => circuits.find((c) => c.id === id)?.name ?? 'Circuito'
   const vehicleName = (id: string) => {
     const v = vehicles.find((x) => x.id === id)
     return v ? `${v.make} ${v.model}` : 'Vehículo'
   }
   const lapLabel = (t: LapTrace) => `${fmtLapTime(t.ms)} · ${fmtDate(t.date)} · vuelta ${t.lap}${t.id === best?.id ? ' · la mejor' : ''}`
+  const optimalOption = optimal && <option value={OPTIMAL_ID}>{`Vuelta óptima · ${fmtLapTime(optimal.ms)}`}</option>
   const refLap = ref && lap && ref.id !== lap.id ? ref : undefined
   // los sectores los guarda la actividad, en el orden de sus vueltas
   const sectorsOf = (t?: LapTrace) => (t ? activities?.find((a) => a.id === t.activityId)?.sectors?.[t.lap - 1] : undefined)
@@ -70,14 +74,22 @@ export function LapAnalysis({ open, status }: { open?: LapTrace; status?: Compon
             </label>
             <label class="field">Tu vuelta
               <select value={lap?.id} onChange={(e) => setLapId((e.currentTarget as HTMLSelectElement).value)}>
+                {optimalOption}
                 {laps.map((t) => <option value={t.id}>{lapLabel(t)}</option>)}
               </select>
             </label>
             <label class="field">Comparar con
               <select value={ref?.id} onChange={(e) => setRefId((e.currentTarget as HTMLSelectElement).value)}>
+                {optimalOption}
                 {[...inCircuit].sort((a, b) => a.ms - b.ms).map((t) => <option value={t.id}>{`${vehicleName(t.vehicleId)} · ${lapLabel(t)}`}</option>)}
               </select>
             </label>
+            {optimal && best && (
+              <button type="button" class="ana-optimal" title="Tus mejores tramos de 200 m juntos, comparados con tu mejor vuelta" aria-pressed={ref?.id === OPTIMAL_ID && lap?.id === best.id}
+                onClick={() => { setLapId(best.id); setRefId(OPTIMAL_ID) }}>
+                Vuelta óptima <b>{fmtLapTime(optimal.ms)}</b><small>{secs(optimal.ms - best.ms)} sobre tu mejor</small>
+              </button>
+            )}
             {status}
           </div>
 

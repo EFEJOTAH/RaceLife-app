@@ -2,14 +2,14 @@
 
 *Una aplicación creada por un fan del simracing y del motorsport, diseñada para otro fan del simracing y del motorsport.*
 
-**[⬇️ Descargar RaceLife para Windows](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.2.1/RaceLife-Setup-0.2.1.exe)** · 291 MB · [Todas las versiones](https://github.com/EFEJOTAH/RaceLife-app/releases)
+**[⬇️ Descargar RaceLife para Windows](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.2.2/RaceLife-Setup-0.2.2.exe)** · 324 MB · [Todas las versiones](https://github.com/EFEJOTAH/RaceLife-app/releases)
 
 
 RaceLife está creada para solventar las necesidades que quería cubrir en mis simuladores y en mi vida real. Es 100 % gratuita, de código abierto y sin suscripciones de pago.
 
 ## Instalar
 
-[Descarga el instalador aquí](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.2.1/RaceLife-Setup-0.2.1.exe). La app se instala con un instalador normal y corriente. Puede que salte el antivirus, pero es porque no tengo licencias de pago. Puedes pasarlo por un antivirus antes de instalarlo y verás que no tiene trampa.
+[Descarga el instalador aquí](https://github.com/EFEJOTAH/RaceLife-app/releases/download/v0.2.2/RaceLife-Setup-0.2.2.exe). La app se instala con un instalador normal y corriente. Puede que salte el antivirus, pero es porque no tengo licencias de pago. Puedes pasarlo por un antivirus antes de instalarlo y verás que no tiene trampa.
 
 ## Privacidad
 

@@ -23,6 +23,9 @@ export interface LiveCar {
   int?: number
   intLaps?: number
   stops?: number
+  /** litros que lleva y goma que le queda en cada rueda (%); solo rFactor 2 y Le Mans Ultimate */
+  fuel?: number
+  wear?: number[] | null
   /** 1 = en meta, 2 = abandono, 3 = descalificado (rFactor 2 y Le Mans Ultimate) */
   fin?: number
   /** sectores de la última vuelta y los mejores del piloto, en ms; 0 = sin dato */
@@ -64,6 +67,36 @@ const outline = new Map<string, [number, number]>()
 let state: Live | undefined
 const listeners = new Set<() => void>()
 
+/* La última sesión con tabla se queda en «Sesión» aunque se cierre el juego o la app. */
+const LAST_KEY = 'racelife-last-session'
+function stored(): Live | undefined {
+  try {
+    const s = JSON.parse(localStorage.getItem(LAST_KEY) ?? 'null')
+    return s && Array.isArray(s.cars) && s.cars.length ? s : undefined
+  } catch {
+    return undefined
+  }
+}
+let last = stored()
+let savedAt = 0
+function keep(s: Live): void {
+  last = s
+  if (Math.abs(s.at - savedAt) < 3000) return
+  savedAt = s.at
+  try {
+    // sin mi nombre: el juego puede dar el real
+    localStorage.setItem(LAST_KEY, JSON.stringify({ ...s, dots: [], cars: s.cars.map((c) => (c.me ? { ...c, name: 'Tú' } : c)) }))
+  } catch { /* sin almacenamiento: vale mientras la app siga abierta */ }
+}
+export const lastSession = (): Live | undefined => last
+/** Qué se ve en «Sesión»: lo que llega con tabla; si no llega, la última (salvo que ahora corra un juego distinto, sin tabla). */
+export function shownSession(now: number): { data?: Live; on: boolean } {
+  const fresh = state && now - state.at < 10_000 ? state : undefined
+  if (fresh?.cars.length) return { data: fresh, on: true }
+  if (last && (!fresh || fresh.game === last.game)) return { data: last, on: false }
+  return { data: fresh, on: !!fresh }
+}
+
 function publish(game: string, track: string, cars: LiveCar[], dots: Live['dots'], session?: SessionInfo, kind?: string, over?: boolean, flag?: string): void {
   if (state && (state.game !== game || (track && state.track && state.track !== track))) outline.clear()
   for (const d of dots) {
@@ -72,6 +105,7 @@ function publish(game: string, track: string, cars: LiveCar[], dots: Live['dots'
     if (!outline.has(key)) outline.set(key, [d.x, d.z])
   }
   state = { game, track: track || (state?.game === game ? state.track : ''), cars, dots, session, kind, over, flag, at: Date.now() }
+  if (cars.length) keep(state)
   listeners.forEach((l) => l())
 }
 

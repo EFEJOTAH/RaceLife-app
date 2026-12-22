@@ -453,6 +453,10 @@ html body .tele .rp-more summary { display: flex; align-items: center; min-heigh
 .ana-pick { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 10px; }
 .tele .ana-pick .field { display: flex; gap: 8px; align-items: center; min-width: 0; margin: 0; flex: 1 1 230px; font-size: .74rem; color: var(--muted); white-space: nowrap; }
 .tele .ana-pick select { flex: 1; min-width: 0; width: auto; min-height: 36px; padding: 6px 12px; border-radius: 999px; font-size: .84rem; font-weight: 600; }
+.ana-pick button.ana-optimal { display: flex; align-items: baseline; gap: 8px; width: auto; min-height: 36px; margin: 0; padding: 4px 14px; border: 1px solid #a855f7; border-radius: 999px; background: transparent; box-shadow: none; color: var(--text); font-family: inherit; font-size: .84rem; font-weight: 600; text-transform: none; letter-spacing: normal; font-variant-numeric: tabular-nums; }
+.ana-pick button.ana-optimal b { font-size: 1.05rem; color: #c084fc; }
+.ana-pick button.ana-optimal small { color: var(--muted); font-weight: 400; }
+.ana-pick button.ana-optimal[aria-pressed='true'] { background: #a855f733; }
 .ana-pick .tele-game { margin-left: auto; }
 
 /* ---- muro de boxes: tiempo | sectores | dónde ganar tiempo ---- */

@@ -1,4 +1,5 @@
 const { app, BrowserWindow, protocol, net, Menu, shell, ipcMain, dialog, nativeImage, desktopCapturer } = require('electron')
+const fs = require('node:fs')
 const path = require('node:path')
 const { unpacked } = require('./models.cjs')
 const { artFile, registerArt } = require('./ets2art/app.cjs')

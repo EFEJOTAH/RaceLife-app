@@ -1,5 +1,18 @@
 # Cambios
 
+## 0.2.2 — 22 de diciembre de 2026
+
+### Novedades
+- Estadísticas → Carreras: al pulsar tu mejor tiempo se despliega el vuelta a vuelta, con la diferencia y los sectores.
+- Sesión: desgaste de neumáticos y gasolina de los rivales, cuando el simulador lo da (Le Mans Ultimate y rFactor 2).
+- Sesión: se queda con la última sesión aunque cierres el juego o la app.
+- Telemetría: tu vuelta óptima, montada con tus mejores tramos, para compararla con la mejor.
+
+### Arreglos
+- La 0.2.1 no abría: la ventana se quedaba en negro. Si la instalaste, instala esta encima; tus datos se conservan.
+- Sesión se ve bien en pantalla completa y a media pantalla.
+- Los coches de carreras que añade el juego cuelgan la etiqueta de boxes, no una llave de calle.
+
 ## 0.2.1 — 22 de diciembre de 2026
 
 ### Novedades

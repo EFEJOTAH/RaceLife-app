@@ -8,7 +8,7 @@ import { BrandLogo, logoFile } from '../garage/BrandLogo'
 import { coachContext, liveCar } from '../../telemetry/coach'
 import { tyreAdvice, zonesOf, type CarData } from '../../telemetry/carInfo'
 import { heatOf, tyreWindowFor } from '../../telemetry/tyreWindow'
-import { liveState, flagKey, myClass, subscribeLive, type LiveCar } from '../../telemetry/live'
+import { flagKey, shownSession, subscribeLive, type LiveCar } from '../../telemetry/live'
 
 const time = (ms: number) => (ms > 0 ? fmtLapTime(ms) : '—')
 
@@ -79,6 +79,14 @@ const tone = (car: LiveCar, best: number[], i: number) => {
 }
 const sector = (ms: number) => (ms <= 0 ? '—' : ms < 60_000 ? (ms / 1000).toFixed(3) : fmtLapTime(ms))
 
+/** La goma que le queda a un rival: manda la rueda más gastada; las cuatro salen al pasar por encima. */
+function Wear({ wheels }: { wheels?: number[] | null }) {
+  if (!wheels?.length) return <>—</>
+  const left = Math.min(...wheels)
+  const all = wheels.map((w, i) => `${WHEEL_NAMES[i]}: ${w} %`).join(' · ')
+  return <span class={`rival-wear ${wearTone(left)}`} title={all} aria-label={all} style={{ '--v': left }}>{left}<small>%</small></span>
+}
+
 export type TowerCar = LiveCar & { out?: string; gone?: boolean }
 
 /** La torre de tiempos. Con `final` es una clasificación guardada: sin última vuelta, con las vueltas completadas y quién abandonó. */
@@ -92,6 +100,8 @@ export function Tower({ cars, race, final, title }: { cars: TowerCar[]; race: bo
   const hasGaps = cars.some((c) => c.gap !== undefined)
   const hasSecs = cars.some((c) => c.sec !== undefined) // aunque aún no haya tiempos: las columnas no aparecen y desaparecen
   const hasTyres = !final || cars.some((c) => c.tyre)
+  const hasFuel = !final && cars.some((c) => (c.fuel ?? -1) >= 0)
+  const hasWear = !final && cars.some((c) => c.wear)
   const holder = cars.find((c) => c.best > 0 && c.best === fastest)
   const inClass = new Map<string, number>()
   const multi = classes.length > 1
@@ -129,7 +139,7 @@ export function Tower({ cars, race, final, title }: { cars: TowerCar[]; race: bo
               <th>P</th>{multi && <th class="c-cat">Clase</th>}<th class="c-driver">Piloto</th><th class="c-make">Coche</th>{(!final || race) && <th class="c-laps">{final ? 'Vueltas' : 'Vuelta'}</th>}
               {hasGaps && <><th>Dif.</th><th class="c-int">Int.</th></>}
               {hasSecs && <><th class="c-sec">Sectores</th><th class="c-s">S1</th><th class="c-s">S2</th><th class="c-s">S3</th></>}
-              {!final && <th>Última</th>}<th class="c-best">Mejor</th>{hasTyres && <th>Neum.</th>}
+              {!final && <th>Última</th>}<th class="c-best">Mejor</th>{hasTyres && <th>Neum.</th>}{hasWear && <th class="c-rival">Goma</th>}{hasFuel && <th class="c-rival">Gas.</th>}
             </tr>
           </thead>
           <tbody>
@@ -160,6 +170,8 @@ export function Tower({ cars, race, final, title }: { cars: TowerCar[]; race: bo
                   {!final && <td class={`t${c.last > 0 && c.last === fastest ? ' purple' : c.last > 0 && c.last === c.best ? ' green' : ''}`}><span>{time(c.last)}</span></td>}
                   <td class={`t c-best${c.best > 0 && c.best === fastest ? ' purple' : ''}`}><span>{time(c.best)}</span></td>
                   {hasTyres && <td><Tyre name={c.tyre} /></td>}
+                  {hasWear && <td class="c-rival"><Wear wheels={c.wear} /></td>}
+                  {hasFuel && <td class="c-rival gas">{(c.fuel ?? -1) >= 0 ? <>{Math.round(c.fuel!)}<small>L</small></> : '—'}</td>}
                 </tr>
               )
             })}
@@ -190,13 +202,34 @@ const clock = (s: number) => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60
 
 const ZONES: Record<string, string> = { Ext: 'Exterior', Cen: 'Centro', Int: 'Interior' }
 const WHEEL_NAMES = ['Delantera izquierda', 'Delantera derecha', 'Trasera izquierda', 'Trasera derecha']
-let lastCar: CarData | undefined // si el juego calla un momento (boxes, menú), se ve lo último en vez de desaparecer
+// si el juego calla (boxes, menú, cerrado) se ve lo último en vez de desaparecer, también al reabrir la app
+const CAR_KEY = 'racelife-last-car'
+let lastCar: { car: CarData; laps?: number } | undefined = storedCar()
+let carSavedAt = 0
+function storedCar() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CAR_KEY) ?? 'null')
+    return s?.car && Array.isArray(s.car.wear) ? s : undefined
+  } catch {
+    return undefined
+  }
+}
+function myCarNow() {
+  const car = liveCar()
+  if (!car) return lastCar
+  lastCar = { car, laps: coachContext().fuelLaps }
+  if (Date.now() - carSavedAt > 3000) {
+    carSavedAt = Date.now()
+    try { localStorage.setItem(CAR_KEY, JSON.stringify(lastCar)) } catch { /* sin almacenamiento */ }
+  }
+  return lastCar
+}
 
 /** La gasolina de un vistazo: vueltas en grande, una barra con la marca de lo que hace falta para acabar, y la estimación. */
 function Fuel({ litres, tank, laps }: { litres: number; tank?: number; laps?: number }) {
   const level = tank && tank > 0 && litres >= 0 ? Math.min(1, litres / tank) : undefined
   const tone = (laps !== undefined && laps < 2) || (level !== undefined && level < 0.1) ? 'low' : (laps !== undefined && laps < 4) || (level !== undefined && level < 0.2) ? 'mid' : ''
-  const live = liveState()
+  const live = shownSession(Date.now()).data
   const me = live?.cars.find((c) => c.me)
   const lapMs = me ? (me.last > 0 ? me.last : me.best) : 0
   const perLap = laps !== undefined && laps > 0 ? litres / laps : undefined
@@ -238,15 +271,16 @@ const wearTone = (left?: number) => (left === undefined ? 'none' : left < 60 ? '
 
 /** Mis ruedas, zona por zona, alrededor del coche, y el combustible al lado. */
 function MyCar() {
-  const car = (lastCar = liveCar() ?? lastCar)
+  const kept = myCarNow(), car = kept?.car
   if (!car) return <div class="rig empty"><b>TU COCHE</b><p>Sal a pista: aquí verás tus ruedas y el combustible.</p></div>
-  const laps = coachContext().fuelLaps
+  const laps = kept.laps
   const num = (v: number | undefined, min: number, digits = 0) => (v !== undefined && v > min ? v.toFixed(digits) : '—')
   const wheel = (i: number) => {
     const z = zonesOf(car, i)
     const temp = car.core?.[i], wear = car.wear?.[i]
     const left = wear !== undefined && wear > 0 && wear <= 100 ? Math.round(wear) : undefined
-    const limits = tyreWindowFor(liveState()?.game, `${myClass()} ${car.car ?? ''}`)
+    const shown = shownSession(Date.now()).data
+    const limits = tyreWindowFor(shown?.game, `${shown?.cars.find((c) => c.me)?.cls ?? ''} ${car.car ?? ''}`)
     const advice = z && tyreAdvice(z, limits, temp, car.press?.[i])
     // como se ve el coche desde arriba: la zona interior de cada rueda, hacia el centro
     const bands: [string, number | undefined][] = z
@@ -300,14 +334,13 @@ export function Live() {
     const id = setInterval(() => setTick((n) => n + 1), 1000) // para darse cuenta de que han dejado de llegar datos
     return () => { off(); clearInterval(id) }
   }, [])
-  const live = liveState()
-  const on = live && Date.now() - live.at < 10_000
-  const lap = on && live.cars.length ? Math.max(...live.cars.map((c) => c.laps)) + 1 : undefined
-  const flag = FLAGS[flagKey((on ? live.flag : undefined) ?? liveCar()?.flag, on ? live.session?.phase : undefined) ?? '']
+  const { data: live, on } = shownSession(Date.now())
+  const lap = live?.cars.length ? Math.max(...live.cars.map((c) => c.laps)) + 1 : undefined
+  const flag = FLAGS[flagKey((on ? live?.flag : undefined) ?? liveCar()?.flag, on ? live?.session?.phase : undefined) ?? '']
   return (
     <section class="live">
       <header class="live-head">
-        {on && (
+        {live && (
           // como en la tele: el reloj y la vuelta, arriba a la izquierda, que es donde se mira
           <div class="clocks">
             {live.session && live.session.left >= 0 ? (
@@ -319,8 +352,8 @@ export function Live() {
           </div>
         )}
         <div class="where">
-          <div class="line"><h1>Sesión</h1>{on && <span class="onair">En directo</span>}</div>
-          {on && <p><b>{live.track || live.game}</b><small>{live.game}{live.session ? ` · Aire ${Math.round(live.session.air)} °C · Pista ${Math.round(live.session.road)} °C` : ''}</small></p>}
+          <div class="line"><h1>Sesión</h1>{live && (on ? <span class="onair">En directo</span> : <span class="offair">Última sesión · {new Date(live.at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>)}</div>
+          {live && <p><b>{live.track || live.game}</b><small>{live.game}{live.session ? ` · Aire ${Math.round(live.session.air)} °C · Pista ${Math.round(live.session.road)} °C` : ''}</small></p>}
         </div>
       </header>
       {flag && (
@@ -330,8 +363,8 @@ export function Live() {
           <i aria-hidden="true" />
         </div>
       )}
-      {!on && liveCar() && <MyCar />}
-      {!on ? (
+      {!live && liveCar() && <MyCar />}
+      {!live ? (
         <>
           <p class="empty-state">Entra en pista y aquí verás la sesión en directo.<a class="cta" href="#/ajustes/juego">Configurar mi juego</a></p>
           <p class="muted">Tabla completa: rFactor 2, Le Mans Ultimate (con neumáticos de los rivales), RaceRoom (con neumáticos) Automobilista 2 (solo el neumático de tu coche) e iRacing (temperaturas y desgaste, al parar en box).</p>

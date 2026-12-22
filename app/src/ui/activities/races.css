@@ -34,8 +34,24 @@ html body .races {
   & .where b { font-size: 1.2rem; }
   & button.session, & button.remove { display: flex; align-items: center; gap: 8px; width: auto; min-height: 44px; margin: 0 !important; padding: 5px 12px !important; border: 1px solid var(--line) !important; border-radius: 10px !important; background: var(--cell) !important; box-shadow: none !important; color: var(--text) !important; font-family: inherit !important; font-size: 1rem !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; }
   /* mismas columnas en todas las carreras */
-  & button.session { justify-content: center; min-width: 140px; }
+  & button.session { justify-content: center; min-width: 120px; }
   & button.session[aria-expanded='true'] { border-color: var(--text) !important; }
+  /* mi mejor vuelta: se abre el vuelta a vuelta */
+  & button.mybest span { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  & button.mybest small { color: var(--dim); font-weight: 400; font-size: 0.75rem; }
+  & button.mybest i { display: inline-block; font-style: normal; }
+  & button.mybest[aria-expanded='true'] i { transform: rotate(180deg); }
+  & .nolaps { margin: 0; padding: 0 12px 12px; }
+  & .laps { max-height: 420px; overflow: auto; padding: 0 12px 10px; scrollbar-width: thin; }
+  & .laps table { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-variant-numeric: tabular-nums; text-align: right; }
+  & .laps caption { padding: 4px 0; color: var(--dim); font-size: 0.85rem; text-align: left; }
+  & .laps th { padding: 2px 10px; border: 0; color: var(--dim); font-size: 0.85rem; font-weight: 400; text-align: right; }
+  & .laps td { height: 34px; padding: 2px 10px; border: 0; background: var(--cell); text-align: right; }
+  & .laps th:first-child, & .laps td:first-child { width: 4rem; text-align: center; }
+  & .laps td:first-child { border-radius: 8px 0 0 8px; }
+  & .laps td:last-child { border-radius: 0 8px 8px 0; }
+  & .laps tr.lap-top b { padding: 2px 8px; border-radius: 6px; background: #a855f7; color: #fff; }
+  @media (max-width: 640px) { & .laps td, & .laps th { padding: 2px 4px; font-size: 0.85rem; } }
   & button.remove { border-color: transparent !important; background: transparent !important; color: var(--dim) !important; font-weight: 400 !important; }
   & .myplace { display: inline-flex; justify-content: center; align-items: center; min-width: 36px; height: 28px; padding: 0 4px; border-radius: 6px; background: #fff; color: #0b0c0e; font-size: 1.2rem; font-weight: 700; }
   & .myplace.p1 { background: var(--gold); } & .myplace.p2 { background: var(--silver); } & .myplace.p3 { background: var(--bronze); }

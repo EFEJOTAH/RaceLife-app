@@ -7,6 +7,8 @@ export type ResultRow = Pick<LiveCar, 'place' | 'name' | 'car' | 'model' | 'cls'
   /** se fue antes del final (desconectado): se queda con lo último que llevaba */
   gone?: boolean
 }
+/** Una vuelta mía; `ms` 0 = sin tiempo (anulada); `s` = sus tres sectores, si el juego los da. */
+export interface MyLap { n: number; ms: number; s?: number[] }
 export interface Result {
   id: string
   at: number
@@ -19,6 +21,8 @@ export interface Result {
   done: boolean
   /** mi puesto en la clase al empezar la carrera */
   grid?: number
+  /** mi vuelta a vuelta (las carreras guardadas antes no lo tienen) */
+  laps?: MyLap[]
   /** segundos que quedaban: si suben, la sesión se reinició */
   left: number
 }
@@ -39,6 +43,17 @@ const me = (r?: { rows: ResultRow[] }) => r?.rows.find((x) => x.me)
 
 const row = (c: LiveCar): ResultRow => ({ place: c.place, name: c.name, car: c.car, model: c.model, cls: c.cls, laps: c.laps, best: c.best, gap: c.gap, gapLaps: c.gapLaps, stops: c.stops, fin: c.fin, me: c.me, tyre: c.tyre })
 
+/** Apunta la vuelta que acabo de cerrar; si el juego tarda una foto en dar su tiempo, se corrige con la siguiente. */
+function lapsSoFar(same: Result | undefined, kind: ResultKind, mine?: LiveCar): MyLap[] | undefined {
+  const laps = same?.laps
+  if (!mine || mine.laps < 1 || (kind === 'race' && same?.done)) return laps // tras la bandera, la vuelta de honor no cuenta
+  const had = laps?.find((l) => l.n === mine.laps)
+  if (had && !(mine.last > 0)) return laps
+  const s = mine.last > 0 && mine.sec?.every((t) => t > 0) ? mine.sec : undefined
+  const lap: MyLap = { n: mine.laps, ms: Math.max(0, mine.last), ...(s ? { s } : {}) }
+  return [...(laps ?? []).filter((l) => l.n !== mine.laps), lap].sort((a, b) => a.n - b.n)
+}
+
 /** La clasificación tras recibir otra foto del juego; `undefined` si no es qualy ni carrera. */
 export function follow(prev: Result | undefined, live: Live, now: number): Result | undefined {
   const s = live.session
@@ -54,6 +69,7 @@ export function follow(prev: Result | undefined, live: Live, now: number): Resul
   // la parrilla se apunta antes del verde; si se llega tarde, con la primera foto de la vuelta 0
   let grid = same?.grid
   if (kind === 'race' && mine && mine.laps === 0 && (grid === undefined || (s?.phase ?? 5) < 5)) grid = classPlace(rows, mine)
+  const laps = lapsSoFar(same, kind, live.cars.find((c) => c.me))
   return {
     id: same?.id ?? `${now}-${kind}`,
     at: same?.at ?? now,
@@ -64,6 +80,7 @@ export function follow(prev: Result | undefined, live: Live, now: number): Resul
     rows,
     done: !!same?.done || (kind === 'race' ? !!mine && (mine.fin ?? 0) > 0 : !!live.over || s?.phase === 8 || (mine?.fin ?? 0) > 0),
     ...(grid !== undefined ? { grid } : {}),
+    ...(laps ? { laps } : {}),
     left,
   }
 }

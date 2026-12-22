@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks'
 import './races.css'
 import { deleteResults, listResults } from '../../db/repo'
 import { career, classOf, classPlace, classSize, cups, weekends, type Result, type Weekend } from '../../domain/results'
+import { fmtLapTime } from '../../domain/lapTime'
 import { useLive } from '../session/useLive'
 import { Tower, type TowerCar } from '../live/Live'
 
@@ -52,11 +53,41 @@ function Mine({ label, result }: { label: string; result: Result }) {
   )
 }
 
+const sector = (ms: number) => (ms < 60_000 ? (ms / 1000).toFixed(3) : fmtLapTime(ms))
+
+/** Mi vuelta a vuelta de una sesión: la mejor en morado y lo que se va cada una. */
+function Laps({ result }: { result: Result }) {
+  const laps = result.laps ?? []
+  const times = laps.filter((l) => l.ms > 0).map((l) => l.ms)
+  if (!laps.length) return <p class="hint nolaps">Esta sesión se guardó sin el vuelta a vuelta. Las próximas lo tendrán.</p>
+  const best = Math.min(...times)
+  const secs = laps.some((l) => l.s)
+  return (
+    <div class="laps">
+      <table>
+        <caption>{result.kind === 'race' ? 'Carrera' : 'Qualy'} · vuelta a vuelta</caption>
+        <thead><tr><th>Vuelta</th><th>Tiempo</th><th>Diferencia</th>{secs && <><th>S1</th><th>S2</th><th>S3</th></>}</tr></thead>
+        <tbody>
+          {laps.map((l) => (
+            <tr key={l.n} class={l.ms === best ? 'lap-top' : ''}>
+              <td>{l.n}</td>
+              <td><b>{l.ms > 0 ? fmtLapTime(l.ms) : 'Sin tiempo'}</b></td>
+              <td>{l.ms > best ? `+${((l.ms - best) / 1000).toFixed(3)}` : '—'}</td>
+              {secs && [0, 1, 2].map((i) => <td key={i}>{l.s ? sector(l.s[i]) : '—'}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 function Meeting({ meeting }: { meeting: Weekend }) {
-  const [open, setOpen] = useState<'race' | 'quali'>()
+  const [open, setOpen] = useState<'race' | 'quali' | 'race-laps' | 'quali-laps'>()
   const main = (meeting.race ?? meeting.quali)!
   const car = main.rows.find((r) => r.me)
-  const shown = open && meeting[open]
+  const shown = (open === 'race' || open === 'quali') && meeting[open]
+  const lapsOf = open?.endsWith('-laps') && meeting[open.slice(0, -5) as 'race' | 'quali']
   const remove = () => {
     if (confirm(`¿Borrar los resultados de ${main.track} (${day(main.at)})? No se puede deshacer.`)) {
       void deleteResults([meeting.quali?.id, meeting.race?.id].filter((id): id is string => !!id))
@@ -74,9 +105,19 @@ function Meeting({ meeting }: { meeting: Weekend }) {
             <Mine label={k === 'race' ? 'Carrera' : 'Qualy'} result={meeting[k]!} />
           </button>
         ))}
+        {(['quali', 'race'] as const).map((k) => {
+          const best = meeting[k]?.rows.find((r) => r.me)?.best ?? 0
+          const id = `${k}-laps` as const
+          return best > 0 && (
+            <button type="button" class="session mybest" aria-expanded={open === id} onClick={() => setOpen(open === id ? undefined : id)}>
+              <span>{fmtLapTime(best)}<small>Mejor {k === 'race' ? 'en carrera' : 'en qualy'} <i aria-hidden="true">▾</i></small></span>
+            </button>
+          )
+        })}
         <button type="button" class="remove" aria-label={`Borrar ${main.track}`} onClick={remove}>Borrar</button>
       </div>
       {shown && <Table result={shown} />}
+      {lapsOf && <Laps result={lapsOf} />}
     </li>
   )
 }

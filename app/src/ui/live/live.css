@@ -28,6 +28,7 @@ html body .live {
   & .where { min-width: 0; margin-right: auto; }
   & .where .line { display: flex; align-items: center; gap: 10px; }
   & h1 { font: 700 1.9rem/1.1 inherit; font-family: inherit; letter-spacing: 0; text-transform: none; }
+  & .offair { font-size: 0.85rem; font-weight: 600; color: var(--dim); }
   & .onair { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; color: var(--red); }
   & .onair::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: live-blink 1.4s steps(2, start) infinite; }
   & .where p { display: flex; flex-direction: column; }
@@ -112,6 +113,11 @@ html body .live {
 
   @container tower (max-width: 1400px) { & .driver small { display: none; } }
   @container tower (max-width: 640px) { & .c-laps { display: none; } }
+  /* goma y gasolina de los rivales */
+  & .rival-wear { --c: var(--green); display: inline-block; min-width: 50px; padding-bottom: 2px; font-size: 1.15rem; font-weight: 700; background: linear-gradient(90deg, var(--c) calc(var(--v) * 1%), var(--line) 0) bottom / 100% 3px no-repeat; }
+  & .rival-wear.worn { --c: var(--orange); color: var(--orange); } & .rival-wear.bad { --c: var(--red); color: var(--red); }
+  & td.gas { font-size: 1.15rem; } & td.gas small, & .rival-wear small { margin-left: 1px; }
+  @container tower (max-width: 1100px) { & .c-rival { display: none; } }
   @container tower (max-width: 1000px) { & .c-s { display: none; } }
   @container tower (min-width: 1001px) { & .c-sec { display: none; } }
   @container tower (max-width: 760px) { & .c-sec, & .c-cat { display: none; } & td { font-size: 1.15rem; } }
@@ -215,7 +221,16 @@ html body .live .rig:not(.empty) { grid-template-columns: minmax(0, 1fr); }
   html body section.live .rig .fuel .stats > div { padding: 2px 10px; }
   html body section.live .rig .fuel .big b { font-size: 4.2rem; }
 }
-@media (min-width: 2400px) and (min-height: 1250px) { html body section.live { zoom: 1.4; height: calc((100vh - var(--live-gap, 58px)) / 1.4); } }
+@media (min-width: 2400px) and (min-height: 1250px) {
+  html body section.live { zoom: 1.25; height: calc((100vh - var(--live-gap, 58px)) / 1.25); }
+  /* reloj y bandera en la misma franja: ese alto es para la tabla, y con el ancho justo salen los sectores con su tiempo */
+  html body section.live:has(.live-grid) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 10px; }
+  html body section.live .live-head { grid-area: 1 / 1; margin-bottom: 10px; }
+  html body section.live .flagbar { grid-area: 1 / 2; }
+  html body section.live:not(:has(.flagbar)) .live-head { grid-column: 1 / -1; }
+  html body section.live .live-grid { grid-area: 2 / 1 / 3 / -1; grid-template-columns: minmax(0, 1fr) 660px; }
+  html body section.live .rig:not(.empty) { grid-template-rows: minmax(370px, 1.3fr) minmax(260px, 1fr); }
+}
 @media (prefers-reduced-motion: reduce) { html body section.live .onair::before, html body section.live .flagbar { animation: none !important; } }
 @keyframes live-blink { to { visibility: hidden; } }
 @keyframes flag-flash { to { filter: brightness(0.55); } }
@@ -237,7 +252,7 @@ html body .live {
   & tbody tr.me td.pos span { background: var(--me); }
   & tbody td.pos + td { padding-left: 6px; }
   /* con poco ancho (pantalla completa ampliada) se aprietan márgenes antes que perder columnas */
-  @container tower (max-width: 1160px) { & th, & th.c-s { padding: 0 3px !important; } & td, & td.c-s { padding: 0 3px; } & .cat { width: 112px; } & td.c-s span { min-width: 68px; } & td.t span { min-width: 58px; } & td.driver { min-width: 130px; padding-right: 8px; } & .car { gap: 4px; } & .num { min-width: 34px; } }
+  @container tower (max-width: 1280px) { & th, & th.c-s { padding: 0 3px !important; } & td, & td.c-s { padding: 0 3px; } & .cat { width: 112px; } & td.c-s span { min-width: 68px; } & td.t span { min-width: 58px; } & td.driver { min-width: 130px; padding-right: 8px; } & .car { gap: 4px; } & .num { min-width: 34px; } }
   /* sectores: solo se rellena lo mejorado; lo demás, cifra ámbar limpia */
   & td.c-s span { min-width: 72px; height: 30px; line-height: 30px; background: transparent; }
   & td.c-s.purple span { background: #8b2fd0; } & td.c-s.green span { background: #157a3c; } & td.c-s.yellow span { background: transparent; }
@@ -254,5 +269,6 @@ html body .live {
   & .flagbar.red i:first-child, & .flagbar.blue i:first-child { background: linear-gradient(90deg, #fff, transparent); } & .flagbar.red i:last-child, & .flagbar.blue i:last-child { background: linear-gradient(270deg, #fff, transparent); }
   & .flagbar.chequered i { -webkit-mask: none; mask: none; background: repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0 / 28px 28px; }
   & .flagbar b { font-size: 2.6rem; }
+  @container tower (max-width: 1100px) { & td.c-s span { min-width: 62px; } & td.t span { min-width: 52px; } & .cat { width: 90px; grid-template-columns: 40px minmax(0, 1fr); } & td.driver { min-width: 110px; } }
   @container tower (max-width: 420px) { & th, & td { padding: 0 3px !important; } & .c-int { display: none; } & td.driver { min-width: 0; } }
 }
