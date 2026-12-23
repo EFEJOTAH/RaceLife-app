@@ -1,8 +1,17 @@
 // Lo que pasa mientras juegas, fuera de la pantalla de Camiones: aviso sonoro, cartel sobre el juego, textos para directos,
-// notificaciones, Discord y recordatorio de convoyes.
-import { driven, type Delivery, type Job, type TruckSample } from './logbook'
+// notificaciones y Discord.
+import { driven, type Delivery, type Job, type TruckGame, type TruckSample } from './logbook'
 import { dist, mass, money, num, speed, speedUnit, toUnit } from './units'
-import { getPrefs, getSettings, subscribeTruck, type Convoy, type Order, type Prefs, type TruckLive } from './store'
+import { getPrefs, subscribeTruck, type Prefs, type TruckLive } from './store'
+
+interface Place { company: string; city: string }
+/** Un camionero contratado, como está en la partida guardada. */
+export interface HiredDriver {
+  id: string; garage: string; city: string; truck: string; plate: string; odometer: number
+  job: { cargo: string; from: Place; to: Place; km: number } | null
+  trips: number; km: number; profit: number
+}
+export type HiredDrivers = { savedAt: number; drivers: HiredDriver[] } | { error: string }
 
 declare global {
   interface Window {
@@ -11,7 +20,7 @@ declare global {
       stream(files: Record<string, string>): void
       openStreamFolder(): Promise<boolean>
       autostart(on?: boolean): Promise<boolean>
-      launch(app: 'truckersmp' | 'haulmp'): Promise<boolean>
+      drivers(game: TruckGame): Promise<HiredDrivers>
     }
   }
 }
@@ -39,7 +48,7 @@ export function beep(sound: Prefs['beep']['sound']): void {
 
 // ── Cartel sobre el juego y textos para directos ────────────────────────────
 
-export function overlayLines(sample: TruckSample, job: Job | undefined, order: Order | undefined, p: Prefs): string[] {
+export function overlayLines(sample: TruckSample, job: Job | undefined, p: Prefs): string[] {
   const u = p.units
   const has = (f: Prefs['overlay']['fields'][number]) => p.overlay.fields.includes(f)
   const lines: string[] = []
@@ -51,7 +60,6 @@ export function overlayLines(sample: TruckSample, job: Job | undefined, order: O
     if (has('distance')) lines.push(`${dist(current.km, u)} de ${dist(current.info.plannedKm, u)}`)
     if (has('damage')) lines.push(`Daño: carga ${num(current.cargoDamage * 100, 1)} % · camión ${num(current.truckDamage * 100, 1)} %`)
   } else lines.push('Sin encargo activo')
-  if (has('order') && order) lines.push(`Encargo: ${order.from || 'donde sea'} → ${order.to}${order.cargo ? ` · ${order.cargo}` : ''}`)
   return lines
 }
 
@@ -98,10 +106,6 @@ export async function postDiscord(url: string, content: string): Promise<boolean
 
 export const deliveryMessage = (d: Delivery, p: Prefs) =>
   `🚚 ${d.status === 'entregado' ? 'Entrega' : 'Encargo cancelado'}: ${d.from} → ${d.to} · ${d.cargo} · ${dist(driven(d), p.units)}${d.status === 'entregado' ? ` · ${money(d.income, d.game)}` : ''}`
-export const convoyMessage = (c: Convoy) =>
-  `🚛 Convoy «${c.name}» · ${new Date(c.at).toLocaleString('es-ES')} · ${c.game} · ${c.server}${c.from || c.to ? ` · ${c.from || '?'} → ${c.to || '?'}` : ''}${c.about ? `\n${c.about}` : ''}`
-export const orderMessage = (o: Order) =>
-  `📦 Encargo disponible: ${o.from || 'donde sea'} → ${o.to}${o.cargo ? ` · ${o.cargo}` : ''}${o.expires ? ` · hasta el ${o.expires}` : ''}${o.note ? `\n${o.note}` : ''}`
 
 // ── En marcha ───────────────────────────────────────────────────────────────
 
@@ -139,8 +143,7 @@ export function startTruckExtras(): void {
     const bridge = window.petrolTruck
     if (!bridge) return
     if (sample && prefs.overlay.on) {
-      const order = (await getSettings()).orders.find((o) => o.active)
-      bridge.overlay({ pos: prefs.overlay.pos, lines: overlayLines(sample, job, order, prefs) })
+      bridge.overlay({ pos: prefs.overlay.pos, lines: overlayLines(sample, job, prefs) })
       overlayOn = true
     } else if (overlayOn) {
       bridge.overlay(null)
@@ -166,18 +169,4 @@ export function startTruckExtras(): void {
     }
     busy = false
   })
-
-  // aviso una hora antes de cada convoy, con la app abierta
-  const warned = new Set<string>()
-  const remind = async () => {
-    for (const c of (await getSettings()).convoys ?? []) {
-      const left = new Date(c.at).getTime() - Date.now()
-      if (left > 0 && left <= 3_600_000 && !warned.has(c.id)) {
-        warned.add(c.id)
-        notify('Convoy en menos de una hora', `${c.name} · ${c.at.slice(11)} · ${c.server}`)
-      }
-    }
-  }
-  void remind()
-  setInterval(() => void remind(), 60_000)
 }

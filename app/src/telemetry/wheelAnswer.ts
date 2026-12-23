@@ -2,8 +2,8 @@
 // si el juego no manda ese dato, se dice cuál es el que falta.
 import type { CarData } from './carInfo'
 import { heatOf, pressureLevel, TEMP_WINDOW, PRESSURE_WINDOW } from './tyreWindow'
+import { plain } from '../lib/text'
 
-const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const NAMES = ['delantera izquierda', 'delantera derecha', 'trasera izquierda', 'trasera derecha']
 const fits = (v: number[] | undefined, min: number, max: number): v is number[] => v?.length === 4 && v.every((n) => Number.isFinite(n) && n >= min && n <= max)
 const num = (n: number, d: number) => n.toFixed(d).replace('.', ',')

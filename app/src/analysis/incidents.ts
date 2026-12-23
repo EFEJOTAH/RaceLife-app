@@ -124,29 +124,3 @@ export function createIncidentWatch(ref: LapProfile, learn?: (e: IncidentEvent) 
     return `${WHAT[kind]}${c ? ` en la curva ${c.n}` : ''}. ${why}${extra ? ` ${extra}` : ''}`
   }
 }
-
-const COLD_C = 60
-const READY_C = 75
-
-/**
- * Avisa una vez de que hay neumáticos fríos y otra cuando los cuatro han llegado a temperatura. Se mira rueda a rueda:
- * la media engaña (atrás a 80 y delante a 48 da «64»). Con un solo número, es la media que da el juego.
- */
-export function createTyreWatch() {
-  let cold = false
-  return (celsius: number | number[] | undefined, kmh: number): string | undefined => {
-    const all = typeof celsius === 'number' ? [celsius] : celsius
-    if (!all?.length || !all.every((c) => c > 5 && c < 250) || kmh < 30) return
-    const low = Math.min(...all)
-    if (!cold && low < COLD_C) {
-      cold = true
-      if (all.length !== 4) return 'Neumáticos fríos. Ve con cuidado hasta que cojan temperatura.'
-      const front = Math.min(all[0], all[1]) < COLD_C, rear = Math.min(all[2], all[3]) < COLD_C
-      return `${front && rear ? 'Neumáticos fríos' : front ? 'Neumáticos de delante fríos' : 'Neumáticos de detrás fríos'}, ${Math.round(low)} grados el que menos. Ve con cuidado.`
-    }
-    if (cold && low >= (all.length === 4 ? COLD_C + 8 : READY_C)) {
-      cold = false
-      return 'Neumáticos en temperatura. Ya puedes apretar.'
-    }
-  }
-}

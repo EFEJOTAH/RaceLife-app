@@ -1,0 +1,142 @@
+.crono-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; text-align: center; }
+.crono-hud { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); background: #07090a; color: #fff; text-align: center; user-select: none; }
+.crono-hud > * { margin: 0; flex: none; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .crono-hud { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; align-content: start; column-gap: 18px; }
+}
+.crono-lapno { color: var(--lime); font-size: 1.4rem; font-weight: 700; }
+.crono-delta.none { background: none; color: #9aa0a6; font-size: 1.4rem; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .crono-lapno { grid-column: 1; }
+}
+.crono-time { font: 700 clamp(3.4rem, 19vw, 9rem) / 1 var(--poster); font-variant-numeric: tabular-nums; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .crono-time { grid-column: 1; font-size: clamp(3rem, 11vw, 6rem); }
+}
+.crono-delta { align-self: center; min-width: 7ch; padding: 2px 18px; font: 700 clamp(2rem, 10vw, 4rem) / 1.15 var(--poster); font-variant-numeric: tabular-nums; background: #1d2124; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .crono-delta { grid-column: 1; justify-self: center; font-size: 2.4rem; }
+}
+.crono-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; justify-items: center; flex: 1 1 0; min-height: 110px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .crono-gauges { grid-column: 2; grid-row: 2 / span 4; height: 100%; }
+}
+:is(.crono-gauges, .crono-stage) .road { fill: none; stroke: #6d747a; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+:is(.crono-gauges, .crono-stage) .car.a { fill: var(--lime); }
+:is(.crono-gauges, .crono-stage) .car.b { fill: var(--pink); }
+.crono-stage { perspective: 700px; }
+/* ajustar la línea de la vuelta: la vuelta en verde sobre el circuito y una cruceta para moverla */
+.crono-stage .lap { fill: none; stroke: var(--lime); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; opacity: 0.9; }
+.crono-stage.tilt svg { transform: rotateX(52deg) rotateZ(-18deg) scale(0.92); }
+.crono-readout { display: flex; justify-content: center; gap: 18px; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.crono-scrub { width: 100%; }
+.crono-studio { display: grid; gap: 10px; margin-top: 10px; }
+.crono-pad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); gap: 6px; justify-content: center; margin: 8px 0; }
+.crono-hud header { display: flex; justify-content: space-between; gap: 10px; font-size: 1rem; color: #9aa0a6; }
+.crono-hud.done { justify-content: center; gap: 14px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .crono-hud :is(header, .errors, .actions) { grid-column: 1 / -1; }
+  .crono-hud .crono-nums { grid-column: 1; }
+}
+.crono-gauges svg { width: 100%; height: 100%; max-height: 42vh; }
+.crono-stage svg { display: block; width: 100%; max-height: 420px; margin: 0 auto; transition: transform 0.28s cubic-bezier(0.77, 0, 0.175, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .crono-stage svg { transition: none; }
+}
+.crono-studio :is(video, canvas) { width: 100%; max-height: 320px; background: #000; object-fit: contain; }
+.crono-pad button { min-width: 0; padding: 0; font-size: 1.1rem; touch-action: manipulation; }
+.crono-pad .up { grid-area: 1 / 2; }
+.crono-pad .left { grid-area: 2 / 1; }
+.crono-pad .step { grid-area: 2 / 2; font-size: 0.8rem; }
+.crono-pad .right { grid-area: 2 / 3; }
+.crono-pad .down { grid-area: 3 / 2; }
+.crono-delta.fast { background: #12823a; }
+.crono-delta.slow { background: #c0112a; }
+.crono-hud .crono-nums { margin: 4px 0; }
+.crono-hud .actions { justify-content: center; margin-top: auto; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .crono-hud.done { display: flex; }
+}
+.crono-hud .crono-nums dd { font-size: clamp(1.4rem, 7vw, 2.6rem); }
+.crono-hud .actions button { flex: 1 1 130px; min-height: 58px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .crono-hud .crono-nums dd { font-size: 1.5rem; }
+  .crono-hud .actions button { min-height: 46px; }
+}
+.crono-hud.done .actions { margin-top: 0; }
+.crono-readout .a { color: var(--lime); }
+.crono-readout .b { color: var(--pink); }
+.crono-hud .crono-stop { background: #c0112a; color: #fff; }
+.crono-nums dt { color: #9aa0a6; font-size: 1rem; }
+.crono-nums dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.crono-bar { position: relative; width: 100%; max-width: 900px; height: 16px; margin: 0 auto !important; border-radius: 4px; background: #1d2124; overflow: hidden; }
+.crono-bar::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; background: #fff; }
+.crono-bar i { position: absolute; top: 0; bottom: 0; transition: width 0.25s linear; }
+.crono-bar .fast { right: 50%; background: #1fae52; }
+.crono-bar .slow { left: 50%; background: #e0283f; }
+
+/* Preparación: a la izquierda lo que eliges, a la derecha la pista donde vas a rodar */
+.crono > .bar { align-items: flex-start; }
+.crono > .bar p { margin: 6px 0 0; }
+.crono-setup { display: grid; border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.crono-form { display: grid; align-content: start; gap: 16px; padding: 22px 24px 24px; }
+.crono-form .field { display: grid; gap: 6px; margin: 0; }
+.crono-form :is(select, input) { width: 100%; }
+.crono-go { min-height: 68px; margin-top: 4px; font: 400 1.6rem/1 var(--stencil); text-transform: uppercase; }
+.crono-go:disabled { font: 600 1.1rem/1.2 var(--font); text-transform: none; }
+.crono-setup > .muted { margin: 0; padding: 14px 24px 18px; border-top: 1px solid var(--line); }
+.crono-track { display: grid; grid-template-rows: minmax(0, 1fr) auto; margin: 0; background: radial-gradient(ellipse 80% 70% at 50% 42%, #2b2d30, transparent 80%), #141517; }
+.crono-track svg { display: block; width: 100%; height: clamp(230px, 34vh, 420px); }
+.crono-track path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.crono-track .edge { stroke: #f4f2ea; stroke-width: 5; }
+.crono-track .road { stroke: #3a3c40; stroke-width: 3.8; }
+.crono-track > p { place-self: center; max-width: 24ch; margin: 0; padding: 70px 20px; color: var(--muted); font-size: 1.15rem; text-align: center; text-wrap: balance; }
+.crono-track figcaption { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 34px; padding: 14px 24px 18px; }
+.crono-track figcaption span { display: grid; color: var(--muted); }
+.crono-track figcaption b { color: var(--text); font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.crono-track figcaption button { margin-left: auto; }
+.crono-log { margin-top: 40px; }
+.crono-log mark { padding: 1px 7px; border-radius: 3px 7px 4px 6px; background: #cfa8ff; color: var(--ink); }
+@media (min-width: 820px) {
+  .crono-setup { grid-template-columns: minmax(300px, 5fr) 7fr; }
+  .crono-setup > .muted { grid-column: 1 / -1; }
+}
+
+/* Una tanda: los tiempos y, al lado, la vuelta sobre el mapa */
+.crono-session { display: grid; gap: 24px; align-items: start; }
+.crono-session > div { display: grid; gap: 14px; min-width: 0; }
+.crono-session :is(.panel, .actions) { margin: 0; }
+.crono-session .lap-table table { width: 100%; }
+.crono-marks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-radius: var(--radius); background: var(--surface); }
+.crono-marks > div { padding: 12px 18px 14px; }
+.crono-marks > div + div { border-left: 1px solid var(--line); }
+.crono-marks dt { color: var(--muted); }
+.crono-marks dd { margin: 0; font-size: 1.6rem; font-weight: 700; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.crono-replay .ana-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+.crono-replay .field::first-line { font-weight: 600; }
+.crono-replay .field.a { color: var(--lime); }
+.crono-replay .field.b { color: var(--pink); }
+.crono-readout { align-items: baseline; font-size: 1.15rem; }
+.crono-readout b { font-size: 1.8rem; }
+@media (min-width: 1150px) { .crono-session { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 480px) { .crono-session .lap-table :is(th, td) { padding-inline: 5px; } .crono-session .lap-table table { font-size: 0.95rem; } .crono-marks > div { padding-inline: 12px; } .crono-marks dd { font-size: 1.3rem; } }
+
+/* Grabar un trayecto: un velocímetro grande con su escala */
+.gps-trip { max-width: 620px; }
+.gps-gauge { position: relative; width: min(100%, 460px); margin: 8px auto 0; }
+.gps-gauge svg { display: block; width: 100%; overflow: visible; }
+.gps-track, .gps-arc { fill: none; stroke-width: 9; }
+.gps-track { stroke: var(--surface-3); }
+.gps-arc { stroke: var(--lime); stroke-dasharray: 100; }
+.gps-tick { stroke: #8b8a84; stroke-width: 1.6; }
+.gps-speed { position: absolute; inset: auto 0 4%; display: grid; justify-items: center; line-height: 1; }
+.gps-speed b { font-size: clamp(4.5rem, 22vw, 7.5rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.gps-speed span { color: var(--muted); font-weight: 600; }
+.gps-stats { display: grid; grid-template-columns: 1fr 1fr; margin: 22px 0 12px; border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.gps-stats > div { padding: 12px 18px 14px; box-shadow: 0 0 0 0.5px var(--line-strong); }
+.gps-stats dt { color: var(--muted); }
+.gps-stats dd { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.gps-stats small { color: var(--muted); font-size: 1rem; }
+.crono-gauges .ring { fill: none; stroke: #3c4146; stroke-width: 1.5; }
+/* conduciendo no hay menús: la pantalla de crono va por delante de todo */
+main:has(.crono-hud) { position: relative; z-index: 70; }

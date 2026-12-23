@@ -1,4 +1,5 @@
 // Circuitos reales que se reconocen por su nombre, sea cual sea el juego.
+import { nameKey } from '../lib/text'
 /** Trozo del nombre del circuito → clave de su foto (Le Mans Ultimate) y de su trazado real («carlospace»: la tilde de José puede llegar rota). */
 export const KEYS: ReadonlyArray<readonly [string, string]> = [
   // tramos de Assetto Corsa Rally: el mapa del juego encajado sobre las carreteras reales (van antes: «Monte Carlo Turini» no es Mónaco)
@@ -189,10 +190,9 @@ export const KEYS: ReadonlyArray<readonly [string, string]> = [
   ['lagunaseca', 'lagunaseca'],
 ]
 
-const flat = (s: string) => s.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')
 
 export const realTrackKey = (name: string): string | undefined => {
-  const n = flat(name)
+  const n = nameKey(name)
   return n === 'spa' ? 'spawec' : KEYS.find(([k]) => n.includes(k))?.[1]
 }
 

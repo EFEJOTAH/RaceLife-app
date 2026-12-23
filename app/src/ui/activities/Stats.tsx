@@ -1,25 +1,21 @@
 import { stageCircuitIds } from '../../domain/stages'
-import { categoryKey, distinctCategories } from '../../domain/taxonomy'
+import { distinctCategories } from '../../domain/taxonomy'
 import { useEffect, useMemo, useState } from 'preact/hooks'
+import { BrandLogo } from '../garage/BrandLogo'
 import { listActivities, listCircuits, listVehicles } from '../../db/repo'
 import {
-  byVehicle, filterActivities, series, splitByVehicleType, totals, type Bucket, type Filters,
+  byVehicle, filterActivities, series, totals, type Bucket, type Filters,
 } from '../../domain/stats'
-import {
-  ACTIVITY_KINDS, KIND_LABEL, TYPE_LABEL,
-  type VehicleType,
-} from '../../domain/types'
+import { ACTIVITY_KINDS, KIND_LABEL } from '../../domain/types'
+import { vehicleName, vehicleNamer } from '../../domain/vehicleName'
 import { fmtHours, fmtKm } from '../../lib/format'
-import { LineBars, METRIC_LABEL, type Metric } from './charts'
-import { TotalsBlock } from '../shared/TotalsBlock'
+import { MetricBars, METRIC_LABEL, type Metric } from './charts'
 import { useLive } from '../session/useLive'
 import { byMode } from '../../domain/mode'
 import { getMode } from '../shared/mode'
 import { Races } from './Races'
-import './stats.css'
 
 const BUCKETS: Array<[Bucket, string]> = [['day', 'Día'], ['week', 'Semana'], ['month', 'Mes'], ['year', 'Año']]
-const METRICS = Object.entries(METRIC_LABEL) as Array<[Metric, string]>
 
 export function Stats() {
   const vehicles = useLive(listVehicles)
@@ -45,11 +41,11 @@ export function Stats() {
       ))}
     </nav>
   )
+  const head = <header class="bar"><h1>Estadísticas</h1>{tabs}</header>
   if (tabs && tab === 'carreras') {
     return (
       <section class="stats">
-        <h1>Estadísticas</h1>
-        {tabs}
+        {head}
         <Races />
       </section>
     )
@@ -59,8 +55,7 @@ export function Stats() {
   if (mine.activities.length === 0) {
     return (
       <section class="stats">
-        <h1>Estadísticas</h1>
-        {tabs}
+        {head}
         <p class="empty-state">Aún no hay actividades que mostrar.<a class="cta" href="#/actividades">Ir a Actividades</a></p>
       </section>
     )
@@ -79,24 +74,15 @@ export function Stats() {
   // lo hecho en un tramo cuenta como etapa completada, no como vuelta
   const stageIds = stageCircuitIds(circuits)
   const all = totals(filtered, stageIds)
-  const split = splitByVehicleType(filtered, vehicles, stageIds)
-  const vehicleCount = (type: VehicleType) =>
-    vehicles.filter(
-      (v) =>
-        v.type === type &&
-        (!filters.vehicleId || v.id === filters.vehicleId) &&
-        (!filters.category || categoryKey(v.category) === categoryKey(filters.category)),
-    ).length
   const rows = byVehicle(filtered, vehicles, stageIds)
-  const name = (id: string) => {
-    const v = vehicles.find((x) => x.id === id)
-    return v ? `${v.make} ${v.model}` : 'Desconocido'
-  }
+  const name = vehicleNamer(vehicles)
+  const most = Math.max(...rows.map((r) => r.km), 1)
+  const make = (id: string) => vehicles.find((v) => v.id === id)?.make ?? ''
+  const chosen: Array<[Metric, string]> = [['km', fmtKm(all.km)], ['hours', fmtHours(all.hours)], ['count', String(all.count)]]
 
   return (
     <section class="stats">
-      <h1>Estadísticas</h1>
-      {tabs}
+      {head}
 
       <div class="filters">
         <label>Desde <input type="date" value={filters.from ?? ''} onInput={setFilter('from')} /></label>
@@ -104,7 +90,7 @@ export function Stats() {
         <label>Vehículo
           <select value={filters.vehicleId ?? ''} onChange={setFilter('vehicleId')}>
             <option value="">Todos</option>
-            {mine.vehicles.map((v) => <option value={v.id}>{v.make} {v.model}</option>)}
+            {mine.vehicles.map((v) => <option key={v.id} value={v.id}>{vehicleName(v)}</option>)}
           </select>
         </label>
         <label>Categoría
@@ -119,7 +105,7 @@ export function Stats() {
             {ACTIVITY_KINDS.map((k) => <option value={k}>{KIND_LABEL[k]}</option>)}
           </select>
         </label>
-        <button onClick={() => setFilters({})}>Quitar filtros</button>
+        {Object.keys(filters).length > 0 && <button onClick={() => setFilters({})}>Quitar filtros</button>}
       </div>
 
       {(all.missingDistance > 0 || all.missingDuration > 0) && (
@@ -132,18 +118,39 @@ export function Stats() {
         <p class="empty-state">Ninguna actividad coincide con los filtros.</p>
       ) : (
         <>
-          <TotalsBlock type={scope} t={split[scope]} vehicles={vehicleCount(scope)} />
+          <section class="panel evo" aria-label="Totales y evolución">
+            <div class="evo-top">
+              <div class="evo-pick" role="group" aria-label="Qué dibuja la gráfica">
+                {chosen.map(([k, value]) => (
+                  <button key={k} aria-pressed={k === metric} onClick={() => setMetric(k)}>{METRIC_LABEL[k]}<b>{value}</b></button>
+                ))}
+              </div>
+              <dl>
+                {([['Vueltas', all.laps], ['Etapas', all.stages], ['Vehículos', rows.length]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+              </dl>
+            </div>
+            <MetricBars data={chartData} metric={metric} />
+            <div class="type-switch" role="group" aria-label="Periodo">
+              {BUCKETS.map(([k, l]) => <button key={k} aria-pressed={k === bucket} onClick={() => setBucket(k)}>{l}</button>)}
+            </div>
+          </section>
 
           <h2 class="section-title">Por vehículo</h2>
-          <div class="table-wrap timing">
+          <div class="panel by-car">
             <table>
               <thead>
-                <tr><th>Vehículo</th><th>Km</th><th>Horas</th><th>Act.</th><th>Vueltas</th><th>Etapas</th></tr>
+                <tr><th>Vehículo</th><th>Km</th><th>Horas</th><th>Actividades</th><th>Vueltas</th><th>Etapas</th></tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {rows.map((r, i) => (
                   <tr key={r.vehicleId}>
-                    <td>{name(r.vehicleId)}</td>
+                    <td>
+                      <div class="by-id">
+                        <b class="by-pos">{i + 1}</b>
+                        <span class="by-logo" aria-hidden="true"><BrandLogo make={make(r.vehicleId)} /></span>
+                        <span class="by-name">{name(r.vehicleId)}<i style={{ width: `${(r.km / most) * 100}%` }} /></span>
+                      </div>
+                    </td>
                     <td>{fmtKm(r.km)}</td>
                     <td>{fmtHours(r.hours)}</td>
                     <td>{r.count}</td>
@@ -154,25 +161,6 @@ export function Stats() {
               </tbody>
             </table>
           </div>
-
-          <h2 class="section-title">Evolución</h2>
-          <div class="filters">
-            <label>Periodo
-              <select value={bucket} onChange={(e) => setBucket((e.currentTarget as HTMLSelectElement).value as Bucket)}>
-                {BUCKETS.map(([k, l]) => <option value={k}>{l}</option>)}
-              </select>
-            </label>
-            <label>Métrica
-              <select value={metric} onChange={(e) => setMetric((e.currentTarget as HTMLSelectElement).value as Metric)}>
-                {METRICS.map(([k, l]) => <option value={k}>{l}</option>)}
-              </select>
-            </label>
-          </div>
-          {chartData.length === 0 ? (
-            <p class="empty-state">No hay actividades de vehículos {TYPE_LABEL[scope].toLowerCase()}es con estos filtros.</p>
-          ) : (
-            <LineBars data={chartData} metric={metric} />
-          )}
         </>
       )}
     </section>

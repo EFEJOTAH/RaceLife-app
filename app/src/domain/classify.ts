@@ -1,5 +1,6 @@
 // Categoría (clase) y subcategoría (disciplina) de un coche. Las listas fijan cómo se escriben, para que el garaje agrupe bien
 // («Rally2» y «rally 2» son la misma), y las reglas leen la clase de competición del propio nombre del modelo, sin depender de la IA.
+import { nameKey } from '../lib/text'
 
 export const CATEGORIES = [
   'Utilitario', 'Compacto', 'Berlina', 'Familiar', 'Monovolumen', 'SUV', 'Todoterreno', 'Pick-up', 'Furgoneta', 'Coupé', 'Descapotable', 'Deportivo', 'Superdeportivo', 'Hiperdeportivo', 'Clásico',
@@ -7,12 +8,11 @@ export const CATEGORIES = [
 ] as const
 export const SUBCATEGORIES = ['Rally', 'GT', 'Turismos', 'Resistencia', 'Monoplazas', 'Óvalo', 'Drift', 'Rallycross', 'Hot hatch', 'Muscle car', 'Clásico', 'Eléctrico', 'Híbrido'] as const
 
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '')
 
 /** Escribe un valor como figura en la lista («rally 2» → «Rally2»); si no está en la lista se deja tal cual. */
 export function canonical(value: string, list: readonly string[]): string {
-  const k = fold(value)
-  return list.find((x) => fold(x) === k) ?? value
+  const k = nameKey(value)
+  return list.find((x) => nameKey(x) === k) ?? value
 }
 
 // [patrón en el nombre, categoría, subcategoría]; el primero que coincide gana (de más a menos específico)

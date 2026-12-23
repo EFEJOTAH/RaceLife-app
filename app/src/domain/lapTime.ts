@@ -41,6 +41,9 @@ export function parseLapRows(rows: string[]): { times: number[]; errors: string[
 
 const pad = (n: number, width: number) => String(n).padStart(width, '0')
 
+/** La mejor de unas vueltas, o undefined si no hay ninguna. */
+export const bestLap = (times?: number[]): number | undefined => (times?.length ? Math.min(...times) : undefined)
+
 /** Milisegundos → `m:ss.mmm` (o `h:mm:ss.mmm` a partir de una hora). */
 export function fmtLapTime(ms: number): string {
   const total = Math.round(ms)
@@ -49,4 +52,17 @@ export function fmtLapTime(ms: number): string {
   const sec = Math.floor(total / 1000) % 60
   const milli = total % 1000
   return h > 0 ? `${h}:${pad(m, 2)}:${pad(sec, 2)}.${pad(milli, 3)}` : `${m}:${pad(sec, 2)}.${pad(milli, 3)}`
+}
+
+/**
+ * Los sectores tras editar los tiempos a mano: cada vuelta que sigue igual conserva los suyos; una nueva o corregida va sin sectores ([]).
+ * Sin ninguno, undefined.
+ */
+export function keepSectors(before: { lapTimes?: number[]; sectors?: number[][] } | undefined, times: number[]): number[][] | undefined {
+  const left = (before?.lapTimes ?? []).map((ms, i) => ({ ms, sectors: before?.sectors?.[i] ?? [] }))
+  const kept = times.map((ms) => {
+    const i = left.findIndex((l) => l.ms === ms)
+    return i < 0 ? [] : left.splice(i, 1)[0].sectors
+  })
+  return kept.some((s) => s.length) ? kept : undefined
 }

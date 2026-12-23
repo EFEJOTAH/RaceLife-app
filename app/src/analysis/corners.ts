@@ -1,3 +1,4 @@
+import { fmtSec } from '../lib/format'
 import type { LapProfile } from './profile'
 
 /** Una curva de una vuelta; todo son índices de muestra (la distancia en metros es índice × step). */
@@ -32,6 +33,7 @@ export interface CornerInsight {
   lossMs: number
   phases: Record<PhaseName, number>
   lap: CornerMetrics
+  /** sin ella, la curva no aparece en la vuelta de referencia */
   ref?: CornerMetrics
   tips: string[]
 }
@@ -125,7 +127,6 @@ const lossBetween = (lap: LapProfile, ref: LapProfile, from: number, to: number)
   return lap.t[b] - lap.t[a] - (ref.t[b] - ref.t[a])
 }
 
-const sec = (ms: number) => (Math.abs(ms) / 1000).toFixed(2).replace('.', ',')
 const PHASE_NAME: Record<PhaseName, string> = { braking: 'la frenada', entry: 'la entrada', apex: 'el vértice', exit: 'la salida' }
 
 function tips(lap: CornerMetrics, ref: CornerMetrics, phases: Record<PhaseName, number>): string[] {
@@ -135,13 +136,13 @@ function tips(lap: CornerMetrics, ref: CornerMetrics, phases: Record<PhaseName, 
   const entryDiff = lap.entrySpeed - ref.entrySpeed
   const apexDiff = lap.apexSpeed - ref.apexSpeed
   const exitDiff = lap.exitSpeed - ref.exitSpeed
-  if (Math.abs(brakeDiff) >= 4) out.push(`Frenaste ${Math.round(Math.abs(brakeDiff))} m ${brakeDiff > 0 ? 'más tarde' : 'antes'} que en tu vuelta de referencia.`)
+  if (Math.abs(brakeDiff) >= 4) out.push(`Frenaste ${Math.round(Math.abs(brakeDiff))} m ${brakeDiff > 0 ? 'más tarde' : 'antes'} que en la vuelta de referencia.`)
   if (Math.abs(peakDiff) >= 5) out.push(`La fuerza máxima de freno fue un ${Math.abs(peakDiff)} % ${peakDiff > 0 ? 'mayor' : 'menor'}.`)
   if (Math.abs(entryDiff) >= 5) out.push(`Entraste ${Math.round(Math.abs(entryDiff))} km/h más ${entryDiff > 0 ? 'rápido' : 'lento'}.`)
   if (Math.abs(apexDiff) >= 3) out.push(`En el vértice ibas ${Math.round(Math.abs(apexDiff))} km/h más ${apexDiff > 0 ? 'rápido' : 'lento'}.`)
   if (Math.abs(exitDiff) >= 3) out.push(`Saliste ${Math.round(Math.abs(exitDiff))} km/h más ${exitDiff > 0 ? 'rápido' : 'lento'}.`)
   for (const k of ['braking', 'entry', 'apex', 'exit'] as const) {
-    if (Math.abs(phases[k]) >= 30) out.push(`${phases[k] > 0 ? 'Perdiste' : 'Ganaste'} ${sec(phases[k])} s en ${PHASE_NAME[k]}.`)
+    if (Math.abs(phases[k]) >= 30) out.push(`${phases[k] > 0 ? 'Perdiste' : 'Ganaste'} ${fmtSec(phases[k])} s en ${PHASE_NAME[k]}.`)
   }
   if (brakeDiff >= 4 && apexDiff <= -3) out.push('Frenar más tarde no te dio nada: llegaste al vértice más lento. Prueba a frenar antes y soltar el freno con más suavidad.')
   else if (entryDiff >= 10 && apexDiff <= -3) out.push('Entrar tan rápido te cuesta velocidad en el vértice y en la salida.')
@@ -165,33 +166,38 @@ export function headline(c: CornerInsight): string {
   return `El tiempo se va en ${PHASE_NAME[worst]}`
 }
 
+/** Cada curva de la vuelta con la suya de la referencia: la del vértice más cercano que no tenga ya otra. */
+export function pairCorners(lap: LapProfile, ref: LapProfile): { lap: Corner; ref?: Corner }[] {
+  const free = detectCorners(ref)
+  const maxDist = Math.round(MATCH_M / lap.step)
+  return detectCorners(lap).map((c) => {
+    const gap = (r: Corner) => Math.abs(r.apex - c.apex)
+    const near = free.reduce<Corner | undefined>((best, r) => (gap(r) <= maxDist && (!best || gap(r) < gap(best)) ? r : best), undefined)
+    if (near) free.splice(free.indexOf(near), 1)
+    return { lap: c, ref: near }
+  })
+}
+
+const NO_LOSS: Record<PhaseName, number> = { braking: 0, entry: 0, apex: 0, exit: 0 }
+
+/** Lo que cuesta una curva frente a la de referencia, y en qué parte de ella. */
+export function insightOf(lap: LapProfile, ref: LapProfile, c: Corner, r?: Corner): CornerInsight {
+  const base = { n: c.n, startM: c.brakeStart * lap.step, apexM: c.apex * lap.step, endM: c.end * lap.step, lap: metrics(lap, c) }
+  if (!r) return { ...base, lossMs: 0, phases: NO_LOSS, tips: ['Esta curva no aparece en la vuelta de referencia.'] }
+  const apexA = Math.max(c.brakeStart, c.apex - 2)
+  const apexB = Math.min(lap.speed.length - 1, c.apex + 2)
+  const phases = {
+    braking: lossBetween(lap, ref, c.brakeStart, c.brakeEnd),
+    entry: lossBetween(lap, ref, c.brakeEnd, apexA),
+    apex: lossBetween(lap, ref, apexA, apexB),
+    exit: lossBetween(lap, ref, apexB, c.end),
+  }
+  const refMetrics = metrics(ref, r)
+  return { ...base, ref: refMetrics, lossMs: lossBetween(lap, ref, c.brakeStart, c.end), phases, tips: tips(base.lap, refMetrics, phases) }
+}
+
 /** Compara una vuelta con la de referencia curva a curva: dónde se pierde el tiempo y por qué. */
 export function analyzeLap(lap: LapProfile, ref: LapProfile): { totalLossMs: number; corners: CornerInsight[] } {
-  const refCorners = detectCorners(ref)
-  const used = new Set<number>()
-  const maxDist = Math.round(MATCH_M / lap.step)
-  const corners = detectCorners(lap).map((c): CornerInsight => {
-    let best: Corner | undefined
-    for (const r of refCorners) {
-      if (used.has(r.n)) continue
-      if (Math.abs(r.apex - c.apex) <= maxDist && (!best || Math.abs(r.apex - c.apex) < Math.abs(best.apex - c.apex))) best = r
-    }
-    const m = metrics(lap, c)
-    const base = { n: c.n, startM: c.brakeStart * lap.step, apexM: c.apex * lap.step, endM: c.end * lap.step, lap: m }
-    if (!best) return { ...base, lossMs: 0, phases: { braking: 0, entry: 0, apex: 0, exit: 0 }, tips: ['Esta curva no aparece en tu vuelta de referencia.'] }
-    used.add(best.n)
-    const rm = metrics(ref, best)
-    const apexA = Math.max(c.brakeStart, c.apex - 2)
-    const apexB = Math.min(lap.speed.length - 1, c.apex + 2)
-    const phases: Record<PhaseName, number> = {
-      braking: lossBetween(lap, ref, c.brakeStart, c.brakeEnd),
-      entry: lossBetween(lap, ref, c.brakeEnd, apexA),
-      apex: lossBetween(lap, ref, apexA, apexB),
-      exit: lossBetween(lap, ref, apexB, c.end),
-    }
-    const lossMs = lossBetween(lap, ref, c.brakeStart, c.end)
-    return { ...base, lossMs, phases, ref: rm, tips: tips(m, rm, phases) }
-  })
   const last = Math.min(lap.t.length, ref.t.length) - 1
-  return { totalLossMs: last > 0 ? lap.t[last] - ref.t[last] : 0, corners }
+  return { totalLossMs: last > 0 ? lap.t[last] - ref.t[last] : 0, corners: pairCorners(lap, ref).map((p) => insightOf(lap, ref, p.lap, p.ref)) }
 }

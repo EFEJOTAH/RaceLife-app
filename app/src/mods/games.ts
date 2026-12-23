@@ -8,7 +8,6 @@ export const GAMES: readonly Game[] = [
   {
     id: 'ac',
     name: 'Assetto Corsa',
-    support: 'full',
     supportNote: 'Admite mods completos: coches, circuitos, aplicaciones y más.',
     steps: [
       'Instala Content Manager, el gestor de la comunidad (assettocorsa.club; la versión Lite es gratuita), si aún no lo tienes.',
@@ -21,7 +20,6 @@ export const GAMES: readonly Game[] = [
   {
     id: 'ace',
     name: 'Assetto Corsa Evo',
-    support: 'cars-only',
     supportNote: 'Mods de la comunidad en desarrollo: sobre todo coches, aplicaciones y ajustes gráficos.',
     steps: [
       'Abre el foro de mods de Evo con «Abrir sitio» y elige un mod: cada autor explica cómo instalarlo.',
@@ -33,7 +31,6 @@ export const GAMES: readonly Game[] = [
   {
     id: 'acr',
     name: 'Assetto Corsa Rally',
-    support: 'liveries-only',
     supportNote: 'De momento solo admite pinturas personalizadas, no mods completos.',
     steps: [
       'Por ahora el juego solo admite pinturas personalizadas, no mods completos.',
@@ -45,7 +42,6 @@ export const GAMES: readonly Game[] = [
   {
     id: 'ams2',
     name: 'Automobilista 2',
-    support: 'full',
     supportNote: 'Sin soporte oficial de mods: los de la comunidad (coches y circuitos) se instalan a mano en la carpeta del juego.',
     steps: [
       'Añade abajo tu sitio de mods de confianza, ábrelo con «Abrir sitio» y elige un mod.',
@@ -58,7 +54,6 @@ export const GAMES: readonly Game[] = [
   {
     id: 'beamng',
     name: 'BeamNG.drive',
-    support: 'full',
     supportNote: 'Admite mods completos desde su repositorio oficial.',
     steps: [
       'Abre el repositorio oficial con «Abrir sitio» y elige un mod.',
@@ -71,7 +66,6 @@ export const GAMES: readonly Game[] = [
   {
     id: 'ets2',
     name: 'Euro Truck Simulator 2',
-    support: 'full',
     supportNote: 'Admite mods completos, sobre todo desde Steam Workshop.',
     steps: [
       'Abre el Steam Workshop con «Abrir sitio», elige un mod y pulsa «Suscribirse».',
@@ -84,7 +78,6 @@ export const GAMES: readonly Game[] = [
   {
     id: 'iracing',
     name: 'iRacing',
-    support: 'liveries-only',
     supportNote: 'Los coches y circuitos son oficiales y se compran dentro de iRacing: la comunidad hace pinturas y reglajes.',
     steps: [
       'Añade abajo tu sitio de confianza de pinturas (por ejemplo, Trading Paints) y ábrelo con «Abrir sitio».',
@@ -97,7 +90,6 @@ export const GAMES: readonly Game[] = [
   {
     id: 'lmu',
     name: 'Le Mans Ultimate',
-    support: 'liveries-only',
     supportNote: 'El juego no admite mods de coches ni de circuitos: la comunidad hace sobre todo pinturas y reglajes (por confirmar).',
     steps: [
       'Añade abajo tu sitio de confianza de pinturas o reglajes y ábrelo con «Abrir sitio».',
@@ -109,7 +101,6 @@ export const GAMES: readonly Game[] = [
   {
     id: 'rbr',
     name: 'Richard Burns Rally',
-    support: 'full',
     supportNote: 'Admite mods completos. Con RallySimFans, los coches y los tramos se instalan desde su propio lanzador.',
     steps: [
       'Coches y tramos: abre el lanzador de RallySimFans (rallysimfans.hu) y descárgalos desde él; los pone solo en su sitio.',
@@ -122,7 +113,6 @@ export const GAMES: readonly Game[] = [
   {
     id: 'rf2',
     name: 'rFactor 2',
-    support: 'full',
     supportNote: 'Admite mods completos: coches y circuitos, desde Steam Workshop o como paquetes .rfcmp.',
     steps: [
       'En Steam Workshop de rFactor 2, elige un mod y pulsa «Suscribirse».',

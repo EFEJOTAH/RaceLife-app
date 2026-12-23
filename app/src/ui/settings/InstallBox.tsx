@@ -2,8 +2,7 @@ import { useRef, useState } from 'preact/hooks'
 import { ensureWritable, forgetFolder, recallFolder, rememberFolder, type FolderHandle } from '../../mods/folders'
 import { canInstall, canInstallFromBrowser, folderLooksRight, installFile, planInstall } from '../../mods/install'
 import type { Game } from '../../mods/types'
-
-type Msg = { ok: boolean; text: string }
+import { Notice, type Msg } from '../shared/Notice'
 
 const ACCEPT: Record<string, string> = { beamng: '.zip', ets2: '.scs,.zip', ace: '.kspkg', rbr: '.rpl,.lsp' }
 
@@ -121,7 +120,7 @@ export function InstallBox({ game }: { game: Game }) {
         Descarga el mod desde un sitio de la lista y elígelo aquí: RaceLife lo copia a la carpeta del juego. Solo copia el archivo que elijas.
       </p>
       {file && <p class="muted">Se copiará a {hintFor(game.id, file)}.</p>}
-      {msg && <p class={msg.ok ? 'notice ok' : 'notice bad'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+      <Notice msg={msg} />
       <input ref={input} type="file" hidden accept={ACCEPT[game.id]} onChange={choose} />
       <div class="actions">
         <button onClick={() => input.current?.click()} disabled={busy}>Elegir archivo…</button>

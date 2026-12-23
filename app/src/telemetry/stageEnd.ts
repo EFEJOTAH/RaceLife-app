@@ -1,11 +1,5 @@
 /** Con el tramo aún sin longitud conocida, un intento que acaba con el cronómetro quieto se da por terminado a partir de este recorrido (m). */
 export const MIN_UNKNOWN_STAGE_M = 1000
-
-/**
- * ¿Llegó a meta un intento cuyo cronómetro se quedó quieto con el coche parado?
- * Si ya se conoce la longitud del tramo, tiene que haber recorrido el 95 %; si es un tramo nuevo (sin longitud), basta con un kilómetro:
- * antes el primer intento de un tramo nuevo se descartaba siempre y su tiempo no se guardaba nunca.
- */
 const MAX_AVG_KMH = 300 // ningún tramo se hace a más media que esta
 
 /**
@@ -16,6 +10,11 @@ export function lengthPlausible(km: number, bestMs?: number): boolean {
   return !bestMs || km <= (bestMs / 3600000) * MAX_AVG_KMH
 }
 
+/**
+ * ¿Llegó a meta un intento cuyo cronómetro se quedó quieto con el coche parado?
+ * Si ya se conoce la longitud del tramo, tiene que haber recorrido el 95 %; si es un tramo nuevo (sin longitud), basta con un kilómetro:
+ * antes el primer intento de un tramo nuevo se descartaba siempre y su tiempo no se guardaba nunca.
+ */
 export function reachedFinish(knownKm: number | undefined, distanceM: number): boolean {
   return distanceM >= (knownKm ? knownKm * 950 : MIN_UNKNOWN_STAGE_M)
 }

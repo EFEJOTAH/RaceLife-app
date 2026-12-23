@@ -1,5 +1,53 @@
 # Cambios
 
+## 0.4.0 — 23 de diciembre de 2026
+
+Rediseño completo de la app, con la misma esencia.
+
+### Novedades
+- Tutorial de la primera vez: doce notas de copiloto sobre las pantallas de verdad, que marcan lo que se rellena solo. Se repite desde Ajustes → Tú.
+- Inicio con tu pase de piloto (coche más usado, mejor vuelta y nivel) y un menú nuevo ordenado por grupos.
+- Garaje en 3D: armario de madera con llaves hechas a partir de fotos reales. Los coches de carreras llevan una etiqueta de boxes con el volante de su categoría.
+- Telemetría: guarda las vueltas de los 3 rivales más rápidos de cada sesión para compararlas con la tuya (Le Mans Ultimate, rFactor 2, Automobilista 2, RaceRoom e iRacing).
+- Periféricos: tu volante real girando en pantalla, tu equipo de MOZA Pit House y los pedales T-LCM por USB.
+- Mods: estantería con las carátulas de los juegos, carátulas propias y botón para abrir la carpeta del juego.
+- Crono GPS con la pista dibujada y una pantalla de conducción sin menús.
+
+### Mejoras
+- Sesión rediseñada: banderas más grandes, temperaturas por zona de cada rueda y vueltas que te quedan de gasolina.
+- Tabla de tiempos con podio, trazado y la foto de cada coche sacada del juego. Se ordena por modelo de coche, no por equipo.
+- Telemetría a pantalla completa, Actividades como cuaderno mensual y Estadísticas más claras.
+- Camiones con tu camión en grande y el mapa real en el albarán. American Truck Simulator queda como «Próximamente».
+- README nuevo, con fotos nuevas y todo lo que se rellena solo.
+
+### Arreglos
+- El botón del menú ya no tapa el título de la pantalla.
+- La tabla de vueltas ya no sale repetida en Localizaciones.
+
+## 0.3.0 — 23 de diciembre de 2026
+
+Reescritura de la app por dentro, con las mismas pantallas y el mismo estilo.
+
+### Mejoras
+- Un solo programa lee todos los simuladores: usa unos 25 MB de memoria en vez de casi 600 MB.
+- Arranca más ligera: de entrada carga 302 KB en vez de 1,04 MB, y los modelos de IA solo cuando hacen falta.
+- Electron 45. La ventana recuerda su tamaño y su sitio.
+- Camiones: el destino se ve en el mapa, el dinero por km lleva decimales, se respetan tus unidades y los filtros se conservan al volver de una entrega.
+- Repetición de la vuelta más fluida; la vista 3D descansa cuando está en pausa.
+- Tramos se generan un 28 % más rápido, y «Sentido inverso» también cambia salida y meta.
+- Ajustes más claros, un solo color principal y filtros del garaje con su nombre.
+- Móvil: títulos primero, desplegables alineados, opciones legibles y la radio del ingeniero sin aplastarse.
+- Conexión con el móvil más protegida.
+
+### Arreglos
+- Copias de seguridad con muchas vueltas: ya se recuperan. Borrar tiempos ya no estropea la copia.
+- «Borrar todo» borra también camiones, vídeos y ajustes.
+- Editar una actividad o un circuito ya no pierde datos.
+- La vuelta guiada y entrenar una curva funcionan, y el diagnóstico empareja bien las curvas.
+- El trayecto GPS no se pierde si falla el guardado, y guarda la velocidad máxima.
+- La «Última sesión» de Inicio es la correcta.
+- La clase del coche ya no sale cortada en Sesión.
+
 ## 0.2.2 — 22 de diciembre de 2026
 
 ### Novedades

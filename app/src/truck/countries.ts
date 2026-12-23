@@ -42,11 +42,12 @@ const ETS2: Record<string, string> = {
 
 const BY_CITY = new Map(Object.entries(ETS2).flatMap(([code, names]) => names.split(' ').map((n): [string, string] => [n, code])))
 
-const fold = (s: string) => s.normalize('NFD').toLowerCase().replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/ı/g, 'i').replace(/[^a-z]/g, '')
+/** El nombre de una ciudad sin tildes ni letras especiales, para buscarla en las tablas. */
+export const cityKey = (s: string) => s.normalize('NFD').toLowerCase().replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/ı/g, 'i').replace(/[^a-z]/g, '')
 
 /** Código de dos letras del país, o '' si no se conoce. */
 export function countryOf(city: string, game: TruckGame): string {
   // shortcut: en ATS todas las ciudades publicadas son de EE. UU.; revisar si sale un mapa de México o Canadá
   if (game === 'ATS') return city ? 'US' : ''
-  return BY_CITY.get(fold(city)) ?? ''
+  return BY_CITY.get(cityKey(city)) ?? ''
 }

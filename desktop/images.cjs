@@ -72,10 +72,21 @@ async function search(query) {
   return first.length ? first : searchOnce(q)
 }
 
+/** Descarga siguiendo las redirecciones a mano: cada salto también tiene que ser a un servidor público. */
+async function fetchPublic(url) {
+  const signal = AbortSignal.timeout(TIMEOUT_MS)
+  for (let hop = 0; hop < 6; hop++) {
+    if (!isPublicHttp(url)) throw new Error('Dirección no permitida.')
+    const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'image/avif,image/webp,image/*,*/*;q=0.8', Referer: `${new URL(url).origin}/` }, redirect: 'manual', signal })
+    const next = res.status >= 300 && res.status < 400 && res.headers.get('location')
+    if (!next) return res
+    url = new URL(next, url).href
+  }
+  throw new Error('Demasiadas redirecciones.')
+}
+
 async function fetchImage(url) {
-  if (!isPublicHttp(String(url))) throw new Error('Dirección no permitida.')
-  const origin = new URL(url).origin
-  const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'image/avif,image/webp,image/*,*/*;q=0.8', Referer: `${origin}/` }, redirect: 'follow', signal: AbortSignal.timeout(TIMEOUT_MS) })
+  const res = await fetchPublic(String(url))
   if (!res.ok) throw new Error(`La imagen respondió ${res.status}.`)
   const mime = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
   if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(mime)) throw new Error('No es una imagen.')

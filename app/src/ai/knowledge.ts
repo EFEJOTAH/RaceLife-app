@@ -1,6 +1,6 @@
 // Lo que sabe un ingeniero de pista, por temas. Solo viajan a la IA los que vienen a cuento de la pregunta, el coche o el circuito:
 // así el ingeniero sabe mucho y cada pregunta gasta poco cupo.
-const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+import { plain } from '../lib/text'
 
 type Topic = { id: string; when: RegExp; text: string }
 

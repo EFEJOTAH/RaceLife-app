@@ -12,11 +12,11 @@ const leaveMs = (stamped: boolean) => (matchMedia('(prefers-reduced-motion: redu
 const localCountry = () => normalizeCountry(navigator.language.split('-')[1]) ?? (navigator.language.startsWith('es') ? 'ES' : '')
 
 /**
- * Primera vez que se abre la app: una hoja de inscripción en una tablilla sobre el banco del taller,
+ * Primera vez que se abre la app (al irse empieza el tutorial): una hoja de inscripción en una tablilla sobre el banco del taller,
  * con notas de copiloto y el cerco de un café. Lo que escribes sale a boli; al inscribirte cae un sello.
  * «Ahora no» lo pospone para siempre (se cambia en Ajustes o en Inicio).
  */
-export function Welcome() {
+export function Welcome({ onDone }: { onDone: () => void }) {
   const state = useLive(async () => ({ profile: await getProfile(), skipped: !!(await getMeta<boolean>('welcomeDone')) }))
   const [name, setName] = useState('')
   const [birth, setBirth] = useState('')
@@ -44,6 +44,7 @@ export function Welcome() {
     setTimeout(async () => {
       await setMeta('welcomeDone', true)
       setLeaving(undefined) // ya no hace falta: deja de pintarse (si no, quedaría invisible tapando la app)
+      onDone()
     }, leaveMs(save))
   }
 
@@ -112,7 +113,7 @@ export function Welcome() {
 }
 
 /** Símbolos de la tramitación de copiloto, a boli: curva (con el sentido y lo cerrada que es), cresta y meta. */
-function Curve({ dir, open, tight }: { dir: 'l' | 'r'; open?: boolean; tight?: boolean }) {
+export function Curve({ dir, open, tight }: { dir: 'l' | 'r'; open?: boolean; tight?: boolean }) {
   const d = tight ? 'M4 21 C5 9 9 4 13 4 C17 4 19 8 15 12' : open ? 'M5 21 C6 14 10 8 19 6' : 'M5 21 C6 12 11 6 19 5'
   const head = tight ? 'M12 9.5 L15 12.4 L17.6 9' : 'M15 2.6 L19.4 5.2 L15.6 8.6'
   return (
@@ -122,9 +123,9 @@ function Curve({ dir, open, tight }: { dir: 'l' | 'r'; open?: boolean; tight?: b
     </svg>
   )
 }
-function Crest() {
+export function Crest() {
   return <svg class="wel-sym" viewBox="0 0 24 24"><path d="M2 18 C7 17.5 9 7 12 7 C15 7 17 17.5 22 18" /></svg>
 }
-function Finish() {
+export function Finish() {
   return <svg class="wel-sym" viewBox="0 0 24 24"><path d="M6 22 L6.4 3" /><path d="M6.4 3.5 C10 2 13 6 18.5 4 L18 12.5 C12.5 14.5 10 10.5 6.2 12" /></svg>
 }

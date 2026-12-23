@@ -1,4 +1,5 @@
 // La sesión en directo (apartado Sesión): la última clasificación que manda el juego y los puntos por donde pasan los coches, que dibujan el circuito.
+import { readLocal, writeLocal } from '../lib/store'
 export interface LiveCar {
   id: number
   place: number
@@ -49,9 +50,8 @@ export interface SessionInfo {
 export interface Live {
   game: string
   track: string
-  /** vacío en los juegos que solo dan posiciones (ACC, AC EVO): hay mapa pero no tabla */
+  /** vacío en los juegos que solo dan posiciones (ACC, AC EVO): no hay tabla */
   cars: LiveCar[]
-  dots: { x: number; z: number; me: boolean }[]
   session?: SessionInfo
   /** la bandera que me enseñan ahora mismo ('yellow', 'blue'…), en los juegos que la dicen */
   flag?: string
@@ -61,21 +61,14 @@ export interface Live {
   at: number
 }
 
-const GRID_M = 6
-const MAX_OUTLINE = 6000
-const outline = new Map<string, [number, number]>()
 let state: Live | undefined
 const listeners = new Set<() => void>()
 
 /* La última sesión con tabla se queda en «Sesión» aunque se cierre el juego o la app. */
 const LAST_KEY = 'racelife-last-session'
 function stored(): Live | undefined {
-  try {
-    const s = JSON.parse(localStorage.getItem(LAST_KEY) ?? 'null')
-    return s && Array.isArray(s.cars) && s.cars.length ? s : undefined
-  } catch {
-    return undefined
-  }
+  const s = readLocal(LAST_KEY) as Live | null | undefined
+  return s && Array.isArray(s.cars) && s.cars.length ? s : undefined
 }
 let last = stored()
 let savedAt = 0
@@ -83,12 +76,9 @@ function keep(s: Live): void {
   last = s
   if (Math.abs(s.at - savedAt) < 3000) return
   savedAt = s.at
-  try {
-    // sin mi nombre: el juego puede dar el real
-    localStorage.setItem(LAST_KEY, JSON.stringify({ ...s, dots: [], cars: s.cars.map((c) => (c.me ? { ...c, name: 'Tú' } : c)) }))
-  } catch { /* sin almacenamiento: vale mientras la app siga abierta */ }
+  // sin mi nombre: el juego puede dar el real
+  writeLocal(LAST_KEY, { ...s, cars: s.cars.map((c) => (c.me ? { ...c, name: 'Tú' } : c)) })
 }
-export const lastSession = (): Live | undefined => last
 /** Qué se ve en «Sesión»: lo que llega con tabla; si no llega, la última (salvo que ahora corra un juego distinto, sin tabla). */
 export function shownSession(now: number): { data?: Live; on: boolean } {
   const fresh = state && now - state.at < 10_000 ? state : undefined
@@ -97,40 +87,33 @@ export function shownSession(now: number): { data?: Live; on: boolean } {
   return { data: fresh, on: !!fresh }
 }
 
-function publish(game: string, track: string, cars: LiveCar[], dots: Live['dots'], session?: SessionInfo, kind?: string, over?: boolean, flag?: string): void {
-  if (state && (state.game !== game || (track && state.track && state.track !== track))) outline.clear()
-  for (const d of dots) {
-    if (outline.size >= MAX_OUTLINE || (!d.x && !d.z)) continue
-    const key = `${Math.round(d.x / GRID_M)},${Math.round(d.z / GRID_M)}`
-    if (!outline.has(key)) outline.set(key, [d.x, d.z])
-  }
-  state = { game, track: track || (state?.game === game ? state.track : ''), cars, dots, session, kind, over, flag, at: Date.now() }
-  if (cars.length) keep(state)
+function publish(next: Omit<Live, 'at'>): void {
+  // hay juegos que no dicen el circuito en cada aviso: vale el último que dijeron
+  state = { ...next, track: next.track || (state?.game === next.game ? state.track : ''), at: Date.now() }
+  if (next.cars.length) keep(state)
   listeners.forEach((l) => l())
 }
 
 export function onStandings(e: { game: string; track?: string; session?: SessionInfo; kind?: string; over?: boolean; flag?: string; cars: LiveCar[] | LiveCar }): void {
   othersAt = Date.now()
   const cars = [e.cars].flat().sort((a, b) => (a.place || 999) - (b.place || 999)) // PowerShell 5.1 manda un solo coche sin lista
-  publish(e.game, e.track ?? '', cars, cars.map((c) => ({ x: c.x, z: c.z, me: c.me })), e.session, e.kind, e.over, e.flag)
-}
-
-/** Juegos sin clasificación: solo mi posición y las de los demás (casilla, x, z…). */
-export function onPositions(game: string, p: number[], r: number[]): void {
-  if (state?.game === game && state.cars.length && Date.now() - othersAt < 2000) return // ya llega la clasificación completa
-  othersAt = Date.now()
-  const dots = [{ x: p[0], z: p[1], me: true }]
-  for (let i = 0; i + 2 < r.length; i += 3) dots.push({ x: r[i + 1], z: r[i + 2], me: false })
-  publish(game, '', [], dots)
+  publish({ game: e.game, track: e.track ?? '', cars, session: e.session, kind: e.kind, over: e.over, flag: e.flag })
 }
 
 let othersAt = -Infinity, meAt = -Infinity
-/** Con cualquier juego: mi posición, para que haya mapa aunque no diga nada de los demás. */
-export function onSample(game: string, x: number, z: number): void {
+/** Juegos sin clasificación: solo se sabe que se está en pista, y con cuál. */
+export function onPositions(game: string): void {
+  if (state?.game === game && state.cars.length && Date.now() - othersAt < 2000) return // ya llega la clasificación completa
+  othersAt = Date.now()
+  publish({ game, track: '', cars: [] })
+}
+
+/** Con cualquier juego: cada muestra de mi coche, por si no manda nada más. */
+export function onSample(game: string): void {
   const now = Date.now()
   if (now - meAt < 250 || (state?.game === game && now - othersAt < 2000)) return
   meAt = now
-  publish(game, '', [], [{ x, z, me: true }])
+  publish({ game, track: '', cars: [] })
 }
 
 export const liveState = (): Live | undefined => state
@@ -142,7 +125,6 @@ export function flagKey(flag?: string, phase?: number): string | undefined {
 }
 /** La categoría de mi coche, en los juegos que la dicen. */
 export const myClass = (): string => state?.cars.find((c) => c.me)?.cls ?? ''
-export const liveOutline = (): [number, number][] => [...outline.values()]
 export function subscribeLive(l: () => void): () => void {
   listeners.add(l)
   return () => listeners.delete(l)

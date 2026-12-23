@@ -1,3 +1,4 @@
+import { plain } from '../lib/text'
 /** País de origen (código ISO de 2 letras) de las marcas más habituales, para poner bandera sin pedírtelo. */
 const MAKE_COUNTRY: Record<string, string> = {
   // Japón
@@ -18,12 +19,7 @@ const MAKE_COUNTRY: Record<string, string> = {
   volvo: 'SE', koenigsegg: 'SE', saab: 'SE', scania: 'SE', skoda: 'CZ', tatra: 'CZ', hyundai: 'KR', kia: 'KR', genesis: 'KR', dacia: 'RO', lada: 'RU', zastava: 'RS', tata: 'IN', mahindra: 'IN', byd: 'CN', geely: 'CN', nio: 'CN', rimac: 'HR', daf: 'NL', spyker: 'NL', ktm: 'AT',
 }
 
-const fold = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim()
+const fold = (s: string) => plain(s).trim()
 
 /** País de la marca, o undefined si no se conoce. */
 export function countryForMake(make?: string): string | undefined {

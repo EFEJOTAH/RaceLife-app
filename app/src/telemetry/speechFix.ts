@@ -1,6 +1,7 @@
 // Entre lo que dices y lo que el ingeniero entiende: arregla los fallos típicos del dictado, acerca palabras mal oídas al vocabulario
 // de carreras y, si la frase no encaja con nada, busca la pregunta conocida que más se le parece. Todo en local, y se acuerda de lo que acierta.
-const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+import { plain } from '../lib/text'
+import { putRecord, readRecord } from '../lib/store'
 
 const UNITS: Record<string, number> = { cero: 0, un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiuno: 21, veintiun: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29 }
 const TENS: Record<string, number> = { treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100 }
@@ -85,24 +86,6 @@ export function closestQuestion(heard: string, min = 0.5): string | undefined {
 
 const KEY = 'racelife.engineer.heard'
 const MAX = 300
-function all(): Record<string, string> {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, string>) : {}
-  } catch {
-    return {}
-  }
-}
 /** Lo que ya se ha resuelto antes: esa forma de decirlo ya la entiende. */
-export const recall = (heard: string): string | undefined => all()[fixSpeech(heard)]
-export function remember(heard: string, question: string): void {
-  const store = all()
-  const key = fixSpeech(heard)
-  delete store[key]
-  store[key] = question
-  try {
-    localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(store).slice(-MAX))))
-  } catch {
-    // sin almacenamiento: dura hasta cerrar la app
-  }
-}
+export const recall = (heard: string): string | undefined => readRecord<string>(KEY)[fixSpeech(heard)]
+export const remember = (heard: string, question: string): void => putRecord(KEY, fixSpeech(heard), question, MAX)

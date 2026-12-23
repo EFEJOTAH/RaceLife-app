@@ -122,6 +122,8 @@ export interface LapTrace {
   profile: LapProfile
   /** quién la condujo, si te la ha pasado otra persona */
   driver?: string
+  /** la vuelta de un rival de tu sesión. `pedals`: el juego da también sus pedales; si no, el freno está calculado */
+  rival?: { session: number; car: string; cls: string; pedals: boolean }
 }
 
 export type SetupStatus = 'unverified' | 'tested' | 'discarded'

@@ -20,18 +20,10 @@ export function applyTrace(circuit: Circuit, result: Pick<TrackResult, 'trace' |
   }
 }
 
-/** Entrada para `saveCircuit` sin trazado: las claves se quitan, no se dejan como `undefined`. */
-export function clearTrace(circuit: Circuit): CircuitInput {
-  const { updatedAt: _updatedAt, trace: _trace, traceSource: _traceSource, ...rest } = circuit
-  return rest
-}
-
 const MIN_MANUAL_POINTS = 3
 const MAX_TRACE_POINTS = 500
 const MIN_SPREAD_KM = 0.15
 const CLOSE_KM = 0.3 // meta y último punto a menos de esto: el recorrido se cierra
-
-
 
 /**
  * Convierte los puntos que el usuario pegó (por ejemplo desde Google Maps) en un trazado: se cierra si vuelve a la meta

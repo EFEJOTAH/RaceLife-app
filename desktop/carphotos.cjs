@@ -70,6 +70,28 @@ function zipEntry(file, name) {
   }
 }
 
+/**
+ * El modelo de cada coche de equipo, según los resultados que guarda el juego (Le Mans Ultimate y rFactor 2): «AF Corse #50:LM» es un
+ * «Ferrari 499P». Los que has llevado tú van primero, del más reciente al más antiguo. Solo se leen coches: ni pilotos ni tiempos.
+ */
+async function teamCars(root) {
+  const dir = root && path.join(root, 'UserData', 'Log', 'Results'), mine = new Map(), others = new Map()
+  let files = []
+  try { files = fs.readdirSync(dir).filter((f) => /\.xml$/i.test(f)).sort().reverse().slice(0, 300) } catch { /* sin resultados todavía */ }
+  const unescape = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
+  for (const file of files) {
+    const xml = await fs.promises.readFile(path.join(dir, file), 'utf8').catch(() => '')
+    for (const [, driver] of xml.matchAll(/<Driver>([\s\S]*?)<\/Driver>/g)) {
+      const tag = (t) => unescape(driver.match(new RegExp(`<${t}>([^<]*)</${t}>`))?.[1].trim() ?? '')
+      const name = tag('VehName'), model = tag('CarType')
+      if (!name || !model) continue
+      const list = tag('isPlayer') === '1' ? mine : others
+      if (!list.has(name)) list.set(name, { id: path.win32.basename(tag('VehFile')).replace(/\.veh$/i, ''), name, model })
+    }
+  }
+  return [...new Map([...others, ...mine]).values()].sort((a, b) => Number(mine.has(b.name)) - Number(mine.has(a.name)))
+}
+
 /** Coches de Le Mans Ultimate: los dice el propio juego abierto; la lista se guarda para cuando esté cerrado. */
 async function lmuCars(cache, get = fetch) {
   try {
@@ -98,4 +120,4 @@ function carPhoto(game, root, id) {
   return car ? { bytes: fs.readFileSync(car.file), mime: car.file.endsWith('.png') ? 'image/png' : 'image/jpeg' } : null
 }
 
-module.exports = { carList, carPhoto, lmuCars }
+module.exports = { carList, carPhoto, lmuCars, teamCars, zipEntry }

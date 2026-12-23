@@ -1,0 +1,100 @@
+/* Inicio: la foto del tramo a sangre, el menú pintado a brocha, tu pase colgado y el papel del cronometraje de la última sesión. */
+main:has(.gh) { max-width: none; padding-top: 0; }
+.gh-stage { display: grid; gap: 28px; padding-top: 24px; }
+
+/* ── la foto ── */
+body:has(.gh) .bg::before {
+  content: ''; position: absolute; inset: 0; background: url('../../assets/bg-rally.jpg') 58% 100% / cover no-repeat;
+  -webkit-mask: linear-gradient(#0008, #000 45%); mask: linear-gradient(#0008, #000 45%);
+}
+body:has(.gh) .bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12, 10, 8, 0.72), rgba(12, 10, 8, 0.12) 55%, rgba(12, 10, 8, 0.35)), linear-gradient(rgba(12, 10, 8, 0.5), transparent 30%, transparent 60%, rgba(12, 10, 8, 0.6)); }
+body:has(.gh) .bg-flag { display: none; }
+
+/* ── el menú ── una brochada de pintura por sección, en grupos; la elegida se repinta en lima (piezas de scripts/pass/print.glsl) */
+.gh-menu { display: none; }
+@media (min-width: 1100px) {
+  .gh-menu { --tile: clamp(37px, min(5vh, 5.2vw), 66px); display: grid; align-content: start; align-self: start; gap: calc(var(--tile) * 0.4); padding-left: calc(var(--tile) * 0.3); }
+  .gh-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 420px; }
+  .gh-head .brand { font-size: calc(var(--tile) * 0.72); }
+  .gh-head .mode-switch { flex: 0 1 190px; }
+
+  .gh-group { display: grid; justify-items: start; }
+  .gh-group h2 { margin: 0 0 calc(var(--tile) * 0.12); font: 400 calc(var(--tile) * 0.44) / 1.15 var(--hand); color: #fff; text-shadow: 0 1px 6px #000a; rotate: -2deg; transform-origin: 0 100%; }
+  .gh-tile { --brush: url('/art/menu/brush-1.webp'); position: relative; isolation: isolate; display: flex; align-items: center; gap: calc(var(--tile) * 0.3); min-width: 74%; height: var(--tile); min-height: 0; padding: 0 calc(var(--tile) * 1.15) 0 calc(var(--tile) * 0.3); border-radius: 0; background: none; color: #f7f4ea; text-decoration: none; }
+  .gh-tile:nth-of-type(3n + 2) { --brush: url('/art/menu/brush-2.webp'); min-width: 84%; }
+  .gh-tile:nth-of-type(3n) { --brush: url('/art/menu/brush-3.webp'); min-width: 79%; }
+  .gh-tile::before, .gh-tile::after { content: ''; position: absolute; z-index: -1; inset: -27% -6% -27% -4%; background: var(--brush) 0 0 / 100% 100% no-repeat; }
+  .gh-tile::after { background-image: url('/art/menu/brush-on.webp'); clip-path: inset(0 100% 0 0); transition: clip-path 140ms var(--ease-out); }
+  .gh-tile svg { flex: none; width: calc(var(--tile) * 0.52); height: calc(var(--tile) * 0.52); color: var(--lime); transition: color 100ms ease; }
+  .gh-tile b { font: 400 calc(var(--tile) * 0.52) / 1 var(--stencil); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
+
+  .gh-tile:focus-visible { outline: 0; }
+  .gh-tile:is(:focus-visible, :active) { color: #14160c; }
+  .gh-tile:is(:focus-visible, :active) svg { color: inherit; }
+  .gh-tile:is(:focus-visible, :active)::after { clip-path: inset(0); transition-duration: 260ms; }
+  @media (hover: hover) and (pointer: fine) {
+    .gh-tile.gh-tile:hover { color: #14160c; background: none; }
+    .gh-tile:hover svg { color: inherit; }
+    .gh-tile:hover::after { clip-path: inset(0); transition-duration: 260ms; }
+  }
+  .gh-tile:active { scale: 0.985; transform-origin: 0 50%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .gh-menu:not(.still) .gh-tile { animation: menu-paint 380ms var(--ease-out) calc(var(--row) * 30ms) backwards; }
+  }
+
+  .gh-stage { grid-template-columns: minmax(350px, 440px) minmax(0, 1fr); gap: 30px 40px; min-height: 100dvh; padding: 26px 0 32px; }
+  .gh-stage > .xp { justify-self: center; width: 100%; margin-top: -26px; }
+  .gh-side { grid-column: 1 / -1; }
+}
+.gh-side { display: grid; gap: 22px; align-items: start; }
+@media (min-width: 820px) and (max-width: 1699px) { .gh-side { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); } .gh-side > .notice { grid-column: 1 / -1; margin: 0; } }
+@media (min-width: 1700px) {
+  .gh-stage { grid-template-columns: minmax(380px, 1fr) minmax(480px, 760px) minmax(380px, 1fr); padding-inline: clamp(12px, 2.4vw, 72px); }
+  .gh-menu { --tile: clamp(37px, 5vh, 72px); }
+  .gh-side { grid-column: auto; width: min(100%, 480px); justify-self: end; align-content: start; padding-top: 40px; }
+}
+
+/* ── papel del cronometraje: la última sesión, tal como sale de la impresora ── */
+.gh-slip { position: relative; padding: 34px 26px 38px; color: var(--ink); background: url('/art/welcome/paper.webp') center / 640px, #f3eee0; background-blend-mode: multiply; rotate: 1.1deg; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.5));
+  -webkit-mask: conic-gradient(from -45deg at 50% 8px, #000 90deg, transparent 0) 50% 100% / 14px 8px repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 7px) no-repeat; mask: conic-gradient(from -45deg at 50% 8px, transparent 90deg, #000 0) 50% 100% / 14px 8px repeat-x, linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 7px) no-repeat; }
+.gh-slip-wrap { position: relative; }
+.gh-slip-wrap::before { content: ''; position: absolute; z-index: 1; top: -12px; left: 50%; width: 112px; height: 30px; margin-left: -56px; background: url('/art/welcome/tape.webp') center / cover; opacity: 0.94; rotate: -2.4deg; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.35); }
+.gh-slip h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.gh-slip h3 { margin: 10px 0 2px; font: 400 1.9rem/1 var(--stencil); text-transform: uppercase; overflow-wrap: anywhere; }
+.gh-slip p { margin: 0; font-weight: 500; }
+.gh-slip dl { margin: 18px 0 0; border-top: 2px solid var(--ink); }
+.gh-slip dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dashed rgba(23, 21, 15, 0.45); }
+.gh-slip dt { font-weight: 500; }
+.gh-slip dd { margin: 0; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gh-slip .best dd { font-size: 2rem; line-height: 1; }
+.gh-do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.gh-do > * { flex: 1 1 auto; }
+
+/* ── los números, en paneles lisos ── */
+.hd { display: grid; gap: 16px; margin-top: 22px; }
+.hd .panel, .gh-side .panel { margin: 0; }
+@media (min-width: 900px) { .hd { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hd-list { grid-column: 1 / -1; } }
+@media (min-width: 1700px) { .hd { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-inline: clamp(12px, 2.4vw, 72px); } .hd-list { grid-column: auto; } }
+.hd-bars { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; height: 170px; align-items: end; }
+.hd-bar { display: grid; grid-template-rows: 1fr auto; gap: 6px; height: 100%; justify-items: center; }
+.hd-bar i { align-self: end; width: 100%; border-radius: 3px 3px 0 0; background: var(--surface-3); transform-origin: bottom; }
+.hd-bar i.on { background: var(--lime); }
+.hd-bar span { font-size: 0.86rem; color: var(--muted); }
+.hd-tower, .hd-records, .gh-list { display: grid; margin: 0; padding: 0; list-style: none; }
+:is(.hd-tower, .hd-records, .gh-list) li { display: grid; align-items: center; gap: 12px; min-height: 54px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+:is(.hd-tower, .hd-records, .gh-list) li:last-child { border-bottom: 0; }
+.hd-tower li { grid-template-columns: 22px minmax(0, 1.1fr) minmax(40px, 1fr) auto; }
+.hd-tower .pos { font-weight: 700; color: var(--muted); }
+.hd-tower .car { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; }
+.hd-tower .car .brand-logo { width: 32px; height: 32px; }
+.hd-tower .tw-bar { height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.hd-tower .tw-bar i { display: block; height: 100%; border-radius: 4px; background: var(--lime); }
+.hd-tower .km { color: var(--muted); font-variant-numeric: tabular-nums; }
+.hd-records li { grid-template-columns: minmax(0, 1fr) auto; }
+.hd-records .c { display: grid; min-width: 0; font-weight: 600; line-height: 1.25; }
+.hd-records .c small { color: var(--muted); font-size: 0.92rem; font-weight: 500; }
+.hd-records b { font-size: 1.3rem; font-weight: 700; color: var(--t-purple); font-variant-numeric: tabular-nums; }
+.gh-list li { grid-template-columns: minmax(0, 1fr) auto auto; font-variant-numeric: tabular-nums; }
+.gh-list b { display: grid; min-width: 0; font-weight: 600; line-height: 1.25; }
+.gh-list small { color: var(--muted); font-size: 0.92rem; font-weight: 500; }
+@media (max-width: 480px) { .hd-tower li { grid-template-columns: 18px minmax(0, 1fr) auto; } .hd-tower .tw-bar { display: none; } }

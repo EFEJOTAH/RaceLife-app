@@ -108,7 +108,7 @@ if (require.main === module) {
     const stale = v.say('Esta frase se cancela antes de sintetizarse.', 7)
     v.cancel()
     if ((await stale) !== null) throw new Error('cancelar no descarta lo pendiente')
-    for (const [t, id] of [['Curva siete, frena en ciento veinte.', 7], ['Has frenado trece metros antes. Aguanta más.', 3], ['Esta es la voz clásica.', -1]]) {
+    for (const [t, id] of /** @type {[string, number][]} */ ([['Curva siete, frena en ciento veinte.', 7], ['Has frenado trece metros antes. Aguanta más.', 3], ['Esta es la voz clásica.', -1]])) {
       const t0 = Date.now()
       const b = await v.say(t, id)
       if (!b || b.subarray(0, 4).toString() !== 'RIFF') throw new Error('sin audio: ' + t)

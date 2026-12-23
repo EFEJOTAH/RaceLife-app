@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { listVehicles, saveActivity, type ActivityInput } from '../../db/repo'
+import { listVehicles, saveActivity } from '../../db/repo'
 import { addFix, avgKmh, type GpsTrip as Trip } from '../../domain/gps'
+import { vehicleName } from '../../domain/vehicleName'
+import { isoDay } from '../../lib/format'
+import { useWakeLock } from '../shared/useWakeLock'
 import { useLive } from './useLive'
 
 /** Desliza el número y el arco hasta su valor nuevo escribiendo en el DOM (sin re-render de Preact por fotograma). */
@@ -38,49 +41,43 @@ export function GpsTrip({ onSaved, onCancel }: { onSaved: () => void; onCancel: 
   const [vehicleId, setVehicleId] = useState('')
   const [trip, setTrip] = useState<Trip>({ km: 0 })
   const [startedAt, setStartedAt] = useState<number>()
-  const [now, setNow] = useState(Date.now())
+  const [endedAt, setEndedAt] = useState<number>()
+  const [now, setNow] = useState(0)
   const [kmh, setKmh] = useState(0)
   const [maxKmh, setMaxKmh] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
   const speedText = useRef<HTMLElement | null>(null)
   const speedArc = useRef<SVGPathElement | null>(null)
-  useEased(kmh, speedText, speedArc, GAUGE_MAX)
-  const [error, setError] = useState('')
   const watch = useRef<number | undefined>(undefined)
-  const lock = useRef<WakeLockSentinel | undefined>(undefined)
+  const recording = startedAt !== undefined && endedAt === undefined
+  useEased(kmh, speedText, speedArc, GAUGE_MAX)
+  useWakeLock(recording)
 
   const stopWatch = () => {
     if (watch.current !== undefined) navigator.geolocation.clearWatch(watch.current)
     watch.current = undefined
-    void lock.current?.release().catch(() => undefined)
   }
   useEffect(() => stopWatch, [])
-
-  // el tiempo corre solo mientras se graba; la pantalla encendida, para que el móvil no suspenda el GPS
   useEffect(() => {
-    if (startedAt === undefined) return
+    if (!recording) return
     const t = setInterval(() => setNow(Date.now()), 1000)
-    const again = () => document.visibilityState === 'visible' && void navigator.wakeLock?.request('screen').then((l) => (lock.current = l)).catch(() => undefined)
-    document.addEventListener('visibilitychange', again)
-    return () => {
-      clearInterval(t)
-      document.removeEventListener('visibilitychange', again)
-    }
-  }, [startedAt])
+    return () => clearInterval(t)
+  }, [recording])
 
   if (!vehicles) return null
   const real = vehicles.filter((v) => v.type === 'real')
+  const elapsed = startedAt === undefined ? 0 : Math.max(0, (endedAt ?? now) - startedAt)
 
   function start() {
     if (!navigator.geolocation) return setError('Este dispositivo no tiene GPS disponible.')
     setError('')
-    setTrip({ km: 0 })
-    setMaxKmh(0)
     setStartedAt(Date.now())
     setNow(Date.now())
-    void navigator.wakeLock?.request('screen').then((l) => (lock.current = l)).catch(() => undefined)
     watch.current = navigator.geolocation.watchPosition(
       (pos) => {
         const v = Math.round((pos.coords.speed ?? 0) * 3.6)
+        setError('')
         setKmh(v)
         setMaxKmh((m) => Math.max(m, v))
         setTrip((t) => addFix(t, { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy, ts: pos.timestamp }))
@@ -90,18 +87,25 @@ export function GpsTrip({ onSaved, onCancel }: { onSaved: () => void; onCancel: 
     )
   }
 
+  // si no se puede guardar, el trayecto se queda en pantalla para volver a intentarlo
   async function stop() {
     stopWatch()
-    const min = Math.max(1, Math.round((Date.now() - (startedAt ?? Date.now())) / 60000))
+    const end = endedAt ?? Date.now()
+    setEndedAt(end)
+    setKmh(0)
+    setSaving(true)
+    setError('')
     try {
       await saveActivity({
-        vehicleId, date: new Date().toLocaleDateString('sv-SE'), kind: 'road',
-        distanceKm: Math.round(trip.km * 100) / 100, durationMin: min, notes: 'Grabado con GPS',
-      } as unknown as ActivityInput)
+        vehicleId, date: isoDay(startedAt), kind: 'road',
+        distanceKm: Math.round(trip.km * 100) / 100, durationMin: Math.max(1, Math.round((end - startedAt!) / 60000)),
+        ...(maxKmh > 0 && { maxKmh }), notes: 'Grabado con GPS',
+      })
       onSaved()
     } catch (e) {
-      setStartedAt(undefined)
       setError(e instanceof Error ? e.message : 'No se pudo guardar.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -112,9 +116,9 @@ export function GpsTrip({ onSaved, onCancel }: { onSaved: () => void; onCancel: 
       {startedAt === undefined ? (
         <>
           <label>Coche
-            <select value={vehicleId} onChange={(e) => setVehicleId((e.currentTarget as HTMLSelectElement).value)}>
+            <select value={vehicleId} onChange={(e) => setVehicleId(e.currentTarget.value)}>
               <option value="" disabled>Elige un coche real…</option>
-              {real.map((v) => <option value={v.id}>{v.make} {v.model}</option>)}
+              {real.map((v) => <option value={v.id}>{vehicleName(v)}</option>)}
             </select>
           </label>
           {real.length === 0 && <p class="muted">Añade primero un coche real en el <a href="#/garaje">Garaje</a>.</p>}
@@ -128,9 +132,7 @@ export function GpsTrip({ onSaved, onCancel }: { onSaved: () => void; onCancel: 
         <>
           <div class={`gps-gauge${kmh > 3 ? ' moving' : ''}`} role="img" aria-label={`Velocidad actual: ${kmh} kilómetros por hora`}>
             <svg viewBox="0 0 200 120" aria-hidden="true">
-              <defs>
-                <linearGradient id="gps-grad" x1="0" x2="1"><stop offset="0" stop-color="var(--f1)" /><stop offset="1" stop-color="#ff2d55" /></linearGradient>
-              </defs>
+              {Array.from({ length: GAUGE_MAX / 20 + 1 }, (_, i) => <path key={i} class="gps-tick" d="M 31 105 H 38" transform={`rotate(${(i * 20 * 180) / GAUGE_MAX} 100 105)`} />)}
               <path class="gps-track" d="M 20 105 A 80 80 0 0 1 180 105" pathLength="100" />
               <path ref={speedArc} class="gps-arc" d="M 20 105 A 80 80 0 0 1 180 105" pathLength="100" style={{ strokeDashoffset: 100 }} />
             </svg>
@@ -138,11 +140,14 @@ export function GpsTrip({ onSaved, onCancel }: { onSaved: () => void; onCancel: 
           </div>
           <dl class="gps-stats">
             <div><dt>Recorrido</dt><dd>{nf1.format(trip.km)}<small> km</small></dd></div>
-            <div><dt>Media</dt><dd>{nf1.format(avgKmh(trip.km, now - startedAt))}<small> km/h</small></dd></div>
-            <div><dt>Tiempo</dt><dd>{fmtClock(now - startedAt)}</dd></div>
+            <div><dt>Media</dt><dd>{nf1.format(avgKmh(trip.km, elapsed))}<small> km/h</small></dd></div>
+            <div><dt>Tiempo</dt><dd>{fmtClock(elapsed)}</dd></div>
             <div><dt>Máxima</dt><dd>{maxKmh}<small> km/h</small></dd></div>
           </dl>
-          <div class="actions"><button type="button" class="primary" onClick={() => void stop()}>Parar y guardar</button></div>
+          <div class="actions">
+            {endedAt !== undefined && <button type="button" onClick={onCancel}>Descartar</button>}
+            <button type="button" class="primary" disabled={saving} onClick={() => void stop()}>{endedAt === undefined ? 'Parar y guardar' : saving ? 'Guardando…' : 'Guardar otra vez'}</button>
+          </div>
         </>
       )}
     </section>

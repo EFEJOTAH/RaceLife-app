@@ -1,16 +1,14 @@
 // Los errores de tu vuelta, medidos y ordenados por lo que cuestan: cada pérdida de tiempo se clasifica (frenada tardía que no compensa,
 // freno soltado de golpe, tramo sin pedales, gas tarde, correcciones de volante…) con sus números y su arreglo. Así el ingeniero
 // no tiene que adivinar el error: lo recibe calculado y solo lo explica.
-import { analyzeLap, detectCorners, type Corner, type CornerInsight, type PhaseName } from './corners'
+import { fmtSec } from '../lib/format'
+import { insightOf, pairCorners, type Corner, type CornerInsight, type PhaseName } from './corners'
 import { balance } from './handling'
 import type { LapProfile } from './profile'
 
-const MATCH_M = 100
 const MIN_LOSS_MS = 40
 const MAX_LENGTH_GAP = 0.04 // dos vueltas con más diferencia de longitud no son el mismo trazado
 const MAX_CORNER_MS = 4000 // una curva no pierde ni gana tanto: es un salto de tiempo en los datos
-const m0 = (n: number) => Math.round(n)
-const sec = (ms: number) => (Math.abs(ms) / 1000).toFixed(2).replace('.', ',')
 
 interface Shape {
   /** metros entre el vértice y donde sueltas el freno: positivo, sigues frenando pasado el vértice */
@@ -91,71 +89,72 @@ function faults(i: CornerInsight, lap: Shape, ref: Shape): Fault[] {
   const exitDiff = i.lap.exitSpeed - i.ref.exitSpeed
   const p = i.phases
 
-  if (brakeDiff >= 4 && apexDiff <= -3) add('frenada tardía que no compensa', 'braking', `frenaste ${m0(brakeDiff)} m más tarde que en tu mejor vuelta y llegaste al vértice a ${m0(i.lap.apexSpeed)} km/h en vez de ${m0(i.ref.apexSpeed)}`, `frena ${m0(Math.max(4, brakeDiff - 2))} m antes y suelta el freno más progresivo: lo que ganas frenando tarde se pierde en el vértice`)
-  else if (brakeDiff <= -8 && p.braking >= 30) add('frenada demasiado pronto', 'braking', `frenaste ${m0(-brakeDiff)} m antes que en tu mejor vuelta y perdiste ${sec(p.braking)} s solo en la frenada`, `retrasa el punto de frenada ${m0(Math.min(-brakeDiff, 10))} m, tantea de poco en poco`)
+  if (brakeDiff >= 4 && apexDiff <= -3) add('frenada tardía que no compensa', 'braking', `frenaste ${Math.round(brakeDiff)} m más tarde que en tu mejor vuelta y llegaste al vértice a ${Math.round(i.lap.apexSpeed)} km/h en vez de ${Math.round(i.ref.apexSpeed)}`, `frena ${Math.round(Math.max(4, brakeDiff - 2))} m antes y suelta el freno más progresivo: lo que ganas frenando tarde se pierde en el vértice`)
+  else if (brakeDiff <= -8 && p.braking >= 30) add('frenada demasiado pronto', 'braking', `frenaste ${Math.round(-brakeDiff)} m antes que en tu mejor vuelta y perdiste ${fmtSec(p.braking)} s solo en la frenada`, `retrasa el punto de frenada ${Math.round(Math.min(-brakeDiff, 10))} m, tantea de poco en poco`)
   if (peakDiff <= -10 && p.braking >= 30) add('frenada tímida', 'braking', `el pico de freno fue un ${Math.abs(peakDiff)} % menor que en tu mejor vuelta`, 'pisa el freno más fuerte al principio y suéltalo según pierdes velocidad')
-  if (lap.releaseM <= ref.releaseM - 20 && apexDiff <= -2 && p.braking + p.entry + p.apex >= 25) add('freno soltado de golpe', 'entry', `sueltas el freno ${m0(-lap.releaseM)} m antes del vértice; en tu mejor vuelta lo arrastras hasta ${ref.releaseM >= 0 ? 'pasado el vértice' : `${m0(-ref.releaseM)} m antes`}`, 'arrastra el freno hasta el giro y suéltalo poco a poco: así el morro sigue cargado y el coche gira')
-  if (lap.coastM - ref.coastM >= 15 && p.entry + p.apex >= 20) add('tramo sin pedales', 'entry', `vas ${m0(lap.coastM)} m sin gas ni freno entre soltar el freno y volver al gas (${m0(ref.coastM)} m en tu mejor vuelta)`, 'pasa del freno al gas sin hueco: aunque sea un hilo de gas, el coche no debe ir «a rueda libre»')
-  if (entryDiff >= 8 && apexDiff <= -3) add('entrada pasada de velocidad', 'entry', `entraste ${m0(entryDiff)} km/h más rápido y llegaste al vértice ${m0(-apexDiff)} km/h más lento`, 'baja la velocidad de entrada: lo que sobra al entrar se paga en el vértice y en la salida')
-  else if (apexDiff <= -4 && entryDiff <= 0 && p.apex + p.entry >= 25) add('vértice demasiado prudente', 'apex', `ibas ${m0(-apexDiff)} km/h más lento en el vértice sin haber entrado más rápido`, 'confía más en el agarre: suelta el freno antes si hace falta, pero mantén más velocidad en el giro')
+  if (lap.releaseM <= ref.releaseM - 20 && apexDiff <= -2 && p.braking + p.entry + p.apex >= 25) add('freno soltado de golpe', 'entry', `sueltas el freno ${Math.round(-lap.releaseM)} m antes del vértice; en tu mejor vuelta lo arrastras hasta ${ref.releaseM >= 0 ? 'pasado el vértice' : `${Math.round(-ref.releaseM)} m antes`}`, 'arrastra el freno hasta el giro y suéltalo poco a poco: así el morro sigue cargado y el coche gira')
+  if (lap.coastM - ref.coastM >= 15 && p.entry + p.apex >= 20) add('tramo sin pedales', 'entry', `vas ${Math.round(lap.coastM)} m sin gas ni freno entre soltar el freno y volver al gas (${Math.round(ref.coastM)} m en tu mejor vuelta)`, 'pasa del freno al gas sin hueco: aunque sea un hilo de gas, el coche no debe ir «a rueda libre»')
+  if (entryDiff >= 8 && apexDiff <= -3) add('entrada pasada de velocidad', 'entry', `entraste ${Math.round(entryDiff)} km/h más rápido y llegaste al vértice ${Math.round(-apexDiff)} km/h más lento`, 'baja la velocidad de entrada: lo que sobra al entrar se paga en el vértice y en la salida')
+  else if (apexDiff <= -4 && entryDiff <= 0 && p.apex + p.entry >= 25) add('vértice demasiado prudente', 'apex', `ibas ${Math.round(-apexDiff)} km/h más lento en el vértice sin haber entrado más rápido`, 'confía más en el agarre: suelta el freno antes si hace falta, pero mantén más velocidad en el giro')
   if (lap.balance >= 40 && lap.balance - ref.balance >= 20) add('subviraje', 'apex', 'en el vértice necesitas bastante más volante del que usa el coche normalmente: las delanteras patinan', 'menos entrada de velocidad o menos freno al girar; si pasa en muchas curvas, reglaje (más ala delantera, barra delantera más blanda)')
   else if (lap.balance <= -40 && lap.balance - ref.balance <= -20) add('sobreviraje', 'apex', 'en el vértice haces la curva con mucho menos volante del normal: la trasera se va', 'menos gas en el vértice y más progresivo; si se repite, reglaje (barra trasera más blanda, más ala trasera)')
-  if (lap.fullGasM !== undefined && ref.fullGasM !== undefined && lap.fullGasM - ref.fullGasM >= 10 && p.exit >= 30) add('gas a fondo tarde', 'exit', `llegas al gas a fondo ${m0(lap.fullGasM)} m después del vértice; en tu mejor vuelta, a ${m0(ref.fullGasM)} m`, 'abre el gas antes, aunque sea progresivo: la salida es lo que más arrastras a la recta')
+  if (lap.fullGasM !== undefined && ref.fullGasM !== undefined && lap.fullGasM - ref.fullGasM >= 10 && p.exit >= 30) add('gas a fondo tarde', 'exit', `llegas al gas a fondo ${Math.round(lap.fullGasM)} m después del vértice; en tu mejor vuelta, a ${Math.round(ref.fullGasM)} m`, 'abre el gas antes, aunque sea progresivo: la salida es lo que más arrastras a la recta')
   if (lap.gasDips >= ref.gasDips + 1 && p.exit >= 20) add('gas a trompicones', 'exit', `sueltas el gas ${lap.gasDips} ${lap.gasDips === 1 ? 'vez' : 'veces'} en la salida y lo vuelves a pisar`, 'sube el gas de forma continua; si lo sueltas es que el coche patina o llegaste pasado')
   if (lap.steerFixes >= ref.steerFixes + 2) add('correcciones de volante', 'exit', `corriges el volante ${lap.steerFixes} veces después del vértice (${ref.steerFixes} en tu mejor vuelta)`, 'el coche se te mueve: menos gas al abrir el volante y un solo gesto suave de apertura')
-  if (exitDiff <= -3 && p.exit >= 30 && !out.some((f) => f.phase === 'exit')) add('salida lenta', 'exit', `saliste ${m0(-exitDiff)} km/h más lento`, 'prioriza la salida: entra un poco más despacio si hace falta, para acelerar antes')
+  if (exitDiff <= -3 && p.exit >= 30 && !out.some((f) => f.phase === 'exit')) add('salida lenta', 'exit', `saliste ${Math.round(-exitDiff)} km/h más lento`, 'prioriza la salida: entra un poco más despacio si hace falta, para acelerar antes')
   return out
 }
 
-function allFaults(lap: LapProfile, ref: LapProfile): { insight: CornerInsight; faults: Fault[] }[] {
+type Row = { insight: CornerInsight; faults: Fault[] }
+
+function allFaults(lap: LapProfile, ref: LapProfile): Row[] {
   if (lap.origin || ref.origin) return []
   if (Math.abs(lap.length - ref.length) > ref.length * MAX_LENGTH_GAP) return []
-  const refCorners = detectCorners(ref)
-  const lapCorners = detectCorners(lap)
-  const lb = balance(lap), rb = balance(ref)
-  const maxDist = Math.round(MATCH_M / lap.step)
-  const { corners } = analyzeLap(lap, ref)
-  return corners.filter((c) => Math.abs(c.lossMs) <= MAX_CORNER_MS).map((insight) => {
-    const lc = lapCorners.find((c) => c.n === insight.n)
-    const rc = refCorners.filter((r) => lc && Math.abs(r.apex - lc.apex) <= maxDist).sort((a, b) => Math.abs(a.apex - (lc as Corner).apex) - Math.abs(b.apex - (lc as Corner).apex))[0]
-    if (!lc || !rc) return { insight, faults: [] }
-    return { insight, faults: faults(insight, shape(lap, lc, lb), shape(ref, rc, rb)) }
-  })
+  const lapBalance = balance(lap), refBalance = balance(ref)
+  return pairCorners(lap, ref)
+    .map((p): Row => {
+      const insight = insightOf(lap, ref, p.lap, p.ref)
+      return { insight, faults: p.ref ? faults(insight, shape(lap, p.lap, lapBalance), shape(ref, p.ref, refBalance)) : [] }
+    })
+    .filter((r) => Math.abs(r.insight.lossMs) <= MAX_CORNER_MS)
 }
+
+/** Las curvas que pierden tiempo con un error claro, de la que más cuesta a la que menos. */
+const costly = (rows: Row[], max: number) => rows.filter((r) => r.insight.lossMs >= MIN_LOSS_MS && r.faults.length).sort((a, b) => b.insight.lossMs - a.insight.lossMs).slice(0, max)
+/** Los errores de una curva, primero el de la parte donde más tiempo se va. */
+const byWeight = (r: Row) => [...r.faults].sort((a, b) => Math.abs(r.insight.phases[b.phase]) - Math.abs(r.insight.phases[a.phase]))
 
 /** Los errores de la vuelta, de mayor a menor coste, con la causa medida y el arreglo; marca los que se repiten en las vueltas anteriores. */
 export function diagnosis(lap: LapProfile, ref: LapProfile, before: LapProfile[] = []): string {
   const rows = allFaults(lap, ref)
-  const losing = rows.filter((r) => r.insight.lossMs >= MIN_LOSS_MS && r.faults.length).sort((a, b) => b.insight.lossMs - a.insight.lossMs).slice(0, 4)
   if (!rows.length) return ''
-  const seen = before.flatMap((b) => allFaults(b, ref).flatMap((r) => r.faults.map((f) => `${f.n}|${f.type}`)))
-  const repeated = (f: Fault) => seen.filter((k) => k === `${f.n}|${f.type}`).length
+  const losing = costly(rows, 4)
+  const id = (f: Fault) => `${f.n}|${f.type}`
+  const times = new Map<string, number>()
+  for (const b of before) for (const r of allFaults(b, ref)) for (const f of r.faults) times.set(id(f), (times.get(id(f)) ?? 0) + 1)
+  const again = (f: Fault) => (times.has(id(f)) ? ` (ya te pasó en ${times.get(id(f))} de las ${before.length} vueltas anteriores)` : '')
   const lines = losing.map((r, k) => {
-    const mine = [...r.faults].sort((a, b) => Math.abs(r.insight.phases[b.phase]) - Math.abs(r.insight.phases[a.phase])).slice(0, 2)
-    return `${k + 1}) Curva ${r.insight.n} (en el metro ${m0(r.insight.apexM)}): pierde ${sec(r.insight.lossMs)} s. ${mine
-      .map((f) => `${f.type.toUpperCase()}: ${f.said}${repeated(f) ? ` (ya te pasó en ${repeated(f)} de las ${before.length} vueltas anteriores)` : ''}. Arreglo: ${f.fix}`)
-      .join('. Además, ')}.`
+    const mine = byWeight(r).slice(0, 2).map((f) => `${f.type.toUpperCase()}: ${f.said}${again(f)}. Arreglo: ${f.fix}`)
+    return `${k + 1}) Curva ${r.insight.n} (en el metro ${Math.round(r.insight.apexM)}): pierde ${fmtSec(r.insight.lossMs)} s. ${mine.join('. Además, ')}.`
   })
-  const count = new Map<string, number[]>()
-  for (const r of losing) for (const f of r.faults) count.set(f.type, [...(count.get(f.type) ?? []), f.n])
-  const top = [...count].filter(([, ns]) => ns.length >= 2).sort((a, b) => b[1].length - a[1].length)[0]
-  const good = rows.filter((r) => r.insight.lossMs <= -40).sort((a, b) => a.insight.lossMs - b.insight.lossMs).slice(0, 2)
-  const out: string[] = []
-  if (lines.length) out.push(`DIAGNÓSTICO CALCULADO de tu última vuelta frente a tu mejor, de mayor a menor pérdida (son medidas, no suposiciones):\n${lines.join('\n')}`)
-  else out.push('DIAGNÓSTICO CALCULADO: en tu última vuelta no hay ninguna curva que pierda más de 0,04 s frente a tu mejor vuelta con un error claro.')
-  if (top) out.push(`El error que más repites: ${top[0]}, en las curvas ${top[1].join(', ')}. Es lo primero que hay que trabajar.`)
-  if (good.length) out.push(`Lo que haces bien: ${good.map((r) => `curva ${r.insight.n} (gana ${sec(r.insight.lossMs)} s)`).join(' y ')}.`)
-  return out.join('\n')
+  const where = new Map<string, number[]>()
+  for (const f of losing.flatMap((r) => r.faults)) where.set(f.type, [...(where.get(f.type) ?? []), f.n])
+  const top = [...where].filter(([, ns]) => ns.length >= 2).sort((a, b) => b[1].length - a[1].length)[0]
+  const good = rows.filter((r) => r.insight.lossMs <= -MIN_LOSS_MS).sort((a, b) => a.insight.lossMs - b.insight.lossMs).slice(0, 2)
+  return [
+    lines.length
+      ? `DIAGNÓSTICO CALCULADO de tu última vuelta frente a tu mejor, de mayor a menor pérdida (son medidas, no suposiciones):\n${lines.join('\n')}`
+      : 'DIAGNÓSTICO CALCULADO: en tu última vuelta no hay ninguna curva que pierda más de 0,04 s frente a tu mejor vuelta con un error claro.',
+    top && `El error que más repites: ${top[0]}, en las curvas ${top[1].join(', ')}. Es lo primero que hay que trabajar.`,
+    good.length && `Lo que haces bien: ${good.map((r) => `curva ${r.insight.n} (gana ${fmtSec(r.insight.lossMs)} s)`).join(' y ')}.`,
+  ].filter(Boolean).join('\n')
 }
 
 /** Lo mismo, en dos frases cortas para decirlo por la radio sin pasar por la IA: las dos curvas que más cuestan, con su error y su arreglo. */
 export function spokenDiagnosis(lap: LapProfile, ref: LapProfile): string | undefined {
-  const rows = allFaults(lap, ref).filter((r) => r.insight.lossMs >= MIN_LOSS_MS && r.faults.length).sort((a, b) => b.insight.lossMs - a.insight.lossMs).slice(0, 2)
-  if (!rows.length) return undefined
-  return rows
-    .map((r) => {
-      const f = [...r.faults].sort((a, b) => Math.abs(r.insight.phases[b.phase]) - Math.abs(r.insight.phases[a.phase]))[0]
-      return `Curva ${r.insight.n}, pierdes ${sec(r.insight.lossMs)} segundos: ${f.said}. ${f.fix[0].toUpperCase()}${f.fix.slice(1)}.`
-    })
-    .join(' ')
+  const said = costly(allFaults(lap, ref), 2).map((r) => {
+    const [f] = byWeight(r)
+    return `Curva ${r.insight.n}, pierdes ${fmtSec(r.insight.lossMs)} segundos: ${f.said}. ${f.fix[0].toUpperCase()}${f.fix.slice(1)}.`
+  })
+  return said.length ? said.join(' ') : undefined
 }

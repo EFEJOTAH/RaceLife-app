@@ -10,6 +10,8 @@ export function TrackMap({ trace, name }: { trace?: Array<[number, number]>; nam
   return (
     <figure class="trackmap">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={name ? `Trazado de ${name}` : 'Trazado del circuito'}>
+        <path d={p.d} class="edge" />
+        <path d={p.d} class="road" />
         <path d={p.d} class="trace" fill="none" />
         <circle cx={p.start[0]} cy={p.start[1]} r="6" class="start" />
         {/* si la meta está pegada al borde derecho, la etiqueta va a la izquierda del punto */}

@@ -13,14 +13,20 @@ export interface Moment {
   gear: number
 }
 
+/** Última muestra de la vuelta en o antes del instante `ms`. */
+export function sampleAt(p: Pick<LapProfile, 't'>, ms: number): number {
+  let lo = 0, hi = p.t.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1
+    if (p.t[mid] <= ms) lo = mid
+    else hi = mid - 1
+  }
+  return lo
+}
+
 export function momentAt(p: LapProfile, ms: number): Moment {
   const last = p.t.length - 1
-  let lo = 0, hi = last
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (p.t[mid] <= ms) lo = mid
-    else hi = mid
-  }
+  const lo = Math.min(sampleAt(p, ms), Math.max(0, last - 1)), hi = Math.min(last, lo + 1)
   const span = p.t[hi] - p.t[lo]
   const k = span > 0 ? Math.min(1, Math.max(0, (ms - p.t[lo]) / span)) : 0
   const mix = (a: number[]) => a[lo] + (a[hi] - a[lo]) * k

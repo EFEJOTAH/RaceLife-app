@@ -86,6 +86,7 @@ export function TramoMap({ view, onView, waypoints, route, onPick, onRemove }: {
         const r = e.currentTarget.getBoundingClientRect()
         onPick(at(left + e.clientX - r.left, top + e.clientY - r.top))
       }}
+      onPointerCancel={() => { drag.current = null }}
       onWheel={(e) => {
         e.preventDefault()
         const r = e.currentTarget.getBoundingClientRect()

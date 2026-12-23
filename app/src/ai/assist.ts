@@ -1,7 +1,8 @@
 import type { CircuitKind } from '../domain/types'
 import { MSG, OsmError, searchPlaces, type OsmDeps } from '../osm/client'
 import type { Place } from '../osm/types'
-import { GroqError, suggestSearches, type AiHints, type GroqDeps } from './groq'
+import { GroqError, type GroqDeps } from './groq'
+import { suggestSearches, type AiHints } from './places'
 
 export interface AssistResult {
   places: Place[]

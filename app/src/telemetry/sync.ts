@@ -57,7 +57,7 @@ export const GUIDES: Record<string, Guide> = {
   'Gran Turismo 7': { steps: [
     'Conecta la PlayStation y este PC a la misma red.',
     'En la consola: Ajustes → Red → Ver estado de conexión. Apunta la «Dirección IP».',
-    'En RaceLife: Ajustes → Telemetría → «IP de tu PlayStation» y escríbela.',
+    'En RaceLife: Ajustes → Juego y telemetría → «IP de tu PlayStation» y escríbela.',
     'Abre Gran Turismo 7, entra en pista y pulsa «Probar otra vez».',
   ] },
 }

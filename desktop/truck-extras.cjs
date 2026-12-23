@@ -1,11 +1,10 @@
-// Lo de camiones que solo puede hacer Windows: cartel sobre el juego, textos para OBS, arranque con el PC y abrir TruckersMP/HaulMP.
+// Lo de camiones que solo puede hacer Windows: cartel sobre el juego, textos para OBS y arranque con el PC.
 const fs = require('node:fs')
 const path = require('node:path')
 
 const POSITIONS = ['tl', 'tc', 'tr', 'bl', 'bc', 'br']
 /** Los únicos archivos que se escriben: la página no elige nombres. */
 const STREAM_FILES = ['speed', 'limit', 'game', 'truck', 'from', 'to', 'cargo', 'weight', 'distance', 'remaining', 'income', 'damage', 'all']
-const LAUNCHERS = { truckersmp: /^truckersmp.*\.lnk$/i, haulmp: /^haulmp.*\.lnk$/i }
 
 function cleanOverlay(data) {
   if (!data || !Array.isArray(data.lines)) return null
@@ -16,22 +15,6 @@ function cleanOverlay(data) {
 function writeStream(dir, files) {
   fs.mkdirSync(dir, { recursive: true })
   for (const name of STREAM_FILES) fs.writeFileSync(path.join(dir, `${name}.txt`), String(files?.[name] ?? '').slice(0, 300))
-}
-
-/** El acceso directo del menú Inicio; el desinstalador no cuenta. */
-function findShortcut(dirs, app) {
-  if (!Object.hasOwn(LAUNCHERS, app)) return undefined
-  for (const dir of dirs) {
-    let entries
-    try {
-      entries = fs.readdirSync(dir, { recursive: true })
-    } catch {
-      continue
-    }
-    const hit = entries.find((f) => LAUNCHERS[app].test(path.basename(f)) && !/uninstall|desinstalar/i.test(path.basename(f)))
-    if (hit) return path.join(dir, hit)
-  }
-  return undefined
 }
 
 const PAGE = `<!doctype html><meta charset="utf-8"><style>
@@ -96,7 +79,6 @@ function createOverlay(BrowserWindow, screen) {
 function startTruckExtras({ app, BrowserWindow, screen, shell, ipcMain }) {
   const overlay = createOverlay(BrowserWindow, screen)
   const streamDir = () => path.join(app.getPath('documents'), 'RaceLife', 'Directo')
-  const startMenus = () => [app.getPath('appData'), process.env.ProgramData || 'C:\\ProgramData'].map((d) => path.join(d, 'Microsoft', 'Windows', 'Start Menu', 'Programs'))
   ipcMain.on('truck:overlay', (_e, data) => overlay.show(cleanOverlay(data)))
   ipcMain.on('truck:stream', (_e, files) => {
     try {
@@ -113,11 +95,7 @@ function startTruckExtras({ app, BrowserWindow, screen, shell, ipcMain }) {
     if (typeof on === 'boolean') app.setLoginItemSettings({ openAtLogin: on })
     return app.getLoginItemSettings().openAtLogin
   })
-  ipcMain.handle('truck:launch', async (_e, name) => {
-    const link = findShortcut(startMenus(), String(name))
-    return !!link && !(await shell.openPath(link))
-  })
   return { stop: () => overlay.destroy() }
 }
 
-module.exports = { startTruckExtras, cleanOverlay, writeStream, findShortcut, STREAM_FILES }
+module.exports = { startTruckExtras, cleanOverlay, writeStream, STREAM_FILES }

@@ -1,5 +1,3 @@
-/* Movimiento al estilo Apple: corto, sin rebote, responde al tocar y explica de dónde sale cada cosa. */
-
 /* cambios de estado suaves */
 html :where(button, a.button, summary, select, input, textarea, .rail a, .tabbar a, .drawer a) {
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, filter 0.2s ease, scale 0.16s var(--spring);
@@ -31,6 +29,41 @@ html :where(button, a.button, summary, select, input, textarea, .rail a, .tabbar
 
 /* con «menos movimiento» (o las animaciones de Windows apagadas) nada se desplaza: solo aparece, como hace Apple */
 @media (prefers-reduced-motion: reduce) {
-  main.cam, main :is(.gt-row, .locs .loc), dialog[open], details[open] > :not(summary) { animation: motion-fade 0.28s ease backwards; }
+  main > section, main :is(.gt-row, .locs .loc), dialog[open], details[open] > :not(summary) { animation: motion-fade 0.28s ease backwards; }
 }
 @keyframes motion-fade { from { opacity: 0; } }
+
+/* al cambiar de sección lo viejo se va enseguida y lo nuevo entra en cascada; la tira de cinta y las fotos viajan (lib/morph.ts) */
+@media (prefers-reduced-motion: no-preference) {
+  main > section:not(.gh) > * { animation: motion-rise 0.4s var(--spring) backwards; }
+  main > section:not(.gh) > :nth-child(2) { animation-delay: 40ms; }
+  main > section:not(.gh) > :nth-child(3) { animation-delay: 80ms; }
+  main > section:not(.gh) > :nth-child(n + 4) { animation-delay: 120ms; }
+
+  main { view-transition-name: screen; }
+  .rail { view-transition-name: rail; }
+  .track-shot > :is(img, figure, .trackmap):first-child { view-transition-name: place; }
+  ::view-transition { pointer-events: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }
+  ::view-transition-old(screen) { animation: motion-out 0.14s ease both; }
+  ::view-transition-new(screen) { animation: none; }
+  /* la barra lateral no se funde: se ve en directo cómo se pinta la brochada; solo aparece o se va al salir de Inicio o volver */
+  ::view-transition-group(rail) { z-index: 2; animation: none; }
+  ::view-transition-old(rail) { display: none; }
+  ::view-transition-new(rail) { animation: none; }
+  ::view-transition-old(rail):only-child { display: block; animation: motion-out 0.14s ease both; }
+  ::view-transition-new(rail):only-child { animation: motion-fade 0.16s ease both; }
+  ::view-transition-group(place) { z-index: 1; animation-duration: 0.5s; animation-timing-function: var(--spring); overflow: clip; border-radius: var(--radius); }
+  ::view-transition-old(place), ::view-transition-new(place) { height: 100%; object-fit: cover; }
+  @keyframes motion-out { to { opacity: 0; scale: 0.985; } }
+}
+
+/* pestañas: la pastilla lima se desliza hasta la que pulsas */
+@supports (anchor-name: --tab) {
+  :is(.type-switch, .lb-tabs, .locs-kinds) { position: relative; isolation: isolate; anchor-scope: --tab; }
+  :is(.type-switch, .lb-tabs) button:is(.on, [aria-selected='true'], [aria-pressed='true']), .locs-kinds a[aria-current] { anchor-name: --tab; background: none; }
+  :is(.type-switch, .lb-tabs):has(:is(.on, [aria-selected='true'], [aria-pressed='true']))::before, .locs-kinds:has([aria-current])::before {
+    content: ''; position: absolute; z-index: -1; inset: anchor(--tab top) anchor(--tab right) anchor(--tab bottom) anchor(--tab left); border-radius: 8px; background: var(--lime);
+  }
+  @media (prefers-reduced-motion: no-preference) { :is(.type-switch, .lb-tabs, .locs-kinds)::before { transition: inset 0.34s var(--settle); } }
+}

@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks'
 import { deleteActivity, listActivities, listCircuits, listVehicles } from '../../db/repo'
 import { fmtLapTime } from '../../domain/lapTime'
-import { activityTiming } from '../../domain/timing'
+import { activityTiming, type TimingClass } from '../../domain/timing'
 import { KIND_LABEL, type Activity } from '../../domain/types'
+import { vehicleName } from '../../domain/vehicleName'
 import { fmtDate, fmtDuration, fmtKm } from '../../lib/format'
 import { ActivityForm } from './ActivityForm'
 import { GpsTrip } from '../session/GpsTrip'
@@ -12,9 +13,13 @@ import { getMode } from '../shared/mode'
 import { BrandLogo, logoFile } from '../garage/BrandLogo'
 import { classOf } from '../../domain/results'
 import { categoryLabel } from '../../domain/taxonomy'
-import './activities.css'
 
-export const MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
+/** Colores de cronometraje, aquí con rotulador fluorescente sobre la hoja. */
+const TIMING: Record<TimingClass, string> = { purple: 'La mejor de todas', green: 'La mejor con ese coche', yellow: 'Las demás' }
+
+const icon = { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': true } as const
+const Pencil = () => <svg {...icon}><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" /></svg>
+const Bin = () => <svg {...icon}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg>
 
 export function Activities() {
   const allActivities = useLive(listActivities)
@@ -32,10 +37,7 @@ export function Activities() {
   }
 
   const car = (id: string) => vehicles.find((x) => x.id === id)
-  const name = (id: string) => {
-    const v = car(id)
-    return v ? `${v.make} ${v.model}` : 'Vehículo desconocido'
-  }
+  const name = (id: string) => vehicleName(car(id))
   const sorted = [...activities].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt)
 
   // por mes, con su suma: se ve de un golpe cuánto se ha conducido
@@ -53,28 +55,28 @@ export function Activities() {
     const avg = a.distanceKm && a.durationMin ? Math.round(a.distanceKm / (a.durationMin / 60)) : undefined
     return (
       <li class="act" key={a.id}>
-        <time class="act-day" dateTime={a.date}><b>{day.getDate()}</b><span>{day.toLocaleDateString('es-ES', { weekday: 'short' })}</span></time>
-        <span class="act-logo" aria-hidden="true">{v && logoFile(v.make) ? <BrandLogo make={v.make} /> : <i>{(v?.make ?? '?').slice(0, 3)}</i>}</span>
+        <time dateTime={a.date}><b>{day.getDate()}</b>{day.toLocaleDateString('es-ES', { weekday: 'short' })}</time>
+        <span class="act-logo" aria-hidden="true">{v && logoFile(v.make) ? <BrandLogo make={v.make} /> : (v?.make ?? '?').slice(0, 3)}</span>
         <div class="act-id">
           <h3>{name(a.vehicleId)}</h3>
           <p>
             {category && <span class="act-cls" data-cls={cls.key}>{cls.label}</span>}
-            <span>{KIND_LABEL[a.kind]}</span>
+            {(circuit === undefined || a.kind !== 'circuit') && <span>{KIND_LABEL[a.kind]}</span>}
             {circuit && <span>{circuit}</span>}
           </p>
-          {a.notes && <p class="act-note">{a.notes}</p>}
         </div>
-        <dl class="act-data">
-          <div><dt>Mejor vuelta</dt><dd data-time={timing?.cls}>{timing ? fmtLapTime(timing.ms) : '—'}</dd></div>
+        <dl>
+          <div class="act-best"><dt>Mejor vuelta</dt><dd>{timing ? <mark data-time={timing.cls} title={TIMING[timing.cls]}>{fmtLapTime(timing.ms)}</mark> : '—'}</dd></div>
           <div><dt>Distancia</dt><dd>{a.distanceKm === undefined ? '—' : fmtKm(a.distanceKm)}</dd></div>
           <div><dt>Tiempo</dt><dd>{fmtDuration(a.durationMin)}</dd></div>
           <div><dt>Vueltas</dt><dd>{a.laps ?? '—'}</dd></div>
           <div><dt>Media</dt><dd>{avg === undefined ? '—' : `${avg} km/h`}</dd></div>
         </dl>
         <div class="act-do">
-          <button onClick={() => setEditing(a)}>Editar</button>
-          <button class="danger" onClick={() => remove(a)}>Borrar</button>
+          <button aria-label={`Editar ${name(a.vehicleId)}, ${fmtDate(a.date)}`} title="Editar" onClick={() => setEditing(a)}><Pencil /></button>
+          <button class="act-del" aria-label={`Borrar ${name(a.vehicleId)}, ${fmtDate(a.date)}`} title="Borrar" onClick={() => remove(a)}><Bin /></button>
         </div>
+        {a.notes && <p class="act-note">{a.notes}</p>}
       </li>
     )
   }
@@ -93,20 +95,22 @@ export function Activities() {
       {sorted.length === 0 ? (
         <p class="empty-state">Aún no hay actividades registradas.<button class="primary cta" onClick={() => setEditing('new')}>Registrar la primera</button></p>
       ) : (
-        [...months].map(([month, list]) => {
+        <>
+        <ul class="act-key">{(['purple', 'green', 'yellow'] as const).map((k) => <li key={k}><mark data-time={k}>1:23.4</mark>{TIMING[k]}</li>)}</ul>
+        {[...months].map(([month, list]) => {
           const title = new Date(`${month}-01T12:00`).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(' de ', ' ')
           return (
             <section class="act-month" key={month}>
               <header>
-                <h2>{title[0].toUpperCase() + title.slice(1)}</h2>
-                <span>{list.length === 1 ? '1 actividad' : `${list.length} actividades`}</span>
-                <span>{fmtKm(sum(list, 'distanceKm'))}</span>
-                <span>{fmtDuration(sum(list, 'durationMin'))}</span>
+                <h2>{title}</h2>
+                <p>{list.length === 1 ? '1 actividad' : `${list.length} actividades`}, {fmtKm(sum(list, 'distanceKm'))}, {fmtDuration(sum(list, 'durationMin'))}</p>
               </header>
+              <div class="act-heads" aria-hidden="true"><span>Mejor vuelta</span><span>Distancia</span><span>Tiempo</span><span>Vueltas</span><span>Media</span></div>
               <ol>{list.map(row)}</ol>
             </section>
           )
-        })
+        })}
+        </>
       )}
     </section>
   )

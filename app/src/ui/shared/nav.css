@@ -1,0 +1,88 @@
+/* Navegación y fondo. La sección en la que estás es siempre la misma brochada lima: en Inicio y en la barra lateral. */
+
+/* ── interruptor Virtual / Real ── */
+.mode-switch { display: flex; width: 100%; }
+.mode-switch button { flex: 1; min-width: 0; padding-inline: 8px; }
+
+/* ── fondo ── en Inicio la foto a sangre; en las demás pantallas, negro liso con la bandera asomando */
+.bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.bg-flag {
+  position: absolute; top: -9vmax; right: -9vmax; width: 46vmax; height: 30vmax; opacity: 0.055; transform: rotate(-7deg) skewY(-5deg);
+  background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0 / 7vmax 7vmax;
+  -webkit-mask: radial-gradient(farthest-side at 100% 0, #000 20%, transparent); mask: radial-gradient(farthest-side at 100% 0, #000 20%, transparent);
+}
+
+/* ── barra lateral (pantallas anchas) ── */
+.rail { display: none; }
+.rail-brand, .brand { font: 400 1.7rem/1 var(--stencil); letter-spacing: 0.02em; text-transform: uppercase; color: var(--lime); }
+@media (min-width: 1100px) {
+  body { --rail-w: 64px; } /* cerrada: el hueco justo del botón, para que no tape nada ni al bajar por la página */
+  body[data-rail='open'] { --rail-w: 232px; }
+  body { padding-left: var(--rail-w); transition: padding-left 260ms var(--ease-out); }
+  /* Inicio ya es el menú: ahí no hace falta la barra */
+  body:has(.gh-menu) { --rail-w: 0px; }
+  body:has(.gh-menu) .rail { display: none; }
+
+  .rail { position: fixed; z-index: 11; inset: 0 auto 0 0; display: flex; flex-direction: column; gap: 2px; width: var(--rail-w); padding: 18px 14px 14px; overflow: hidden auto; scrollbar-width: none; background: #111112; border-right: 1px solid var(--line); }
+  .rail-toggle { flex-direction: row-reverse; justify-content: space-between; min-height: 44px; margin-bottom: 10px; padding: 0 6px 0 10px; background: none; }
+  .rail-chev { width: 28px; color: var(--muted); font-size: 1.4rem; line-height: 1; text-align: center; }
+  .rail .mode-switch { flex: none; margin-bottom: 14px; }
+  .rail a {
+    position: relative; isolation: isolate; display: flex; align-items: center; gap: 13px; flex: none; min-height: 42px; padding: 6px 12px 6px 14px;
+    color: #bab7ad; font: 600 1.08rem/1.1 var(--font); text-decoration: none; white-space: nowrap; transition: color 120ms ease;
+  }
+  .rail a svg { flex: none; width: 22px; height: 22px; }
+  /* la misma brochada que en el menú de Inicio, con los mismos tiempos: se pinta al elegir y se recoge al salir */
+  .rail a::before { content: ''; position: absolute; z-index: -1; inset: -24% -7% -24% -5%; background: url('/art/menu/brush-on.webp') 0 0 / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path 140ms var(--ease-out); }
+  .rail a:is(.on, :focus-visible, :active) { outline: 0; color: var(--on-team); }
+  .rail a:is(.on, :focus-visible, :active)::before { clip-path: inset(0); transition-duration: 260ms; }
+  .rail a.on { font-weight: 700; }
+  .rail .nav-set { display: grid; flex: none; margin-top: 12px; }
+  .rail .nav-set p { margin: 0 0 3px 14px; font: 400 1rem/1.3 var(--hand); color: #8f8c83; }
+  .rail .nav-set:last-child { margin-top: auto; padding-top: 12px; }
+  @media (hover: hover) and (pointer: fine) {
+    .rail.rail a:hover { background: none; color: var(--on-team); }
+    .rail a:hover::before { clip-path: inset(0); transition-duration: 260ms; }
+    .rail-toggle:hover { background: none; }
+    .rail-toggle:hover .rail-chev { color: var(--lime); }
+  }
+  .rail a:active { scale: 0.985; transform-origin: 0 50%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .rail a { animation: menu-paint 380ms var(--ease-out) calc(var(--row) * 30ms) backwards; }
+  }
+  /* cerrada: solo queda el botón que la abre */
+  .rail:not(.open) { width: 0; padding: 0; border: 0; overflow: visible; }
+  .rail:not(.open) :is(a, .nav-set, .mode-switch, .rail-brand) { display: none; }
+  .rail:not(.open) .rail-toggle { position: fixed; z-index: 13; top: 10px; left: 10px; width: 44px; margin: 0; padding: 0; justify-content: center; background: var(--surface-2); }
+}
+
+/* ── móvil: barra de arriba, barra inferior y hoja con el resto ── */
+.topbar { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; height: calc(var(--top-h) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 16px 0; background: #111112; border-bottom: 1px solid var(--line); }
+.topbar .brand { font-size: 1.35rem; }
+.tabbar { position: fixed; inset: auto 0 0; z-index: 22; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--tab-h) + env(safe-area-inset-bottom)); padding: 0 4px env(safe-area-inset-bottom); background: #111112; border-top: 1px solid var(--line); }
+.tabbar :is(a, button) { position: relative; isolation: isolate; display: grid; place-content: center; justify-items: center; gap: 3px; min-height: 0; padding: 0; border-radius: 0; background: none; color: var(--muted); font: 600 0.84rem/1 var(--font); text-decoration: none; }
+.tabbar svg { width: 23px; height: 23px; }
+.tabbar button > span:first-child { font-size: 1.3rem; line-height: 23px; }
+.tabbar .on { color: var(--on-team); }
+.tabbar .on::before { content: ''; position: absolute; z-index: -1; inset: 5px 2px; border-radius: 10px; background: var(--lime); }
+.scrim { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.6); opacity: 0; visibility: hidden; transition: opacity 200ms ease, visibility 200ms; }
+.scrim.on { opacity: 1; visibility: visible; }
+.drawer {
+  position: fixed; inset: auto 0 calc(var(--tab-h) + env(safe-area-inset-bottom)); z-index: 21; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-height: calc(100dvh - var(--tab-h) - 70px); padding: 0 14px 16px; overflow-y: auto; overscroll-behavior: contain;
+  background: #151517; border-radius: 18px 18px 0 0; visibility: hidden; transform: translateY(100%); transition: transform 280ms var(--ease-drawer), visibility 280ms;
+}
+.drawer.on { visibility: visible; transform: none; }
+.drawer > * { grid-column: 1 / -1; }
+.drawer-head { position: relative; min-height: 26px; touch-action: none; cursor: grab; }
+.drawer-head::before { content: ''; position: absolute; top: 10px; left: 50%; width: 42px; height: 5px; margin-left: -21px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); }
+.drawer > .brand { font-size: 1.6rem; }
+.drawer > .mode-switch { margin-bottom: 6px; }
+.drawer .nav-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; }
+.drawer .nav-set p { grid-column: 1 / -1; margin: 6px 0 0; font: 400 1.05rem/1.3 var(--hand); color: var(--muted); }
+.drawer a { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font: 600 1.05rem/1.15 var(--font); text-decoration: none; }
+.drawer a svg { flex: none; width: 24px; height: 24px; color: var(--lime); }
+.drawer a.on { background: var(--lime); color: var(--on-team); }
+.drawer a.on svg { color: inherit; }
+@media (min-width: 1100px) { .tabbar, .topbar { display: none; } }
+@media (prefers-reduced-motion: reduce) { .drawer, .scrim, body { transition: none; } }
+@keyframes menu-paint { from { clip-path: inset(-40% 112% -40% -10%); } to { clip-path: inset(-40% -10% -40% -10%); } }

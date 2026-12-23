@@ -2,6 +2,8 @@
 import { wheelAnswer } from './wheelAnswer'
 import { TEMP_WINDOW, tyreWindowFor, type TyreWindow } from './tyreWindow'
 import { myClass } from './live'
+import { plain } from '../lib/text'
+import { dec } from '../lib/format'
 
 /** Ruedas siempre en orden: delantera izquierda, delantera derecha, trasera izquierda, trasera derecha. */
 export interface CarData {
@@ -32,7 +34,6 @@ export interface CarData {
 }
 
 const fits = (v: number[] | undefined, min: number, max: number): v is number[] => v?.length === 4 && v.every((n) => Number.isFinite(n) && n >= min && n <= max)
-const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 /** «¿Qué temperatura tienen las ruedas?» y parecidas se contestan con el dato tal cual, al momento y sin pasar por la IA. */
 export function quickAnswer(question: string, c: CarData | undefined): string | undefined {
@@ -43,7 +44,7 @@ export function quickAnswer(question: string, c: CarData | undefined): string | 
   if (!c || /se me|tengo|pongo|meto|necesit|para |hace falta|gast|consum|mucho|poco|por que|porque|como (bajo|subo|mejoro|arreglo|consigo)|que (hago|toco|le toco|cambio)|deberia|ideal|correct|bien|mal\b|normal|curva|vuelta/.test(q)) return undefined
   if (q.split(/\s+/).length > 12) return undefined
   const say = (v: number[], digits: number, unit: string) => {
-    const n = v.map((x) => x.toFixed(digits).replace('.', ','))
+    const n = v.map((x) => dec(x, digits))
     return `Delante, ${n[0]} la izquierda y ${n[1]} la derecha. Detrás, ${n[2]} la izquierda y ${n[3]} la derecha${unit}.`
   }
   if (/presion/.test(q)) return fits(c.press, 5, 80) ? say(c.press, 1, ', en psi') : undefined
@@ -53,7 +54,7 @@ export function quickAnswer(question: string, c: CarData | undefined): string | 
     if (/aire|ambiente|fuera/.test(q)) return c.air > 0 ? `El aire está a ${Math.round(c.air)} grados.` : undefined
     if (/rueda|neumatic|goma/.test(q)) return fits(c.core, 5, 250) ? say(c.core, 0, ', en grados') : undefined
   }
-  if (/(cuant[ao]|que) (gasolina|combustible)|litros/.test(q)) return c.fuel > 0.05 && c.fuel < 500 ? `Llevas ${c.fuel.toFixed(1).replace('.', ',')} litros.` : undefined
+  if (/(cuant[ao]|que) (gasolina|combustible)|litros/.test(q)) return c.fuel > 0.05 && c.fuel < 500 ? `Llevas ${dec(c.fuel)} litros.` : undefined
   return undefined
 }
 

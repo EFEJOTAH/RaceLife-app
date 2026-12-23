@@ -1,8 +1,8 @@
 // Órdenes que se entienden por la radio sin preguntarle nada a la IA.
+import { plain } from '../lib/text'
 export type Command = { kind: 'only'; n: number } | { kind: 'note'; n: number; text: string } | { kind: 'guided' } | { kind: 'all' }
 
 const WORDS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciseis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte']
-const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const number = (s: string) => (/^\d+$/.test(s) ? Number(s) : s === 'una' ? 1 : WORDS.indexOf(s))
 
 export function parseCommand(heard: string): Command | undefined {

@@ -1,32 +1,47 @@
-import { Fragment } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { sectionInMode } from '../../domain/mode'
 import { TYPE_LABEL, type CircuitKind, type VehicleType } from '../../domain/types'
 import { setMode, useMode } from './mode'
-import { ICONS } from '../home/SectionTiles'
+import { ICONS } from './icons'
+import { readText, writeText } from '../../lib/store'
 
-// el orden es el que pidió el usuario; Herramientas (Mods, Telemetría, Tramos) ocupa el sitio del antiguo Análisis. Lo usan los tres menús.
+// Clave, nombre y grupo, en el orden de uso: preparar, conducir y repasar. Lo usan los tres menús.
+// Tramos está desactivado (pedido del usuario): para volver a activarlo, añadir aquí ['tramos', 'Tramos', 'Tu paddock'] y su pantalla en LOAD (app.tsx).
 export const ROUTES = [
-  ['inicio', 'Inicio'],
-  ['garaje', 'Garaje'],
-  ['circuitos', 'Localizaciones'],
-  ['tiempos', 'Tabla de tiempos'],
-  ['directo', 'Sesión'],
-  ['herramientas', 'Herramientas'],
-  ['sesion', 'Periféricos'],
-  ['actividades', 'Actividades'],
-  ['estadisticas', 'Estadísticas'],
-  ['crono', 'Crono GPS'],
-  ['camiones', 'Camiones'],
-  ['ajustes', 'Ajustes'],
+  ['inicio', 'Inicio', ''],
+  ['garaje', 'Garaje', 'Tu paddock'],
+  ['circuitos', 'Localizaciones', 'Tu paddock'],
+  ['mods', 'Mods', 'Tu paddock'],
+  ['sesion', 'Periféricos', 'Tu paddock'],
+  ['crono', 'Crono GPS', 'Al volante'],
+  ['directo', 'Sesión', 'Al volante'],
+  ['tiempos', 'Tabla de tiempos', 'Al volante'],
+  ['telemetria', 'Telemetría', 'Al volante'],
+  ['combustible', 'Calculadora', 'Al volante'],
+  ['camiones', 'Camiones', 'Al volante'],
+  ['actividades', 'Actividades', 'Tu historial'],
+  ['estadisticas', 'Estadísticas', 'Tu historial'],
+  ['ajustes', 'Ajustes', ''],
 ] as const
 
 export type Route = (typeof ROUTES)[number][0]
 
 export function currentRoute(): Route {
-  // lo que va detrás de la primera barra lo entiende cada sección (#/circuitos/tramos)
-  const hash = location.hash.replace(/^#\//, '').split('/')[0]
+  // lo que va detrás de la primera barra lo entiende cada sección (#/circuitos/tramos); los enlaces de antes, #/herramientas/mods, siguen valiendo
+  const [first, second] = location.hash.replace(/^#\//, '').split('/')
+  const hash = first === 'herramientas' ? second || 'mods' : first
   return ROUTES.find(([key]) => key === hash)?.[0] ?? 'inicio'
+}
+
+/** Las secciones del modo, sin Inicio, repartidas en sus grupos. */
+export function menuGroups(mode: VehicleType) {
+  const groups: { label: string; items: { key: Route; label: string }[] }[] = []
+  for (const [key, label, group] of ROUTES) {
+    if (key === 'inicio' || !sectionInMode(key, mode)) continue
+    if (groups.at(-1)?.label !== group) groups.push({ label: group, items: [] })
+    groups.at(-1)!.items.push({ key, label })
+  }
+  return groups
 }
 
 /** Lo que se puede elegir dentro de Localizaciones: el final de la dirección, el nombre y el tipo que enseña. */
@@ -49,27 +64,10 @@ export function useSlug() {
   return hash.split('/')[2]
 }
 
-/** Lo que cuelga de Herramientas en el menú. En Real solo queda Telemetría. */
-export const TOOLS = [
-  { slug: 'mods', label: 'Mods', icon: ICONS.mods },
-  { slug: 'telemetria', label: 'Telemetría', icon: ICONS.analisis },
-  { slug: 'combustible', label: 'Calculadora', icon: ICONS.combustible },
-] as const // Tramos desactivado por ahora (pedido del usuario): para volver a activarlo, añadir { slug: 'tramos', label: 'Tramos', icon: ICONS.tramos }
-
-/** Las herramientas del modo y la que está puesta: la de la dirección o, si no la hay, la primera. */
-export function useTools(mode: VehicleType) {
-  const slug = useSlug()
-  const shown = TOOLS.filter((t) => sectionInMode(t.slug, mode))
-  return { shown, current: (shown.find((t) => t.slug === slug) ?? shown[0]).slug }
-}
-
 export function usePlace() {
   const slug = useSlug()
   return PLACES.find((p) => p.slug === slug) ?? PLACES[0]
 }
-
-/** En el menú lateral, una raya separa los grupos: tú y tus coches · pista · números y extras. */
-const GROUP_START: Route[] = ['circuitos', 'estadisticas']
 
 /** Las secciones de la barra inferior del móvil; el resto salen en «Más». */
 const TABS: Record<VehicleType, Route[]> = { real: ['inicio', 'garaje', 'actividades', 'crono'], virtual: ['inicio', 'garaje', 'actividades', 'sesion'] }
@@ -98,42 +96,28 @@ export function ModeSwitch({ mode }: { mode: VehicleType }) {
 }
 
 /** ¿Está abierto el menú lateral fijo de las pantallas anchas? Abierto por defecto; la elección se recuerda en este dispositivo. */
-const readRail = () => {
-  try {
-    return localStorage.getItem('petrolapp-rail') !== 'closed'
-  } catch {
-    return true
-  }
-}
+const readRail = () => readText('petrolapp-rail') !== 'closed'
 
 /** Navegación: barra lateral en pantallas anchas; en el móvil, barra inferior y una hoja con todas las secciones. */
 export function SideMenu({ route }: { route: Route }) {
   const [open, setOpen] = useState(false)
   const mode = useMode()
-  const routes = ROUTES.filter(([key]) => sectionInMode(key, mode))
-  const tabs = routes.map(([key]) => key).filter((key) => TABS[mode].includes(key))
-  const tools = useTools(mode)
-  const [toolsOpen, setToolsOpen] = useState(true)
-  const toolLink = (t: (typeof TOOLS)[number]) => {
-    const on = route === 'herramientas' && t.slug === tools.current
-    return (
-      <a key={t.slug} href={`#/herramientas/${t.slug}`} class={`sub${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined} title={t.label} onClick={() => setOpen(false)}>
-        {t.icon}
-        <span>{t.label}</span>
-      </a>
-    )
-  }
+  const groups = menuGroups(mode)
+  const tabs = ROUTES.map(([key]) => key).filter((key) => TABS[mode].includes(key))
+  let row = 0 // entran pintándose una detrás de otra, como en Inicio
+  const link = (key: Route, label: string) => (
+    <a key={key} href={`#/${key}`} class={key === route ? 'on' : ''} title={label} style={{ '--row': row++ } as Record<string, number>} aria-current={key === route ? 'page' : undefined} onClick={() => setOpen(false)}>
+      {ICONS[key]}
+      <span>{label}</span>
+    </a>
+  )
   const [railOpen, setRailOpen] = useState(readRail)
   useEffect(() => {
     document.body.dataset.rail = railOpen ? 'open' : 'closed'
   }, [railOpen])
   const toggleRail = () =>
     setRailOpen((o) => {
-      try {
-        localStorage.setItem('petrolapp-rail', o ? 'closed' : 'open')
-      } catch {
-        /* sin almacenamiento: vale solo para esta sesión */
-      }
+      writeText('petrolapp-rail', o ? 'closed' : 'open')
       return !o
     })
   const button = useRef<HTMLButtonElement>(null)
@@ -164,7 +148,6 @@ export function SideMenu({ route }: { route: Route }) {
       if (close) setOpen(false)
     },
   }
-  const first = useRef<HTMLAnchorElement>(null)
   const wasOpen = useRef(false)
 
   // Al cambiar de pantalla se cierra; al abrir, el foco va al primer enlace; al cerrar, vuelve al botón.
@@ -178,7 +161,7 @@ export function SideMenu({ route }: { route: Route }) {
       return
     }
     wasOpen.current = true
-    first.current?.focus()
+    sheet.current?.querySelector('a')?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false)
@@ -200,22 +183,13 @@ export function SideMenu({ route }: { route: Route }) {
           <span class="rail-brand">RaceLife</span>
         </button>
         <ModeSwitch mode={mode} />
-        {routes.map(([key, label]) =>
-          key === 'herramientas' ? (
-            <Fragment key={key}>
-              <button type="button" class={`nav-group${key === route ? ' here' : ''}`} aria-expanded={toolsOpen} title={label} onClick={() => setToolsOpen(!toolsOpen)}>
-                {ICONS[key]}
-                <span>{label}</span>
-              </button>
-              {toolsOpen && tools.shown.map(toolLink)}
-            </Fragment>
-          ) : (
-            <a key={key} href={`#/${key}`} class={`${key === route ? 'on' : ''}${GROUP_START.includes(key) ? ' sep' : ''}`} aria-label={label} title={label} aria-current={key === route ? 'page' : undefined}>
-              {ICONS[key]}
-              <span>{label}</span>
-            </a>
-          ),
-        )}
+        {link('inicio', 'Inicio')}
+        {groups.map((g) => (
+          <div key={g.label} class="nav-set" role="group" aria-label={g.label || undefined}>
+            {g.label && <p>{g.label}</p>}
+            {g.items.map((i) => link(i.key, i.label))}
+          </div>
+        ))}
       </nav>
       <nav class="tabbar" aria-label="Accesos">
         {tabs.map((key) => (
@@ -235,26 +209,12 @@ export function SideMenu({ route }: { route: Route }) {
         <div class="drawer-head" {...dragSheet} onPointerCancel={dragSheet.onPointerUp} />
         <span class="brand">RaceLife</span>
         <ModeSwitch mode={mode} />
-        {routes.filter(([key]) => !tabs.includes(key)).map(([key, label], i) =>
-          key === 'herramientas' ? (
-            <div key={key} class="nav-sub" role="group" aria-label={label}>
-              <p class="nav-head">{label}</p>
-              {tools.shown.map(toolLink)}
-            </div>
-          ) : (
-            <a
-              key={key}
-              ref={i === 0 ? first : undefined}
-              href={`#/${key}`}
-              class={key === route ? 'on' : ''}
-              aria-current={key === route ? 'page' : undefined}
-              onClick={() => setOpen(false)}
-            >
-              {ICONS[key]}
-              {label}
-            </a>
-          ),
-        )}
+        {groups.map((g) => ({ ...g, items: g.items.filter((i) => !tabs.includes(i.key)) })).filter((g) => g.items.length > 0).map((g) => (
+          <div key={g.label} class="nav-set" role="group" aria-label={g.label || undefined}>
+            {g.label && <p>{g.label}</p>}
+            {g.items.map((i) => link(i.key, i.label))}
+          </div>
+        ))}
       </nav>
     </>
   )

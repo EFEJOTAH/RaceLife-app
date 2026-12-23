@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
-// Puente mínimo: la página solo puede escuchar la telemetría de los simuladores, nada más del sistema.
+// Puente mínimo: lo único del sistema que la página puede usar. Manda ids y textos, nunca rutas.
 const listen = (channel) => (cb) => {
   const handler = (_e, data) => cb(data)
   ipcRenderer.on(channel, handler)
@@ -46,31 +46,25 @@ contextBridge.exposeInMainWorld('petrolAcr', {
   list: () => ipcRenderer.invoke('acr:list'),
   install: (id, name, stageJson, collision, objects) => ipcRenderer.invoke('acr:install', String(id), name, stageJson, collision, objects),
   remove: (id) => ipcRenderer.invoke('acr:remove', String(id)),
-  onStep: (fn) => {
-    const listener = (_e, step) => fn(step)
-    ipcRenderer.on('acr:step', listener)
-    return () => ipcRenderer.removeListener('acr:step', listener)
-  },
+  onStep: listen('acr:step'),
 })
-// Camiones: cartel sobre el juego, textos para directos, arranque con el PC y abrir TruckersMP/HaulMP
+// Camiones: cartel sobre el juego, textos para directos y arranque con el PC
 contextBridge.exposeInMainWorld('petrolTruck', {
   overlay: (data) => ipcRenderer.send('truck:overlay', data),
   stream: (files) => ipcRenderer.send('truck:stream', files),
   openStreamFolder: () => ipcRenderer.invoke('truck:stream-open'),
   autostart: (on) => ipcRenderer.invoke('truck:autostart', on),
-  launch: (name) => ipcRenderer.invoke('truck:launch', String(name)),
   drivers: (game) => ipcRenderer.invoke('truck:drivers', String(game)), // camioneros contratados, de la partida guardada
 })
-// Coach en vivo: sus piezas encima del juego
+// El ingeniero: su voz, el dictado sin internet y la ventana del juego
 contextBridge.exposeInMainWorld('petrolCoach', {
-  overlay: (data) => ipcRenderer.send('coach:overlay', data),
   say: (text, voice) => ipcRenderer.invoke('coach:say', String(text), Number(voice)), // audio WAV, o null si no hay voz neuronal
   listen: (wav) => ipcRenderer.invoke('coach:listen', wav), // dictado local: {text} o {error}
   cancel: () => ipcRenderer.send('coach:cancel'), // descarta las frases que aún esperaban su turno
   screenId: (game) => ipcRenderer.invoke('coach:screen', game), // la ventana del juego que graba la cámara a bordo
 })
 // Comprobador de periféricos: lo que el programa de MOZA sabe de tu equipo (solo lectura)
-contextBridge.exposeInMainWorld('petrolMoza', { read: () => ipcRenderer.invoke('moza:read') })
+contextBridge.exposeInMainWorld('petrolMoza', { read: () => ipcRenderer.invoke('moza:read'), programs: () => ipcRenderer.invoke('gear:programs'), open: (name) => ipcRenderer.invoke('gear:open', name) })
 contextBridge.exposeInMainWorld('petrolTelemetry', {
   onPacket: listen('telemetry:packet'), // bytes UDP de Assetto Corsa
   onEvent: listen('telemetry:event'), // eventos ya interpretados (ACC, AC Rally…)

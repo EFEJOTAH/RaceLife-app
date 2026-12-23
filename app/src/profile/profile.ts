@@ -20,7 +20,6 @@ export const MIN_AGE = 5
 export const MAX_AGE = 99
 const thisYear = () => new Date().getFullYear()
 /** Año de nacimiento a partir de la edad que dices (puede ir un año corto si aún no es tu cumpleaños). */
-export const bornFromAge = (age: number): number => thisYear() - age
 export const ageOf = (born: number): number => thisYear() - born
 const validBorn = (v: unknown) => Number.isInteger(v) && ageOf(v as number) >= MIN_AGE && ageOf(v as number) <= MAX_AGE
 /** Edad exacta (en años cumplidos) a partir de la fecha de nacimiento; undefined si la fecha no es válida. */

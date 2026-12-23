@@ -1,0 +1,108 @@
+/* bienvenida: banco de taller visto desde arriba bajo un flexo (fotos reales: banco Planks037A, papel Paper001 y cinta Paper005, CC0 de ambientCG; tablilla y pinza, foto de dominio público de Evan-Amos en Wikimedia Commons, enderezada y recortada). Una tablilla con la hoja de inscripción, un taco de notas
+   de copiloto pegado con cinta y el cerco de un café. Objetos de verdad, como los menús de DiRT 2: nada de
+   tarjetas con brillo ni partículas. Se ve una vez en la vida de la app; al inscribirte cae un sello y la tablilla baja. */
+.welcome { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 18px; overflow: auto; overflow-x: hidden; backdrop-filter: none; background: radial-gradient(ellipse 60% 55% at 50% 40%, rgba(255, 222, 160, 0.22), transparent 70%), radial-gradient(ellipse 120% 95% at 50% 42%, transparent 30%, rgba(8, 5, 3, 0.92) 100%), url('/art/welcome/desk.webp') center / 1640px auto, #2a1a0f; animation: wel-fade 0.35s var(--ease-out) backwards; }
+.welcome .panel { width: min(420px, 100%); margin: 0; }
+.welcome .wel-desk { position: relative; width: min(400px, 100%); margin: 26px auto 8px; }
+/* tablilla de aglomerado (foto real): canto oscuro y sombra en la mesa */
+.welcome .wel-board { position: relative; z-index: 2; padding: 40px 18px 34px; border-radius: 12px; transform: rotate(-1.2deg); background: linear-gradient(160deg, rgba(255, 240, 215, 0.1), transparent 45%, rgba(30, 14, 4, 0.18)), url('/art/welcome/board.webp') center top / cover, #a8692e; box-shadow: inset 0 0 0 1px rgba(255, 214, 160, 0.22), inset 0 -1px 0 rgba(50, 25, 8, 0.35), 0 1px 0 #7a4a20, 0 2px 0 #5c3616, 0 3px 0 #43270f, 0 6px 6px rgba(0, 0, 0, 0.5), 0 24px 40px rgba(0, 0, 0, 0.55); animation: wel-board 0.5s var(--ease-out) 0.05s backwards; transition: transform 0.34s var(--ease-out), opacity 0.28s var(--ease-out); }
+/* pinza de acero (foto real recortada): el canto de la tablilla cae al 40 % de la imagen */
+.welcome .wel-clip { position: absolute; z-index: 3; top: 0; left: 50%; width: 56%; aspect-ratio: 615 / 375; transform: translate(-50%, -40%); background: url('/art/welcome/clip.webp') 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.5)) drop-shadow(0 7px 7px rgba(0, 0, 0, 0.28)); }
+/* la hoja: papel ahuesado con fibra; debajo asoma otra del taco, algo torcida */
+.welcome .wel-sheet { --print: 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif; position: relative; display: grid; gap: 0; padding: 48px 22px 24px; color: #232326; text-align: left; font-family: var(--print); background: linear-gradient(180deg, rgba(40, 30, 20, 0.16), transparent 34px), linear-gradient(112deg, transparent 63%, rgba(255, 255, 255, 0.4) 63.3%, rgba(70, 55, 35, 0.07) 63.8%, transparent 65%), linear-gradient(90deg, rgba(0, 0, 0, 0.04), transparent 12%, transparent 88%, rgba(0, 0, 0, 0.05)), url('/art/welcome/paper.webp') 0 0 / 700px auto, #f2efe6; background-blend-mode: normal, normal, normal, multiply; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.18); }
+.welcome .wel-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid #1e1f22; }
+.welcome .wel-meta { display: flex; justify-content: space-between; margin: 6px 0 16px; font-size: 0.7rem; letter-spacing: 0.06em; color: #55585e; }
+/* renglones: etiqueta impresa a la izquierda; lo que escribes, a boli azul sobre la línea de puntos */
+.welcome .wel-line { display: flex; align-items: flex-end; gap: 10px; min-width: 0; margin: 0 0 4px; }
+/* edad y género, uno debajo del otro: lado a lado no caben con la letra de imprenta */
+.welcome .wel-row { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+/* género: casillas impresas; la marcada lleva una X a boli */
+.welcome .wel-boxes { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-width: 0; margin: 0 0 4px; padding: 0; border: 0; }
+.welcome .wel-submit { position: relative; min-height: 50px; margin-top: 14px; padding: 0 16px; outline: 1px solid #232326; outline-offset: 3px; border-radius: 0; letter-spacing: 0.14em; cursor: pointer; transition: background-size 0.3s var(--ease-out), transform 0.14s var(--ease-out), color 0.2s ease; }
+.welcome .wel-skip { justify-self: center; min-height: 44px; margin: 4px 0 0; padding: 0 16px; font-size: 0.85rem; letter-spacing: 0.06em; text-decoration: underline; text-underline-offset: 3px; transition: color 0.15s ease; }
+.welcome .wel-hint { margin: 0; text-align: center; font-size: 0.7rem; color: #75787e; text-wrap: balance; }
+/* sello de goma rojo que cae al inscribirte, con la tinta algo gastada */
+.welcome .wel-stamp { position: absolute; top: 104px; right: 18px; padding: 5px 14px 3px; border: 3px solid currentColor; outline: 1.5px solid currentColor; outline-offset: 3px; border-radius: 3px; color: rgba(176, 30, 26, 0.85); font-size: 2rem; letter-spacing: 0.12em; line-height: 1; mix-blend-mode: multiply; text-shadow: 0 0 1px currentColor; opacity: 0; transform: rotate(-14deg); pointer-events: none; }
+/* notas de copiloto: hoja arrancada de una libreta de espiral (agujeros y borde roto arriba), a boli azul, con la esquina de abajo algo levantada */
+.welcome .wel-notes { position: absolute; z-index: 1; top: 64px; right: calc(100% - 12px); width: 258px; padding: 34px 14px 26px 42px; transform: rotate(-5deg); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)) drop-shadow(6px 12px 10px rgba(0, 0, 0, 0.45)); color: #22408f; font: 400 1rem/26px 'Ink Free', 'Segoe Print', 'Bradley Hand', 'Noteworthy', cursive; animation: wel-fade 0.5s var(--ease-out) 0.15s backwards; }
+.welcome .wel-sym { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.welcome .wel-box { margin-left: 3px; padding: 0 4px; border: 1.5px solid currentColor; border-radius: 3px 7px 4px 6px; line-height: 1.25; transform: rotate(-2deg); }
+.welcome .wel-ring { margin-left: 3px; padding: 0 6px; border: 1.6px solid currentColor; border-radius: 50% 45% 55% 50%; line-height: 1.2; color: #b02a22; transform: rotate(-6deg); }
+.welcome .wel-tape { position: absolute; z-index: 1; top: 2px; left: -26px; width: 92px; height: 28px; transform: rotate(-38deg); background: url('/art/welcome/tape.webp') 0 0 / 220px; opacity: 0.93; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18); clip-path: polygon(0 8%, 4% 0, 9% 10%, 14% 0, 100% 4%, 96% 100%, 91% 88%, 86% 100%, 0 96%); }
+.welcome .wel-cup { position: absolute; z-index: 1; top: 4px; left: calc(100% + 40px); width: 128px; height: 124px; border-radius: 50%; mix-blend-mode: multiply; transform: rotate(20deg); opacity: 0.6; filter: blur(0.7px); background: radial-gradient(closest-side, transparent 86%, rgba(92, 46, 14, 0.5) 90%, rgba(92, 46, 14, 0.18) 95%, transparent 100%), radial-gradient(closest-side at 46% 52%, transparent 88%, rgba(92, 46, 14, 0.25) 93%, transparent 99%); -webkit-mask: conic-gradient(from 40deg, #000 0 280deg, rgba(0, 0, 0, 0.25) 310deg, #000 360deg); mask: conic-gradient(from 40deg, #000 0 280deg, rgba(0, 0, 0, 0.25) 310deg, #000 360deg); }
+@media (max-width: 900px) {
+  .welcome :is(.wel-notes, .wel-cup) { display: none; }
+}
+@media (max-width: 520px) {
+  .welcome .wel-sheet { padding-inline: 16px; }
+}
+.welcome.leaving { animation: wel-out 0.3s var(--ease-out) var(--wel-hold, 0.25s) forwards; }
+.welcome.stamped { --wel-hold: 0.7s; }
+@media (prefers-reduced-motion: reduce) {
+  /* menos movimiento: solo fundidos, el sello aparece sin golpe y la salida no espera a la tablilla */
+  .welcome .wel-board { animation-name: wel-fade; }
+  .welcome.leaving { --wel-hold: 0s; }
+  .welcome.stamped { --wel-hold: 0.45s; }
+}
+.welcome .wel-sheet::after { content: 'Mod. RL-01 · Rev. 2026'; position: absolute; right: 12px; bottom: 6px; font: 400 0.55rem/1 var(--print); letter-spacing: 0.08em; color: #8a8c90; mix-blend-mode: multiply; }
+.welcome .wel-sheet::before { content: ''; position: absolute; z-index: -1; inset: 0; transform: rotate(1.4deg) translate(3px, 5px); background: linear-gradient(rgba(60, 45, 25, 0.08), rgba(60, 45, 25, 0.08)), url('/art/welcome/paper.webp') 300px 0 / 700px auto, #ebe6d8; background-blend-mode: normal, multiply; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.welcome .wel-head img { width: 136px; height: auto; margin: 0 0 -2px -6px; transform: rotate(-2.5deg); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.welcome .wel-head span { font-weight: 700; font-size: 0.9rem; letter-spacing: 0.08em; text-align: right; line-height: 1.1; }
+.welcome :is(.wel-line > span, .wel-boxes legend) { flex: none; padding-bottom: 7px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; color: #55585e; }
+.welcome .wel-line :is(input, select) { flex: 1; width: 100%; min-width: 0; min-height: 44px; padding: 4px 2px 2px; text-shadow: 0 0 0.6px rgba(31, 60, 143, 0.6); border-radius: 0; caret-color: #1f3c8f; letter-spacing: 0.01em; text-transform: none; }
+.welcome .wel-line select { appearance: none; cursor: pointer; padding-right: 22px; }
+.welcome .wel-boxes legend { float: left; padding: 0 4px 0 0; margin: 0; line-height: 44px; }
+.welcome .wel-boxes label { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 0.82rem; color: #2b2c30; cursor: pointer; }
+.welcome .wel-boxes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.welcome .wel-boxes i { position: relative; width: 16px; height: 16px; border: 1.5px solid #3a3b40; background: rgba(255, 255, 255, 0.4); }
+/* el papel va en ::before para que los agujeros y el borde roto no recorten la cinta */
+.welcome .wel-notes::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(150deg, rgba(255, 255, 255, 0.18), transparent 45%, rgba(60, 40, 20, 0.12) 92%, rgba(40, 25, 10, 0.22)), linear-gradient(90deg, transparent 34px, rgba(200, 60, 60, 0.5) 34px 35.5px, transparent 35.5px), repeating-linear-gradient(transparent 0 25px, rgba(70, 110, 190, 0.3) 25px 26px), url('/art/welcome/paper.webp') 120px 60px / 700px auto, #f3efe2; background-blend-mode: normal, normal, normal, multiply; background-position: 0 0, 0 0, 0 25px, 0 0, 0 0; -webkit-mask: radial-gradient(circle 4.5px at 9px 11px, transparent 4px, #000 4.6px) 0 0 / 18px 22px repeat-x, linear-gradient(#000, #000) 0 22px / 100% 100% no-repeat; mask: radial-gradient(circle 4.5px at 9px 11px, transparent 4px, #000 4.6px) 0 0 / 18px 22px repeat-x, linear-gradient(#000, #000) 0 22px / 100% 100% no-repeat; clip-path: polygon(0 3px, 6% 0, 13% 4px, 21% 1px, 30% 5px, 38% 2px, 47% 4px, 55% 0, 63% 3px, 72% 1px, 80% 5px, 89% 2px, 100% 4px, 100% 100%, 0 100%); }
+.welcome .wel-notes p { display: flex; align-items: center; gap: 3px; height: 26px; margin: 0; white-space: nowrap; text-shadow: 0 0 0.5px rgba(34, 64, 143, 0.7); transform-origin: 0 50%; }
+/* tramitación: distancia, símbolo de la curva y la nota; lo peligroso, en boli rojo y rodeado */
+.welcome .wel-notes b { flex: 0 0 30px; font-weight: 400; }
+.welcome .wel-notes s { margin-right: 4px; text-decoration-thickness: 2px; opacity: 0.85; }
+.welcome .wel-notes-title small { margin-left: 8px; font-size: 0.75rem; opacity: 0.8; }
+.welcome .wel-line select option { font-family: system-ui, sans-serif; font-size: 1rem; color: #1e1f22; }
+.welcome .wel-boxes i::after { content: '✗'; position: absolute; left: -2px; top: -10px; font: 400 1.45rem/1 'Ink Free', 'Segoe Print', 'Bradley Hand', 'Noteworthy', cursive; font-style: normal; color: #1f3c8f; opacity: 0; transform: scale(1.4) rotate(-8deg); transition: opacity 0.12s ease, transform 0.16s var(--ease-out); }
+.welcome .wel-sheet > .notice { margin: 6px 0 4px; }
+.welcome .wel-submit:disabled { outline-color: #9a9ca0; cursor: default; }
+.welcome .wel-submit:focus-visible { outline: 2px solid #1f3c8f; outline-offset: 3px; }
+.welcome.stamped .wel-stamp { animation: wel-stamp 0.3s var(--ease-out) forwards; }
+.welcome .wel-notes .wel-notes-title { font-size: 1.1rem; text-decoration: underline double; text-underline-offset: 3px; transform: rotate(-2deg); }
+/* salida: la tablilla baja (tras el sello, si te has inscrito) y luego se apaga el banco */
+.welcome.leaving .wel-board { transform: translateY(70px) rotate(-1.2deg); opacity: 0; pointer-events: none; }
+.welcome.stamped .wel-board { transition-delay: 0.45s; }
+@media (prefers-reduced-motion: reduce) {
+  .welcome.stamped .wel-stamp { animation-name: wel-fade-in; }
+  .welcome.leaving .wel-board { transform: rotate(-1.2deg); }
+}
+.welcome .wel-line :is(input, select):focus { outline: none; }
+.welcome .wel-line:focus-within > span { color: #1e1f22; }
+.welcome .wel-notes p:nth-child(odd) { transform: rotate(-1.2deg) translateX(2px); }
+.welcome .wel-notes p:nth-child(3n) { transform: rotate(0.8deg) translateX(-1px); letter-spacing: 0.02em; }
+.welcome .wel-boxes input:focus-visible + i { outline: 2px solid #1f3c8f; outline-offset: 2px; }
+.welcome .wel-boxes input:checked + i::after { opacity: 1; transform: none; }
+.welcome .wel-submit:not(:disabled):active { transform: scale(0.97); }
+.welcome #welcome-title { margin: 0 0 6px; padding: 3px 8px 2px; justify-self: start; background: #232326; color: #f2efe6; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.08em; }
+/* lo impreso se funde con el papel (la fibra se ve a través de la tinta) */
+.welcome .wel-sheet :is(.wel-head span, .wel-meta, #welcome-title, .wel-line > span, .wel-boxes legend, .wel-boxes i, .wel-boxes label, .wel-submit, .wel-skip, .wel-hint) { mix-blend-mode: multiply; text-shadow: 0 0 0.4px currentColor; }
+.welcome .wel-submit { border: 1.5px solid #232326; background: linear-gradient(100deg, transparent 2%, rgba(214, 255, 40, 0.85) 4%, rgba(198, 242, 46, 0.8) 94%, transparent 97%) 0 55% / 0% 70% no-repeat; box-shadow: none; color: #232326; font: 700 1.1rem/1 var(--print); }
+.welcome .wel-skip { font-family: var(--print); background: none; border: 0; box-shadow: none; color: #55585e; }
+.welcome .wel-stamp { font-family: var(--stencil); }
+.welcome .wel-head span { font-family: var(--print); }
+.welcome :is(.wel-line > span, .wel-boxes legend, .wel-boxes label) { font-family: var(--print); }
+.welcome .wel-line :is(input, select) { border: 0; border-bottom: 1px solid #3c3d42; background: none; box-shadow: none; color: #1f3c8f; font-family: 'Ink Free', 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Marker Felt', cursive; font-size: 1.45rem; }
+.welcome .wel-line select { background: linear-gradient(45deg, transparent 50%, #6f7278 50%) right 8px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, #6f7278 50%) right 2px center / 6px 6px no-repeat; }
+.welcome .wel-submit:not(:disabled) { background-size: 100% 70%; }
+.welcome .wel-submit:disabled { color: #9a9ca0; border-color: #9a9ca0; }
+@media (hover: hover) and (pointer: fine) {
+  .welcome .wel-skip:hover { color: #1e1f22; }
+}
+.welcome .wel-line :is(input, select):focus { box-shadow: 0 1px 0 #1f3c8f; }
+.welcome #welcome-title { font-family: var(--print); }
+@media (prefers-reduced-motion: no-preference) { @keyframes underline { from { transform: scaleX(0); } } }
+@keyframes wel-fade { from { opacity: 0; } }
+@keyframes wel-out { to { opacity: 0; } }
+@keyframes wel-board { from { opacity: 0; transform: translateY(36px) rotate(-1.2deg); } }
+@keyframes wel-stamp { from { opacity: 0; transform: rotate(-14deg) scale(1.7); } to { opacity: 1; transform: rotate(-14deg) scale(1); } }
+@keyframes wel-fade-in { to { opacity: 1; } }

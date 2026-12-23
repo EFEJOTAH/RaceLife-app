@@ -2,21 +2,16 @@ import { useState } from 'preact/hooks'
 import { getMeta, setMeta } from '../../db/repo'
 import { GAMES } from '../../mods/games'
 import { SITES_KEY, cleanSiteUrl, siteName, type ModSite } from '../../mods/sites'
+import { CoverPicker, GameArt, GameCover } from '../shared/GameArt'
 import { InstallBox } from './InstallBox'
 import { useLive } from '../session/useLive'
-import type { GameId, ModSupport } from '../../mods/types'
+import type { GameId } from '../../mods/types'
 
 declare global {
   interface Window {
     /** Solo en la app de Windows: abre la carpeta de mods (o deja elegirla a mano) y devuelve su ruta, o null si no hay. */
     petrolMods?: { open(id: GameId): Promise<string | null>; pick(id: GameId): Promise<string | null> }
   }
-}
-
-const SUPPORT_LABEL: Record<ModSupport, string> = {
-  full: 'Mods completos',
-  'cars-only': 'Sobre todo coches',
-  'liveries-only': 'Solo pinturas',
 }
 
 /** Guía de instalación de mods de cada juego y las webs de mods que añade el usuario. No descarga nada: abre la web. */
@@ -55,43 +50,41 @@ export function Mods() {
   }
 
   return (
-    <section>
+    <section class="mods">
       <h1>Mods</h1>
-      <p class="notice" role="note">Descarga solo de webs de confianza y evita instaladores .exe que se hagan pasar por mods.</p>
-
-      <div class="actions game-picker" role="group" aria-label="Juego">
+      <div class="mod-shelf" role="group" aria-label="Juego">
         {GAMES.map((g) => (
-          <button key={g.id} class={g.id === game.id ? 'primary' : ''} aria-pressed={g.id === game.id} onClick={() => setGameId(g.id)}>
-            {g.name}
+          <button key={g.id} type="button" class="game-case" aria-label={g.name} aria-pressed={g.id === game.id} onClick={() => setGameId(g.id)}>
+            <GameCover name={g.name} />
           </button>
         ))}
       </div>
 
-      <section class="panel" aria-label={game.name}>
-        <div class="tags">
-          <span class={`tag ${game.support === 'liveries-only' ? 'virtual' : 'real'}`}>{SUPPORT_LABEL[game.support]}</span>
+      <section class="mod-game" aria-label={game.name} key={game.id}>
+        <header>
+          <GameArt name={game.name} kind="fondo" />
+          <CoverPicker name={game.name} />
+        </header>
+        <div>
+          <h2>{game.name}</h2>
+          <p>{game.supportNote}</p>
+          {window.petrolMods && (
+            <div class="actions">
+              <button type="button" class="primary" onClick={() => void openFolder()}>Abrir carpeta de mods</button>
+              <button type="button" onClick={() => void pickFolder()}>{folder?.id === game.id && folder.failed ? 'Elegir carpeta' : 'Cambiar carpeta'}</button>
+            </div>
+          )}
+          {folder?.id === game.id && <p class={folder.failed ? 'notice bad' : ''} role="status">{folder.text}</p>}
         </div>
-        <p class="muted">{game.supportNote}</p>
-        {window.petrolMods && (
-          <div class="actions">
-            <button type="button" class="primary" onClick={() => void openFolder()}>Abrir carpeta de mods</button>
-            <button type="button" onClick={() => void pickFolder()}>{folder?.id === game.id && folder.failed ? 'Elegir carpeta' : 'Cambiar carpeta'}</button>
-          </div>
-        )}
-        {folder?.id === game.id && <p class={folder.failed ? 'notice bad' : 'muted'} role="status">{folder.text}</p>}
-        <details>
-          <summary>Cómo se instala</summary>
-          <ol>
-            {game.steps.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ol>
-          {game.notices.map((n) => (
-            <p class="muted" key={n}>{n}</p>
-          ))}
-        </details>
       </section>
 
+      <div class="mod-cols">
+      <section class="sheet mod-guide" aria-labelledby="mod-guide-title">
+        <h2 id="mod-guide-title">Cómo se instala</h2>
+        <ol>{game.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+        {game.notices.map((n) => <p key={n}>{n}</p>)}
+      </section>
+      <div>
       <InstallBox key={game.id} game={game} />
 
       <section class="panel mod-sites" aria-labelledby="mod-sites-title">
@@ -105,7 +98,7 @@ export function Mods() {
                   <b>{siteName(s)}</b>
                   <small class="muted">{s.url}</small>
                 </div>
-                <a class="button primary" href={s.url} target="_blank" rel="noopener noreferrer">Abrir</a>
+                <a class="button primary" href={s.url} target="_blank" rel="noopener noreferrer">Abrir sitio</a>
                 <button type="button" onClick={() => void removeSite(s.id)} aria-label={`Quitar ${siteName(s)}`}>Quitar</button>
               </li>
             ))}
@@ -113,10 +106,10 @@ export function Mods() {
         )}
         <form class="form mod-site-form" onSubmit={(e) => void addSite(e)}>
           <label>Nombre (opcional)
-            <input value={siteName_} onInput={(e) => setSiteName((e.currentTarget as HTMLInputElement).value)} maxLength={60} placeholder="Ej.: Repositorio de BeamNG" />
+            <input value={siteName_} onInput={(e) => setSiteName(e.currentTarget.value)} maxLength={60} placeholder="Ej.: Repositorio de BeamNG" />
           </label>
           <label>Dirección
-            <input value={siteUrl} onInput={(e) => setSiteUrl((e.currentTarget as HTMLInputElement).value)} inputMode="url" autocomplete="url" placeholder="https://…" required />
+            <input value={siteUrl} onInput={(e) => setSiteUrl(e.currentTarget.value)} inputMode="url" autocomplete="url" placeholder="https://…" required />
           </label>
           {siteError && <p class="notice bad" role="alert">{siteError}</p>}
           <div class="actions">
@@ -124,6 +117,8 @@ export function Mods() {
           </div>
         </form>
       </section>
+      </div>
+      </div>
     </section>
   )
 }

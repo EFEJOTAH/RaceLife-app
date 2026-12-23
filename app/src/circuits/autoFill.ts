@@ -1,4 +1,4 @@
-import { describeCircuit } from '../ai/groq'
+import { describeCircuit } from '../ai/places'
 import { getGroqKey } from '../ai/key'
 import { saveCircuit, setCircuitImage } from '../db/repo'
 import { countryCodeFromName, countryName } from '../domain/countries'

@@ -1,12 +1,12 @@
 import { inferClass } from './classify'
 import type { Activity, Circuit, Vehicle } from './types'
+import { nameKey } from '../lib/text'
 
-const key = (s?: string) => (s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '')
 const RALLY_CLASSES = new Set(['rally1', 'rally2', 'rally3', 'rally4', 'rally5', 'wrc', 'grupob', 'grupoa'])
 
 /** Coche de rally: lo dice su subcategoría o su clase, o su propio nombre («i20 N Rally2»). */
 export const isRallyCar = (v: Vehicle): boolean =>
-  key(v.subcategory) === 'rally' || key(v.category).startsWith('rally') || RALLY_CLASSES.has(key(v.category)) || inferClass(v.make, v.model, v.version)?.subcategory === 'Rally'
+  nameKey(v.subcategory) === 'rally' || nameKey(v.category).startsWith('rally') || RALLY_CLASSES.has(nameKey(v.category)) || inferClass(v.make, v.model, v.version)?.subcategory === 'Rally'
 
 /** Los circuitos que son tramos (de rally, de monte…). */
 export const stageCircuitIds = (circuits: readonly Circuit[]): Set<string> => new Set(circuits.filter((c) => c.kind === 'stage').map((c) => c.id))

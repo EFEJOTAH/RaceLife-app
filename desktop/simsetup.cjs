@@ -52,7 +52,7 @@ if (require.main === module) {
   fs.writeFileSync(f, JSON.stringify({ otra: 1 }))
   assert.equal(setupBeamng(f, () => true), 'running')
   assert.equal(setupBeamng(f, () => false), 'done')
-  assert.equal(JSON.parse(fs.readFileSync(f)).otra, 1)
+  assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).otra, 1)
   assert.equal(setupBeamng(f, () => false), 'already')
   fs.writeFileSync(f, JSON.stringify({ protocols_outgauge_enabled: true, protocols_outgauge_port: 9999 }))
   assert.equal(setupBeamng(f, () => false), 'other')

@@ -15,6 +15,11 @@ const nextStamp = (prev?: number) => Math.max(Date.now(), (prev ?? 0) + 1)
 export const listVehicles = (): Promise<Vehicle[]> => db.vehicles.toArray()
 export const listActivities = (): Promise<Activity[]> => db.activities.toArray()
 export const listCircuits = (): Promise<Circuit[]> => db.circuits.toArray()
+/** Las actividades de un circuito, sin leer las demás. */
+export const listCircuitActivities = (circuitId: string): Promise<Activity[]> => db.activities.where('circuitId').equals(circuitId).toArray()
+export const getActivity = (id: string): Promise<Activity | undefined> => db.activities.get(id)
+export const getVehicle = (id: string): Promise<Vehicle | undefined> => db.vehicles.get(id)
+export const getCircuit = (id: string): Promise<Circuit | undefined> => db.circuits.get(id)
 export const getPhoto = (id: string): Promise<Photo | undefined> => db.photos.get(id)
 
 export async function saveVehicle(input: VehicleInput, photo?: PhotoInput | null): Promise<Vehicle> {
@@ -56,6 +61,32 @@ export function setVehicleKey(vehicleId: string, photo: PhotoInput | null): Prom
   })
 }
 
+/** La foto que trae el juego para ese coche: va aparte de la suya, que puede ser una que subiste tú. */
+export const gamePhotoId = (vehicleId: string): string => `game-${vehicleId}`
+export const saveGamePhoto = (vehicleId: string, photo: PhotoInput): Promise<unknown> => db.photos.put({ id: gamePhotoId(vehicleId), ...photo, updatedAt: Date.now() })
+export const listPhotoIds = async (): Promise<Set<string>> => new Set(await db.photos.toCollection().primaryKeys())
+
+/** Junta dos fichas que son el mismo coche: `fromId` desaparece y sus sesiones y vueltas pasan a `intoId`. No se pierde ningún tiempo. */
+export function mergeVehicles(fromId: string, intoId: string): Promise<void> {
+  return db.transaction('rw', db.vehicles, db.activities, db.photos, db.laptraces, async () => {
+    const [from, into] = [await db.vehicles.get(fromId), await db.vehicles.get(intoId)]
+    if (!from || !into || fromId === intoId) return
+    await db.activities.where('vehicleId').equals(fromId).modify((a) => { a.vehicleId = intoId; a.updatedAt = nextStamp(a.updatedAt) })
+    const traces = await db.laptraces.where('vehicleId').equals(fromId).toArray()
+    await db.laptraces.where('vehicleId').equals(fromId).modify({ vehicleId: intoId })
+    for (const c of new Set(traces.map((t) => t.circuitId))) await pruneLapTraces(c, intoId)
+    // lo que le falte a la que se queda (foto, llave, notas…) se coge de la otra
+    const simulators = [...new Set([...(into.simulators ?? []), ...(from.simulators ?? [])])].slice(0, 10)
+    const photo = into.photoId ? {} : { photoId: from.photoId, photoCredit: from.photoCredit }
+    const merged: Vehicle = { ...from, ...into, ...photo, ...(simulators.length ? { simulators } : {}), updatedAt: nextStamp(into.updatedAt) }
+    for (const k of ['photoId', 'photoCredit'] as const) if (merged[k] === undefined) delete merged[k]
+    const kept = [merged.photoId, merged.keyPhotoId]
+    await db.photos.bulkDelete([from.photoId, from.keyPhotoId, gamePhotoId(fromId)].filter((p): p is string => !!p && !kept.includes(p)))
+    await db.vehicles.delete(fromId)
+    await db.vehicles.put(merged)
+  })
+}
+
 export function deleteVehicle(id: string): Promise<void> {
   return db.transaction('rw', db.vehicles, db.activities, db.photos, db.laptraces, async () => {
     const vehicle = await db.vehicles.get(id)
@@ -64,6 +95,7 @@ export function deleteVehicle(id: string): Promise<void> {
     await db.laptraces.where('vehicleId').equals(id).delete()
     if (vehicle.photoId) await db.photos.delete(vehicle.photoId)
     if (vehicle.keyPhotoId) await db.photos.delete(vehicle.keyPhotoId)
+    await db.photos.delete(gamePhotoId(id))
     await db.vehicles.delete(id)
   })
 }
@@ -194,7 +226,9 @@ export async function deleteLapTime(circuitId: string, vehicleId: string, ms: nu
       if (i < 0 || !a.lapTimes) continue
       const lapTimes = a.lapTimes.filter((_, k) => k !== i)
       const sectors = a.sectors && a.sectors.length === a.lapTimes.length ? a.sectors.filter((_, k) => k !== i) : a.sectors
-      await db.activities.put({ ...a, lapTimes, sectors, updatedAt: nextStamp(a.updatedAt) })
+      // sin ninguna vuelta los campos se van: una lista vacía no es válida y la copia de seguridad no la aceptaría
+      const left = lapTimes.length ? { lapTimes, sectors, laps: lapTimes.length } : { lapTimes: undefined, sectors: undefined, laps: undefined }
+      await db.activities.put({ ...a, ...left, updatedAt: nextStamp(a.updatedAt) })
       removed++
       break // un solo tiempo por pulsación
     }
@@ -204,19 +238,31 @@ export async function deleteLapTime(circuitId: string, vehicleId: string, ms: nu
   })
 }
 
+/** Coche y actividad de las vueltas de los rivales, que no son de ningún coche tuyo. */
+export const RIVAL = 'rival'
+const RIVAL_SESSIONS = 8
+
+/** Guarda las vueltas más rápidas de los rivales de una sesión, en lugar de las que hubiera de ella. De cada circuito quedan las últimas sesiones. */
+export async function saveRivalTraces(circuitId: string, session: number, laps: LapTrace[]): Promise<void> {
+  await db.transaction('rw', db.laptraces, async () => {
+    const old = (await db.laptraces.where('vehicleId').equals(RIVAL).toArray()).filter((t) => t.circuitId === circuitId)
+    const sessions = [...new Set([session, ...old.map((t) => t.rival?.session ?? 0)])].sort((a, b) => b - a).slice(0, RIVAL_SESSIONS)
+    await db.laptraces.bulkDelete(old.filter((t) => t.rival?.session === session || !sessions.includes(t.rival?.session ?? 0)).map((t) => t.id))
+    await db.laptraces.bulkPut(laps)
+  })
+}
+
+export const listRivalTraces = (): Promise<LapTrace[]> => db.laptraces.where('vehicleId').equals(RIVAL).toArray()
+
 /** Las vueltas guardadas de un circuito, de la más rápida a la más lenta; con `vehicleId`, solo de ese coche. */
 export async function listLapTraces(circuitId: string, vehicleId?: string): Promise<LapTrace[]> {
   const all = await db.laptraces.where('circuitId').equals(circuitId).toArray()
-  return all.filter((x) => !vehicleId || x.vehicleId === vehicleId).sort((a, b) => a.ms - b.ms)
+  return all.filter((x) => (vehicleId ? x.vehicleId === vehicleId : !x.rival)).sort((a, b) => a.ms - b.ms)
 }
 
-/** Todas las vueltas guardadas con datos de conducción (pantalla de análisis). */
-export const listAllLapTraces = (): Promise<LapTrace[]> => db.laptraces.toArray()
+/** Todas tus vueltas guardadas con datos de conducción (las de los rivales, aparte). */
+export const listAllLapTraces = (): Promise<LapTrace[]> => db.laptraces.filter((t) => !t.rival).toArray()
 
-/**
- * Borra todos los datos de la app (coches, actividades, circuitos, vueltas, setups, fotos, perfil y avisos) para empezar de cero.
- * Conserva solo la clave de Groq y su modelo: es una clave tuya, no un dato de la app.
- */
 export const MAX_SESSIONS = 2
 
 /** Guarda la telemetría de una sesión y conserva solo las dos más recientes. */
@@ -232,16 +278,18 @@ export async function trimSessions(): Promise<void> {
   await db.sessions.bulkDelete(old)
 }
 
-/** Las sesiones guardadas, la más reciente primero. */
-export const listSessions = (): Promise<TelemetrySession[]> => db.sessions.orderBy('startedAt').reverse().toArray()
-
 export const listResults = (): Promise<Result[]> => db.results.toArray()
 export const saveResult = async (r: Result): Promise<void> => { await db.results.put(r) }
 export const deleteResults = (ids: string[]): Promise<void> => db.results.bulkDelete(ids)
 
+/**
+ * Borra todos los datos de la app (coches, entregas de camión, actividades, circuitos, vueltas, setups, fotos, perfil y avisos) para empezar de cero.
+ * Conserva solo la clave de Groq y su modelo: es una clave tuya, no un dato de la app.
+ */
 export async function resetAll(): Promise<void> {
-  await db.transaction('rw', [db.vehicles, db.activities, db.photos, db.circuits, db.laptraces, db.setups, db.sessions, db.results, db.meta], async () => {
-    await Promise.all([db.vehicles.clear(), db.activities.clear(), db.photos.clear(), db.circuits.clear(), db.laptraces.clear(), db.setups.clear(), db.sessions.clear(), db.results.clear()])
+  // todas las tablas, también las que se añadan más adelante
+  await db.transaction('rw', db.tables, async () => {
+    await Promise.all(db.tables.filter((t) => t.name !== 'meta').map((t) => t.clear()))
     await db.meta.where('key').noneOf(['groqKey', 'groqModel']).delete()
   })
 }

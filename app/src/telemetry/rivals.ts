@@ -1,6 +1,7 @@
 // Los coches de delante y de detrás: a cuánto tiempo están y cuánto se acercan o se alejan por vuelta.
 // El juego da la posición de cada coche (x, z) pero no el hueco: se mide proyectando cada coche sobre MI trazado de la última vuelta
 // completa y leyendo cuánto tiempo hay entre su punto y el mío con mi propio ritmo (así lo hacen los «relativos» de los simuladores).
+import { dec } from '../lib/format'
 export interface RivalGap {
   /** casilla del coche en el juego (el juego no da nombres) */
   slot: number
@@ -126,7 +127,7 @@ export function createRivals() {
   }
 }
 
-const num = (n: number) => n.toFixed(1).replace('.', ',')
+const num = (n: number) => dec(n)
 const ORDINAL = ['el primero', 'el segundo', 'el tercero']
 
 /** El texto que ve el ingeniero: cada coche con su hueco y si se acerca o se aleja. */

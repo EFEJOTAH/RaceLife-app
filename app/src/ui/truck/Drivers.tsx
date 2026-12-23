@@ -1,31 +1,22 @@
-import { TruckIcon } from './TruckIcon'
 // Tus camioneros contratados, leídos de la última partida guardada del juego.
 import { useEffect, useState } from 'preact/hooks'
+import type { HiredDrivers } from '../../truck/extras'
 import type { TruckGame } from '../../truck/logbook'
 import { dist, money, type Units } from '../../truck/units'
 import { gameCompany, gameTruckById } from '../../truck/gameArt'
-
-interface Place { company: string; city: string }
-interface Driver {
-  id: string; garage: string; city: string; truck: string; plate: string; odometer: number
-  job: { cargo: string; from: Place; to: Place; km: number } | null
-  trips: number; km: number; profit: number
-}
-type Result = { savedAt: number; drivers: Driver[] } | { error: string }
-type Api = { drivers?: (game: string) => Promise<Result> }
+import { TruckIcon } from './TruckIcon'
 
 /** «smokd_eel» → «Smokd eel»: la partida guarda los nombres internos del juego. */
 const pretty = (token: string) => (token ? token.charAt(0).toUpperCase() + token.slice(1).replace(/_/g, ' ') : '—')
 
 export function Drivers({ game, units }: { game: TruckGame; units: Units }) {
-  const [data, setData] = useState<Result>()
+  const [data, setData] = useState<HiredDrivers>()
   const [turn, setTurn] = useState(0)
   useEffect(() => {
     let alive = true
     setData(undefined)
-    const api = (window as unknown as { petrolTruck?: Api }).petrolTruck
-    if (!api?.drivers) { setData({ error: 'Solo funciona en la app de Windows.' }); return }
-    api.drivers(game).then((r) => alive && setData(r), () => alive && setData({ error: 'No he podido leer la partida.' }))
+    const read = window.petrolTruck?.drivers(game) ?? Promise.resolve({ error: 'Solo funciona en la app de Windows.' })
+    void read.catch(() => ({ error: 'No he podido leer la partida.' })).then((r) => alive && setData(r))
     return () => { alive = false }
   }, [game, turn])
   const list = data && 'drivers' in data ? data.drivers : []

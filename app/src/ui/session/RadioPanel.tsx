@@ -15,7 +15,7 @@ export function RadioPanel() {
   const i = getIntents()
   const misses = getMisses()
   const w = getWhisper()
-  const voz = w.status === 'ready' ? `Reconocimiento de voz: Whisper en tu PC (${w.device === 'gpu' ? 'tarjeta gráfica' : 'procesador, lento'}), listo.${w.lastMs ? ` Última frase: ${(w.lastMs / 1000).toFixed(1)} s.` : ''}` : w.status === 'loading' ? `Reconocimiento de voz: descargando el modelo (${w.percent} %). Hasta entonces uso el de Windows, que entiende peor.` : w.status === 'error' ? 'No pude descargar el modelo de voz: hace falta internet la primera vez. Uso el de Windows.' : ''
+  const voz = w.status === 'ready' ? `Reconocimiento de voz: Whisper en tu PC (${w.device === 'gpu' ? 'tarjeta gráfica' : 'procesador, lento'}), listo.${w.lastMs ? ` Última frase: ${(w.lastMs / 1000).toFixed(1)} s.` : ''}` : w.status === 'loading' ? `Reconocimiento de voz: descargando el modelo (${w.percent} %). Hasta entonces uso el de Windows, que entiende peor.` : w.status === 'error' ? 'No pude descargar el modelo de voz: hace falta internet la primera vez. Uso el de Windows.' : 'Reconocimiento de voz: se abre al conducir o al hablar, y se cierra solo para dejar libre la tarjeta gráfica.'
   const label = r.state === 'listening' ? 'Te escucho…' : r.state === 'thinking' ? 'Pensando…' : 'Hablar con el ingeniero'
   const coach = getCoach()
   const comp = i.status === 'ready' ? 'Comprensión de preguntas: por significado, en tu PC, lista.' : i.status === 'loading' ? `Comprensión de preguntas: descargando el modelo (${i.percent} %). Hasta entonces entiende por palabras sueltas.` : i.status === 'error' ? 'No pude descargar el modelo de comprensión: hace falta internet la primera vez.' : ''

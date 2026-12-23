@@ -30,10 +30,3 @@ export function gForces(p: LapProfile, k = p.origin ? 10 : 4): { lat: number[]; 
   }
   return { lat, lon }
 }
-
-/** Mínimo, máximo y media de un tramo [desde, hasta] de un canal. */
-export function rangeStats(values: number[], from: number, to: number): { min: number; max: number; avg: number } {
-  const part = values.slice(from, to + 1)
-  if (!part.length) return { min: 0, max: 0, avg: 0 }
-  return { min: Math.min(...part), max: Math.max(...part), avg: part.reduce((s, v) => s + v, 0) / part.length }
-}

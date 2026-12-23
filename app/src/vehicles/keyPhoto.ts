@@ -2,10 +2,10 @@ import { downloadCandidate, findCandidates, type PhotoCandidate } from '../circu
 import { setVehicleKey } from '../db/repo'
 import type { Vehicle } from '../domain/types'
 import { cutoutToPng } from '../lib/cutout'
+import { plain } from '../lib/text'
 
 type Car = Pick<Vehicle, 'make' | 'model' | 'year'>
 
-const FOLD = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 // lo que distingue a un coche de carreras: no tiene llave propia, vale la del modelo de calle
 const RACE = /^(rally\d?|r[1-5]|gt[1-4]|gte|gtd|gt3\.?r|cup|wrc|tcr|evo\d?|lm\w*|gr\.?[ab4n]?|group|grupo|r)$/i
 const KEY = /\b(key|keys|fob|keyfob|llave|llaves|mando|remote|schlussel|cle|clef|chiave|chave)\b/
@@ -25,11 +25,11 @@ export function keyQueries(car: Car): string[] {
 
 /** Solo fotos cuyo título habla de una llave de esa marca (ni fundas, ni maquetas, ni fotos del coche), las mejores primero. */
 export function rankKeys(list: PhotoCandidate[], car: Car): PhotoCandidate[] {
-  const make = FOLD(car.make).split(/[^a-z0-9]+/)[0]
-  const model = FOLD(baseModel(car.model)).split(/\s+/)[0]
+  const make = plain(car.make).split(/[^a-z0-9]+/)[0]
+  const model = plain(baseModel(car.model)).split(/\s+/)[0]
   return list
     .map((c, i) => {
-      const title = FOLD(c.title ?? '')
+      const title = plain(c.title ?? '')
       if (!KEY.test(title) || NOT_A_KEY.test(title) || !title.includes(make)) return { c, i, score: 0 }
       let score = 3
       if (model && title.includes(model)) score += 2

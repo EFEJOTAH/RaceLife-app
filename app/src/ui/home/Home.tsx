@@ -1,29 +1,28 @@
-import { Fragment } from 'preact'
 import { useRef, useState } from 'preact/hooks'
 import { backupDue } from '../../backup/due'
 import { getMeta, listActivities, listAllLapTraces, listCircuits, listVehicles } from '../../db/repo'
-import { fmtLapTime } from '../../domain/lapTime'
-import { byMode, sectionInMode } from '../../domain/mode'
+import { bestLap, fmtLapTime } from '../../domain/lapTime'
+import { byMode } from '../../domain/mode'
 import { missingNote, mostUsedVehicle, totals } from '../../domain/stats'
 import { topSpeedKmh } from '../../domain/speed'
 import { isRallyCar, stageCircuitIds, stageCount } from '../../domain/stages'
+import { vehicleNamer } from '../../domain/vehicleName'
 import { fmtDate, fmtDuration, fmtKm } from '../../lib/format'
 import { ActivityForm } from '../activities/ActivityForm'
 import { Career } from './Career'
-import { HomeDash } from './HomeDash'
+import { Fortnight, HomeDash } from './HomeDash'
 import { getMode } from '../shared/mode'
-import { ModeSwitch, ROUTES, TOOLS, type Route } from '../shared/nav'
-import { ICONS } from './SectionTiles'
+import { menuGroups, ModeSwitch } from '../shared/nav'
+import { ICONS } from '../shared/icons'
 import { useLive } from '../session/useLive'
 
-/** Inicio de app de carreras: arriba tu muro de boxes (piloto, coche principal y última sesión), debajo el cuadro de mandos y el menú. */
+/** Inicio: el menú pintado a brocha, tu pase colgado y el papel de la última sesión; debajo, tus números. */
 export function Home() {
   const allVehicles = useLive(listVehicles)
   const allActivities = useLive(listActivities)
   const allCircuits = useLive(listCircuits)
   const traces = useLive(listAllLapTraces)
   const meta = useLive(async () => ({ at: await getMeta<number>('lastBackupAt') }))
-  const [toolsOpen, setToolsOpen] = useState(true)
   const [logging, setLogging] = useState(false)
   // tras cambiar de modo las tiras ya no repiten su entrada (solo lo harían las nuevas o las que se mueven)
   const [startMode] = useState(getMode)
@@ -39,19 +38,15 @@ export function Home() {
   // real y virtual nunca se mezclan: todo lo de aquí es del modo elegido en el menú
   const type = getMode()
   const { vehicles, activities, circuits } = byMode(type, allVehicles, allActivities, allCircuits)
-  const note = missingNote(totals(activities))
   const all = totals(activities)
+  const note = missingNote(all)
 
   const sorted = [...activities].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt)
   const recent = sorted.slice(0, 4)
   const last = sorted[0]
-  const name = (id: string) => {
-    const v = vehicles.find((x) => x.id === id)
-    return v ? `${v.make} ${v.model}` : 'Vehículo desconocido'
-  }
+  const name = vehicleNamer(vehicles)
 
-  // coche principal: el que más has usado (o el primero del garaje)
-  // el más usado = el de más actividades (a igualdad, más kilómetros), del tipo elegido arriba (real o virtual), igual que en tu tarjeta de piloto
+  // coche principal: el de más actividades (a igualdad, más kilómetros), como en tu tarjeta de piloto; sin ninguna, el primero del garaje
   const used = mostUsedVehicle(activities, vehicles)
   const main = used?.vehicle ?? vehicles[0]
   const mainKm = used?.km ?? 0
@@ -59,57 +54,29 @@ export function Home() {
   const mainLaps = mainActs.flatMap((a) => a.lapTimes ?? [])
   const mainTop = main ? topSpeedKmh(main.id, mainActs, traces) : undefined
 
-  // última sesión con tiempos
-  const lastLapAct = sorted.find((a) => a.lapTimes?.length)
-  const lastCircuit = lastLapAct ? circuits.find((c) => c.id === lastLapAct.circuitId) : undefined
+  const lastCircuit = last && circuits.find((c) => c.id === last.circuitId)
 
-  // el orden y los nombres salen de ROUTES, como en los demás menús
-  const subs: Partial<Record<Route, string>> = {
-    garaje: `${vehicles.length} ${vehicles.length === 1 ? 'coche' : 'coches'}`,
-    circuitos: `${circuits.length} guardadas`,
-    sesion: 'Tiempos y rachas',
-    actividades: `${activities.length} registradas`,
-    estadisticas: fmtKm(all.km),
-    crono: 'Vueltas con tu coche real',
-    camiones: 'Libro de ruta ETS2 y ATS',
-    ajustes: 'Colores y copias',
-  }
+  let row = 0 // las brochadas se dan una detrás de otra
 
   return (
     <section class="gh">
-      {/* sin rótulo a la vista (repetía «Tu gira XP»), pero la pantalla conserva su título para lectores de pantalla */}
       <h1 class="only-sr">Inicio</h1>
 
-      <div class="mm">
+      <div class="gh-stage">
         <nav class={`gh-menu${swapped.current ? ' still' : ''}`} aria-label="Secciones">
           {/* aquí no hay menú lateral: el nombre y el interruptor van encima de la lista */}
           <div class="gh-head">
             <span class="brand">RaceLife</span>
             <ModeSwitch mode={type} />
           </div>
-          {ROUTES.filter(([key]) => key !== 'inicio' && sectionInMode(key, type)).map(([key, label], i) =>
-            key === 'herramientas' ? (
-              <Fragment key={key}>
-                <button type="button" class="gh-tile nav-group" aria-expanded={toolsOpen} style={{ '--i': i } as Record<string, number>} onClick={() => setToolsOpen(!toolsOpen)}>
-                  <span class="gh-icon">{ICONS[key]}</span>
-                  <b>{label}</b>
-                </button>
-                {toolsOpen &&
-                  TOOLS.filter((t) => sectionInMode(t.slug, type)).map((t) => (
-                    <a class="gh-tile sub" key={t.slug} href={`#/herramientas/${t.slug}`} style={{ '--i': i } as Record<string, number>}>
-                      <span class="gh-icon">{t.icon}</span>
-                      <b>{t.label}</b>
-                    </a>
-                  ))}
-              </Fragment>
-            ) : (
-              <a class="gh-tile" key={key} href={`#/${key}`} style={{ '--i': i } as Record<string, number>}>
-                <span class="gh-icon">{ICONS[key]}</span>
-                <b>{label}</b>
-                <small>{subs[key]}</small>
-              </a>
-            ),
-          )}
+          {menuGroups(type).map((g) => (
+            <div key={g.label} class="gh-group" role="group" aria-label={g.label || undefined}>
+              {g.label && <h2>{g.label}</h2>}
+              {g.items.map(({ key, label }) => (
+                <a class="gh-tile" key={key} href={`#/${key}`} style={{ '--row': row++ } as Record<string, number>}>{ICONS[key]}<b>{label}</b></a>
+              ))}
+            </div>
+          ))}
         </nav>
 
         <Career
@@ -125,55 +92,60 @@ export function Home() {
             topKmh: mainTop,
           }}
         />
-      </div>
 
-      <div class="gh-hero">
-        <div class="gh-session">
-          <span class="gh-tag">Última sesión</span>
-          {last ? (
-            <>
-              <h3>{lastCircuit?.name ?? name(last.vehicleId)}</h3>
-              <p class="gh-sub">{name(last.vehicleId)} · {fmtDate(last.date)}</p>
-              <dl>
-                <div><dt>Distancia</dt><dd>{last.distanceKm === undefined ? '—' : fmtKm(last.distanceKm)}</dd></div>
-                <div><dt>Duración</dt><dd>{fmtDuration(last.durationMin)}</dd></div>
-                {lastLapAct?.lapTimes && <div class="best"><dt>Mejor vuelta</dt><dd>{fmtLapTime(Math.min(...lastLapAct.lapTimes))}</dd></div>}
-              </dl>
-              <a class="gh-link" href="#/herramientas/telemetria">Analizar mis vueltas →</a>
-            </>
-          ) : (
-            <p class="muted">Aún no hay sesiones. Con la app de Windows se guardan solas al correr en un simulador.</p>
+        <div class="gh-side">
+          {backupDue(meta.at, allVehicles.length + allActivities.length > 0) && (
+            <p class="notice" role="status">
+              Hace tiempo que no haces una copia de seguridad. <a href="#/ajustes">Hacer copia ahora</a>
+            </p>
           )}
-          <button class="primary gh-reg" onClick={() => setLogging(true)}>Registrar actividad</button>
+          {note && <p class="notice" role="status">Hay actividades con datos incompletos ({note}); esas cifras no cuentan en los totales.</p>}
+          <div>
+            <div class="gh-slip-wrap">
+              <div class="gh-slip">
+                <h2>Última sesión</h2>
+                {last ? (
+                  <>
+                    <h3>{lastCircuit?.name ?? name(last.vehicleId)}</h3>
+                    <p>{lastCircuit ? `${name(last.vehicleId)}, ` : ''}{fmtDate(last.date)}</p>
+                    <dl>
+                      {!!last.lapTimes?.length && <div class="best"><dt>Mejor vuelta</dt><dd>{fmtLapTime(bestLap(last.lapTimes)!)}</dd></div>}
+                      <div><dt>Distancia</dt><dd>{last.distanceKm === undefined ? '—' : fmtKm(last.distanceKm)}</dd></div>
+                      <div><dt>Duración</dt><dd>{fmtDuration(last.durationMin)}</dd></div>
+                    </dl>
+                  </>
+                ) : (
+                  <p>Aún no hay sesiones. Con la app de Windows se guardan solas al correr en un simulador.</p>
+                )}
+              </div>
+            </div>
+            <div class="gh-do">
+              <button type="button" class="primary" onClick={() => setLogging(true)}>Registrar actividad</button>
+              {last && <a class="button" href="#/telemetria">Analizar mis vueltas</a>}
+            </div>
+          </div>
+          <Fortnight activities={activities} />
         </div>
       </div>
 
-      {backupDue(meta.at, allVehicles.length + allActivities.length > 0) && (
-        <p class="notice" role="status">
-          Hace tiempo que no haces una copia de seguridad. <a href="#/ajustes">Hacer copia ahora</a>
-        </p>
-      )}
-      {note && <p class="notice" role="status">Hay actividades con datos incompletos ({note}); esas cifras no cuentan en los totales.</p>}
-
-      <HomeDash vehicles={vehicles} activities={activities} circuits={circuits} />
-
-      <div class="gh-recent">
-        <h2 class="gh-h">Últimas actividades</h2>
-        {recent.length === 0 ? (
-          <p class="empty-state">Aún no hay actividades.</p>
-        ) : (
-          <ul class="gh-list">
-            {recent.map((a) => (
-              <li key={a.id}>
-                <span class="gh-when">{fmtDate(a.date)}</span>
-                <b>{name(a.vehicleId)}</b>
-                <span>{a.distanceKm === undefined ? '—' : fmtKm(a.distanceKm)}</span>
-                <span>{fmtDuration(a.durationMin)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <HomeDash vehicles={vehicles} activities={activities} circuits={circuits}>
+        <section class="panel hd-list">
+          <h2>Últimas actividades</h2>
+          {recent.length === 0 ? (
+            <p class="muted">Aún no hay actividades.</p>
+          ) : (
+            <ul class="gh-list">
+              {recent.map((a) => (
+                <li key={a.id}>
+                  <b>{name(a.vehicleId)}<small>{fmtDate(a.date)}</small></b>
+                  <span>{a.distanceKm === undefined ? '—' : fmtKm(a.distanceKm)}</span>
+                  <span>{fmtDuration(a.durationMin)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </HomeDash>
     </section>
   )
 }

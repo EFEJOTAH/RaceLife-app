@@ -1,4 +1,4 @@
-import type { RealCarSpecs } from '../ai/groq'
+import type { RealCarSpecs } from '../ai/cars'
 import { inferClass } from '../domain/classify'
 import type { Vehicle } from '../domain/types'
 

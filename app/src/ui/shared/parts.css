@@ -1,0 +1,84 @@
+/* Piezas que usan varias pantallas: miniaturas, logos de marca, gráficas, tablas con marco y formularios de página. */
+.thumb { width: 112px; height: 84px; object-fit: cover; border-radius: var(--r-sm); flex: none; }
+.thumb.cut { object-fit: contain; background: transparent; } /* recortes sin fondo */
+.thumb.circuit-img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; background: rgba(0, 0, 0, 0.25); }
+/* sin foto: la silueta de un coche en vez de un hueco gris */
+.thumb.empty {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16v-4l2-5h14l2 5v4H3zm0-4h18M6 16v2m12-2v2M7 14h1m8 0h1'/%3E%3C/svg%3E");
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: var(--surface-2); color: var(--muted); font-size: 0.82rem;
+}
+.thumb.empty::before { content: ''; width: 48px; height: 48px; background: #7d7b75; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+@media (max-width: 420px) { .thumb { width: 88px; height: 68px; } }
+
+/* emblemas de marca, en blanco y sin fondo (public/logos) */
+.brand-logo { flex: none; width: 34px; height: 34px; object-fit: contain; opacity: 0.95; }
+.brand-mark { position: absolute; z-index: 0; right: 6%; top: 50%; width: 46%; height: auto; max-height: 80%; transform: translateY(-50%); pointer-events: none; opacity: 0.07; }
+.flag { display: inline-block; width: 24px; height: 16px; margin-right: 6px; object-fit: cover; border-radius: 2px; vertical-align: -2px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.credit { font-size: 0.82rem; }
+
+.chart { position: relative; height: 280px; padding: 14px; overflow: hidden; border-radius: var(--radius); background: var(--surface); }
+.chart canvas { max-width: 100%; }
+.table-wrap { overflow-x: auto; border-radius: var(--radius); background: var(--surface); }
+tr.best td { font-weight: 700; color: var(--lime); }
+.table-wrap tr.best td:last-child, .t-purple { color: var(--t-purple); }
+
+details ol { margin: 4px 0 8px; padding-left: 20px; }
+details li { margin: 6px 0; }
+details > summary { margin-bottom: 6px; border-radius: 8px; }
+.panel details { margin-top: 10px; }
+.back-btn { margin: 0 0 14px; }
+.empty-state > .cta { width: max-content; margin: 16px auto 0; }
+.empty-state > a.cta { display: block; padding: 11px 20px; border-radius: var(--r-sm); background: var(--lime); color: var(--on-team); font-weight: 700; text-decoration: none; }
+
+/* una hoja de papel pegada con cinta de carrocero */
+.sheet { position: relative; padding: 26px 24px 14px; border-radius: 2px; background: linear-gradient(165deg, rgba(255, 255, 255, 0.4), transparent 38%, rgba(120, 95, 60, 0.12)), url('/art/welcome/paper.webp') center / 700px, #f1ece0; background-blend-mode: normal, multiply; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.4), 0 14px 26px -6px rgba(0, 0, 0, 0.6); color: var(--ink); }
+.sheet::before { content: ''; position: absolute; top: -15px; left: 50%; width: 118px; height: 31px; margin-left: -59px; background: var(--masking); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); rotate: -1.8deg; }
+.sheet h2 { margin: 0 0 8px; font: 400 1.5rem/1 var(--stencil); text-transform: uppercase; }
+
+/* ── formularios ── */
+.errors { margin: 0; padding: 12px 12px 12px 32px; border-radius: var(--r-sm); background: #331513; color: #ff9b93; }
+.photo-field { display: grid; gap: 8px; justify-items: start; }
+.photo-field > span { font-size: 0.92rem; font-weight: 600; color: var(--muted); }
+.choice { display: grid; gap: 4px; margin: 0 0 12px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.choice legend { padding: 0 6px; font-size: 0.92rem; font-weight: 600; color: var(--muted); }
+.choice label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.lap-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.photo-options { display: grid; gap: 10px; margin: 6px 0 12px; padding: 14px; border-radius: var(--r-sm); background: var(--field); }
+.cut-preview { width: 100%; max-width: 360px; height: auto; aspect-ratio: 2 / 1; object-fit: contain; border-radius: var(--r-sm); background: repeating-conic-gradient(#2b2e36 0% 25%, #1d2026 0% 50%) 50% / 18px 18px; }
+.cut-tools { display: grid; gap: 8px; justify-items: start; }
+.cut-tools :is(p, .actions) { margin: 0; }
+/* los de página (vehículo, localización, actividad): una hoja opaca con Guardar y Cancelar siempre a la vista */
+form.form:has(> h1) { max-width: 1000px; margin: 0 auto; padding: 24px 24px 0; border-radius: var(--radius); background: var(--surface); }
+form.form:has(> h1) > .actions { position: sticky; bottom: 0; z-index: 2; justify-content: flex-end; margin: 0 -24px; padding: 14px 24px; background: var(--surface); border-top: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius); }
+form.form + .panel { max-width: 1000px; margin: 18px auto 0; }
+@media (min-width: 900px) {
+  form.form:has(> h1) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  form.form:has(> h1) > button { align-self: end; min-height: 44px; }
+  form.form:has(> h1) > :is(h1, fieldset, .errors, .actions, .photo-field, p, div, label:has(textarea)) { grid-column: 1 / -1; }
+}
+@media (max-width: 1099px) { form.form:has(> h1) > .actions { bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); } }
+
+/* Hoja de registro: una fila por salida (entregas, tandas), impresa y pegada con cinta */
+.log-sheet { container-type: inline-size; margin-top: 18px; padding-bottom: 8px; font-variant-numeric: tabular-nums; }
+.log-sheet > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; margin-bottom: 8px; }
+.log-sheet > header :is(h2, p) { margin: 0; }
+.log-sheet > header p { font-weight: 600; }
+.log-sheet > header button { min-height: 40px; background: rgba(23, 21, 15, 0.1); color: var(--ink); }
+.log-sheet ol { margin: 0; padding: 0; border-top: 2px solid var(--ink); list-style: none; }
+.log-sheet li + li { border-top: 1px solid rgba(23, 21, 15, 0.26); }
+.log-sheet li > :is(button, div) { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr) 6.5rem 8.5rem; align-items: center; gap: 0 16px; width: 100%; min-height: 62px; padding: 7px 0; border-radius: 0; background: none; color: var(--ink); font-weight: 500; text-align: left; }
+.log-sheet time { font-size: 0.88rem; font-weight: 600; line-height: 1.05; text-align: center; }
+.log-sheet time b { display: block; font-size: 1.6rem; }
+.log-what { display: grid; min-width: 0; }
+.log-what b { font-size: 1.2rem; line-height: 1.2; }
+.log-what small { color: #55514a; font-size: 0.98rem; }
+:is(.log-num, .log-main) { font-size: 1.12rem; font-weight: 600; text-align: right; }
+.log-main { font-weight: 700; }
+.log-sheet :focus-visible { outline-color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .log-sheet li > button:hover { background: rgba(23, 21, 15, 0.055); } }
+@container (max-width: 560px) {
+  .log-sheet li > :is(button, div) { grid-template-columns: 2.4rem minmax(0, 1fr) auto; gap: 0 10px; }
+  .log-sheet li > * > time { grid-row: span 2; }
+  .log-sheet .log-what { grid-row: span 2; }
+  .log-sheet .tk-stamp { font-size: 0.86rem; }
+}

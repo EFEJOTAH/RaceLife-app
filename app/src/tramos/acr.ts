@@ -1,6 +1,6 @@
 // El mismo recorrido para Assetto Corsa Rally: la «representación intermedia» que entiende acr-extrastages
 // (docs/stage-ir.md): stage.json + collision.glb (+ render/objects.glb si hay casas y demás). Ejes: metros, mano derecha, +Y arriba (los mismos que en AC).
-import { stageGeometry, type StageInput } from './build'
+import { STEP, stageGeometry, type StageInput } from './geometry'
 import { paceNotes } from './geo'
 import type { Mesh } from './kn5'
 import type { Prop, PropKind } from './props'
@@ -15,7 +15,6 @@ export interface AcrStage {
   lengthM: number
 }
 
-const STEP = 3
 /** Metros antes de la salida y después de la meta: AC Rally coloca el coche detrás y la zona de parada delante. */
 const RUN_UP = 50
 const RUN_OUT = 150

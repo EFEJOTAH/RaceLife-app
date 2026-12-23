@@ -129,6 +129,23 @@ function lapSectors(s: number[], ms?: number): number[] | undefined {
   return undefined
 }
 
+/** Quita lo que no se sabe: así no se guarda un campo vacío. */
+const defined = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T
+
+/** La parte cronometrada de unas muestras: su traza cada 5 m, su longitud, si acaba donde empezó y si le falta la salida. */
+function measure(frames: Frame[], ms?: number): Pick<LapRun, 'profile' | 'lapM' | 'closeM' | 'cut'> {
+  const clocked = byClock(frames)
+  const timed = clocked ?? (ms ? timedLap(frames, ms) : fromMoving(frames))
+  const first = timed[0], final = timed[timed.length - 1]
+  const placed = timed.length > 1 && [first.x, first.z, final.x, final.z].every(Number.isFinite)
+  return {
+    profile: buildProfile(timed),
+    lapM: (clocked || ms) && final ? final.d : undefined,
+    closeM: placed ? Math.hypot(first.x - final.x, first.z - final.z) : undefined,
+    cut: (!clocked && !!ms && !final) || undefined,
+  }
+}
+
 /** Va acumulando las muestras de la vuelta en curso; `lap()` entrega lo recorrido desde la vuelta anterior y empieza de nuevo. */
 export function createRun() {
   let start: number | undefined
@@ -171,7 +188,7 @@ export function createRun() {
       const p: LatLon = [s.z / M_PER_DEG, s.x / M_PER_DEG]
       let prev: LatLon | undefined = trace[trace.length - 1]
       if (prev && Math.hypot(p[0] - prev[0], p[1] - prev[1]) * M_PER_DEG > TELEPORT_M) { trace = []; prev = undefined } // el juego recolocó el coche: no se une con una raya
-      if (!prev ||Math.hypot(p[0] - prev[0], p[1] - prev[1]) * M_PER_DEG >= TRACE_STEP_M) trace.push(p)
+      if (!prev || Math.hypot(p[0] - prev[0], p[1] - prev[1]) * M_PER_DEG >= TRACE_STEP_M) trace.push(p)
       if (s.kmh > maxKmh) maxKmh = s.kmh
       if (frames.length >= MAX_FRAMES) frames.splice(0, MAX_FRAMES / 4) // se conserva lo último, que es lo que se cronometra
       frames.push({ d: s.dist - start, t: now, kmh: s.kmh, gas: s.gas ?? 0, brake: s.brake ?? 0, steer: s.steer ?? 0, gear: s.gear ?? 0, x: s.x, z: s.z, rpm: s.rpm, clock: s.clock })
@@ -201,51 +218,33 @@ export function createRun() {
     lap(ms?: number, at?: number): LapRun | undefined {
       if (start === undefined || last === undefined) return undefined
       // el contador de distancia se reinició justo al cruzar la meta: la vuelta que se acaba de terminar es la guardada, no los metros de la siguiente
-      if (stash && stashFrames.length && last - start < 100 && (at === undefined || !stashFrames.length || at >= stashFrames[stashFrames.length - 1].t)) {
-        const old = stash, oldFrames = stashFrames
+      if (stash && stashFrames.length && last - start < 100 && (at === undefined || at >= stashFrames[stashFrames.length - 1].t)) {
+        const old = { ...stash, ...measure(stashFrames, ms) }
         stash = undefined
         stashFrames = []
-        const clocked = byClock(oldFrames)
-        const timed = clocked ?? (ms ? timedLap(oldFrames, ms) : fromMoving(oldFrames))
-        const cut = !clocked && !!ms && !timed.length
-        const lapM = (clocked || ms) && timed.length ? timed[timed.length - 1].d : undefined
-        const first = timed[0], final = timed[timed.length - 1]
-        const closeM = timed.length > 1 && [first.x, first.z, final.x, final.z].every(Number.isFinite) ? Math.hypot(first.x - final.x, first.z - final.z) : undefined
-        const profile = buildProfile(timed)
-        const secs = thirdsOf(profile, ms)
-        return { ...old, ...(profile ? { profile } : {}), ...(lapM !== undefined ? { lapM } : {}), ...(closeM !== undefined ? { closeM } : {}), ...(cut ? { cut } : {}), ...(secs ? { sectors: secs } : {}) }
+        return defined({ ...old, sectors: thirdsOf(old.profile, ms) })
       }
       // lo posterior al cruce de meta ya es de la vuelta siguiente
       let n = frames.length
       if (at !== undefined) while (n > 1 && frames[n - 1].t > at) n--
       const after = frames.slice(Math.max(0, n - 1))
       const end = n < frames.length ? start + frames[n - 1].d : last
-      const clocked = byClock(frames.slice(0, n))
-      const timed = clocked ?? (ms ? timedLap(frames.slice(0, n), ms) : fromMoving(frames.slice(0, n)))
-      const cut = !clocked && !!ms && !timed.length
-      const lapM = (clocked || ms) && timed.length ? timed[timed.length - 1].d : undefined
+      const lap = measure(frames.slice(0, n), ms)
       const distanceM = Math.max(0, end - start)
-      const first = timed[0], final = timed[timed.length - 1]
-      const closeM = timed.length > 1 && [first.x, first.z, final.x, final.z].every(Number.isFinite) ? Math.hypot(first.x - final.x, first.z - final.z) : undefined
       // el aviso de la vuelta puede llegar antes que la muestra que cierra el último sector: ese se saca restando
       let done = sectors
       if (ms && lastSector && sectors.length === lastSector) done = ms - sum(sectors) > ms * 0.08 ? [...sectors, ms - sum(sectors)] : []
-      const profile = buildProfile(timed)
-      const secs = lapSectors(done, ms) ?? thirdsOf(profile, ms)
       const used = fuelStart !== undefined && fuelNow !== undefined ? fuelStart - fuelNow : 0
-      const wholeLap = !cut && (lapM === undefined || distanceM - lapM < 100) // con rodaje de más o de menos no es el consumo de una vuelta
-      const out: LapRun = {
+      const wholeLap = !lap.cut && (lap.lapM === undefined || distanceM - lap.lapM < 100) // con rodaje de más o de menos no es el consumo de una vuelta
+      const out: LapRun = defined({
         distanceM,
         trace,
         maxKmh,
         driveMs,
-        ...(profile ? { profile } : {}),
-        ...(lapM !== undefined ? { lapM } : {}),
-        ...(closeM !== undefined ? { closeM } : {}),
-        ...(cut ? { cut } : {}),
-        ...(secs ? { sectors: secs } : {}),
-        ...(wholeLap && used > 0.05 && used < 100 ? { fuelL: Math.round(used * 100) / 100 } : {}),
-      }
+        ...lap,
+        sectors: lapSectors(done, ms) ?? thirdsOf(lap.profile, ms),
+        fuelL: wholeLap && used > 0.05 && used < 100 ? Math.round(used * 100) / 100 : undefined,
+      })
       reset(end)
       frames = after.map((f) => ({ ...f, d: f.d - after[0].d }))
       return out

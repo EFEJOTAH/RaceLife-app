@@ -21,7 +21,7 @@ const WHEELS = /fallback\[\]\s*:\s*"(r_tire|r_disc|r_hub|r_nuts)\|([^"]+)"/g
 
 const field = (txt, k) => txt.match(new RegExp('^\\s*' + k + '\\s*:\\s*"?([^"\\r\\n]+)', 'm'))?.[1].trim()
 
-function generate(game, out, extractor, progress = () => {}) {
+function generate(game, out, extractor, progress = (_what, _pct) => {}) {
   if (!ARCHIVES.every((a) => fs.existsSync(path.join(game, a + '.scs')))) throw new Error('No encuentro los archivos de Euro Truck Simulator 2 en ' + game)
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'racelife-ets2-'))
   const M = work + '/m3d', D = work + '/def', UI = work + '/ui'

@@ -1,0 +1,107 @@
+/* Garaje: un armario de llaves de roble con cada coche colgando de su gancho, y la ficha en papel del que coges.
+   Las maderas son oak_veneer_01 (Jenelle van Heerden) y kitchen_wood (Rob Tuytel), CC0 de Poly Haven. */
+main:has(.gx) { max-width: 1960px; }
+
+/* ── cabecera ── */
+.gx-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-bottom: 18px; }
+.gx-hero h1 { margin: 0; }
+.gx-hero p { margin: 6px 0 0; color: var(--muted); font-size: 1.05rem; }
+.gx-hero b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.gx-hero .actions { margin: 0; }
+.gx .filters { grid-template-columns: minmax(240px, 1.6fr) repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 8px; }
+.gx .filters .search-box { max-width: none; min-height: 44px; }
+.gx-key { display: grid; gap: 10px; }
+.gx-key-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.gx-key-row input { flex: 1 1 240px; }
+.gx-options summary { width: max-content; color: var(--muted); font-size: 0.95rem; }
+.gx-options[open] summary { color: var(--text); }
+@media (max-width: 699px) {
+  .gx-hero .actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .gx-hero .actions .primary { grid-column: 1 / -1; order: -1; }
+  .gx .filters { grid-template-columns: 1fr 1fr; }
+  .gx .filters .search-box { grid-column: 1 / -1; }
+}
+
+/* ── el armario ── lo pinta cabinet3d.ts en un lienzo por balda; aquí solo va el sitio de cada cosa y, hasta que carga, la madera lisa */
+.cabinet { position: relative; display: grid; grid-auto-flow: dense; margin: 14px 0 28px; padding: 18px; background: linear-gradient(rgba(60, 40, 26, 0.5), rgba(40, 26, 16, 0.65)), url('/art/garage/walnut.webp') 0 0 / 1300px; border-radius: 3px; box-shadow: 0 26px 44px -4px rgba(0, 0, 0, 0.7), 0 0 0 1px #1d0e06; }
+.shelf-view { position: absolute; display: block; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; }
+.cabinet.ready .shelf-view { opacity: 1; }
+
+.shelf { --post: 64px; --hang: 164px; display: grid; grid-template-columns: var(--post) minmax(0, 1fr); grid-template-rows: auto 30px; position: relative; min-width: 0; }
+.shelf-plaque { grid-column: 1; grid-row: 1; place-self: center; display: flex; align-items: center; justify-content: center; width: 40px; max-height: calc(100% - 28px); margin: 0; padding: 26px 0; writing-mode: vertical-rl; transform: rotate(180deg); color: transparent; }
+.shelf-plaque span { max-height: 100%; overflow: hidden; white-space: nowrap; font: 400 1.35rem/1.05 var(--stencil); letter-spacing: 0.04em; text-transform: uppercase; }
+.shelf ul { grid-column: 2; grid-row: 1; position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 4px; align-items: start; margin: 0; padding: 30px 10px 24px; list-style: none; }
+.shelf li { container-type: inline-size; }
+.hook-free { display: none; height: 40px; }
+@media (min-width: 900px) { .hook-free.in-5 { display: block; } }
+@media (min-width: 1700px) {
+  /* pantalla grande: dos huecos por fila; las categorías con más de cinco coches ocupan la fila entera */
+  .cabinet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shelf.full { grid-column: 1 / -1; }
+  .shelf.full ul { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .shelf.full .hook-free { display: block; }
+}
+@media (max-width: 899px) {
+  .shelf { --post: 42px; --hang: 132px; }
+  .shelf ul { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-inline: 4px; }
+  .hook-free.in-3 { display: block; }
+  .shelf-plaque { width: 32px; }
+  .shelf-plaque span { font-size: 1rem; }
+}
+
+/* ── cada llave ── la zona sensible es el botón, quieto: si fuera la llave, al balancearse saldría del cursor sin parar */
+.hook { display: grid; justify-items: center; align-content: start; width: 100%; min-height: 0; padding: 0 0 6px; border-radius: 6px; background: none !important; }
+.hook:focus-visible { outline-offset: -2px; }
+.hook:active { scale: 1; }
+.hang { display: block; width: min(100cqi, var(--hang)); height: calc(min(100cqi, var(--hang)) * 1.44); }
+/* el nombre: un trozo de cinta de carrocero pegado al fondo, escrito a rotulador */
+.hook-tag { display: grid; justify-items: center; max-width: 100%; margin-top: 8px; padding: 6px 12px 5px; background: url('/art/welcome/tape.webp') center / cover; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); rotate: -1.6deg; color: #1b1a1f; font-family: var(--marker); line-height: 1.12; text-align: center; }
+.shelf li:nth-child(even) .hook-tag { rotate: 1.8deg; }
+.shelf li:nth-child(3n) .hook-tag { rotate: -0.5deg; }
+.hook-make { font-size: 0.84rem; opacity: 0.8; }
+.hook-model { font-size: 1.06rem; overflow-wrap: anywhere; }
+@media (max-width: 899px) { .hook-tag { padding: 5px 7px 4px; } .hook-make { font-size: 0.76rem; } .hook-model { font-size: 0.9rem; } }
+
+/* ── la ficha del coche ── papel impreso, con la foto montada en su borde blanco y sujeta con cinta */
+dialog.car-sheet {
+  width: min(760px, calc(100vw - 16px)); max-height: calc(100dvh - 20px); padding: 24px 26px 26px; overflow: hidden auto; border: 0; border-radius: 2px; color: var(--ink);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.4), transparent 38%, rgba(120, 95, 60, 0.12)), url('/art/welcome/paper.webp') center / 700px, #f1ece0; background-blend-mode: normal, multiply; box-shadow: 0 2px 2px rgba(0, 0, 0, 0.4), 0 30px 60px rgba(0, 0, 0, 0.75);
+}
+@media (min-width: 900px) { dialog.car-sheet { margin: auto 32px 28px auto; } }
+dialog.car-sheet::backdrop { background: rgba(10, 6, 3, 0.55); }
+dialog.car-sheet[open] { animation: sheet-up 0.3s var(--ease-out); }
+.car-sheet > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.car-sheet h2 { margin: 0; color: inherit; font: 400 clamp(1.7rem, 4vw, 2.5rem) / 0.98 var(--stencil); text-transform: uppercase; overflow-wrap: anywhere; }
+.car-sheet h2 small { display: block; margin-bottom: 4px; font: 600 1.05rem/1.2 var(--font); text-transform: none; }
+.car-stage { position: relative; display: grid; place-items: center; height: min(340px, 38dvh); margin: 20px 0 14px; border: 9px solid #fbf9f3; border-bottom-width: 24px; background: radial-gradient(60% 34% at 50% 88%, #6a665f, transparent), linear-gradient(#26262a, #3a3835 68%, #4a4742 69%, #2c2a27); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 8px 14px -2px rgba(0, 0, 0, 0.42); transform: rotate(-0.7deg); }
+.car-stage::before { content: ''; position: absolute; z-index: 3; top: -24px; left: 50%; width: 120px; height: 32px; margin-left: -60px; background: url('/art/welcome/tape.webp') center / cover; opacity: 0.94; transform: rotate(-2.4deg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+.car-stage .brand-mark { position: absolute; inset: 14% 0 auto; width: 100%; height: 58%; object-fit: contain; transform: none; opacity: 0.13; }
+.car-stage .thumb { position: relative; z-index: 1; width: 100%; height: 100%; border-radius: 0; background: none; object-fit: contain; animation: car-in 0.6s var(--ease-out) 0.08s both; }
+.car-stage .thumb.cut { padding: 0 3% 2%; filter: drop-shadow(0 14px 9px rgba(0, 0, 0, 0.55)); }
+.car-stage .thumb.empty { display: grid; place-content: center; justify-items: center; color: #dcd8cd; font-size: 1rem; }
+.car-stage .thumb.empty::before { width: 34%; height: 42%; background: #cfcabd; }
+.car-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0; font-weight: 600; }
+.car-tags .flag { margin: 0; }
+.car-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 12px 0 18px; border-block: 2px solid var(--ink); }
+.car-stats > div { padding: 8px 12px; }
+.car-stats > div:first-child { padding-left: 0; }
+.car-stats > div + div { border-left: 1px solid rgba(23, 21, 15, 0.35); }
+.car-stats dt { font-size: 0.92rem; }
+.car-stats dd { margin: 0; font-size: 1.55rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.car-sheet .actions { margin: 0; }
+.car-sheet button:not(.primary, .danger) { background: #2a2824; color: #f6f1e4; }
+.car-sheet button.danger { margin-left: auto; background: none; color: #a3180f; box-shadow: inset 0 0 0 2px currentColor; }
+.car-sheet .primary { box-shadow: inset 0 0 0 2px var(--ink); }
+.car-sheet .muted { color: #55514a; }
+.car-sheet .notice { margin: 12px 0 0; }
+.key-chooser { margin-top: 8px; }
+.key-chooser ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.key-chooser li button:not(.primary) { width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; background: #fff; }
+.key-chooser img { display: block; width: 100%; height: 100%; object-fit: contain; }
+@media (max-width: 560px) { dialog.car-sheet { padding: 16px; } .car-stats { grid-template-columns: 1fr 1fr; } .car-stats > div:nth-child(odd) { padding-left: 0; border-left: 0; } }
+@keyframes sheet-up { from { opacity: 0; transform: translateY(46px); } }
+@keyframes car-in { from { opacity: 0; transform: translateX(26%); } }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes sheet-up { from { opacity: 0; } }
+  @keyframes car-in { from { opacity: 0; } }
+}

@@ -2,6 +2,7 @@
 // El trazado de OpenStreetMap es la línea central dibujada a mano: sirve para acercarse, pero deja la trazada unos metros corrida.
 import { georeference, tilesFor, type Georef } from './georef'
 import type { LapProfile } from './profile'
+import { readLocal, writeLocal } from '../lib/store'
 
 type Pt = [number, number]
 export type Nudge = { dx: number; dz: number; rot: number; scale: number }
@@ -117,22 +118,14 @@ export async function georefOnPhoto(lap: Pick<LapProfile, 'x' | 'z'>, trace: Pt[
   const points = lap.x.map((x, i) => g.place(x, lap.z[i]))
   const centre: Pt = [points.reduce((s, p) => s + p[0], 0) / points.length, points.reduce((s, p) => s + p[1], 0) / points.length]
   const key = `racelife.replay.nudge.${circuitId}`
+  const s = readLocal(key) as (Nudge & { c: Pt }) | null | undefined
   let n: Nudge | undefined
-  try {
-    const s = JSON.parse(localStorage.getItem(key) ?? 'null') as (Nudge & { c: Pt }) | null
-    if (s && [s.dx, s.dz, s.rot, s.scale, ...s.c].every(Number.isFinite) && Math.hypot(s.c[0] - centre[0], s.c[1] - centre[1]) < 8) n = s
-  } catch {
-    // se calcula otra vez
-  }
+  if (s && Array.isArray(s.c) && [s.dx, s.dz, s.rot, s.scale, ...s.c].every(Number.isFinite) && Math.hypot(s.c[0] - centre[0], s.c[1] - centre[1]) < 8) n = s
   if (!n) {
     const m = await maskAround(g, points)
     n = m && bestNudge(points, centre, m)
     if (!n) return undefined
-    try {
-      localStorage.setItem(key, JSON.stringify({ ...n, c: centre }))
-    } catch {
-      // sin almacenamiento se calcula cada vez
-    }
+    writeLocal(key, { ...n, c: centre })
   }
   const fit = n
   return { lat0: g.lat0, lon0: g.lon0, place: (x, z) => nudged(g.place(x, z), centre, fit) }

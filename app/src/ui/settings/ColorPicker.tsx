@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks'
-import { COLOR_FIELDS, type ColorId, type Colors, DEFAULT_COLORS, getColors, setColors } from '../../lib/colors'
+import { COLOR_FIELDS, type Colors, DEFAULT_COLORS, getColors, setColors } from '../../lib/colors'
 
 /** Ajusta los colores de la app al gusto: se aplican al momento y se guardan en este dispositivo. */
 export function ColorPicker() {
@@ -22,7 +22,7 @@ export function ColorPicker() {
             <input
               type="color"
               value={colors[f.id]}
-              onInput={(e) => change({ [f.id as ColorId]: (e.currentTarget as HTMLInputElement).value })}
+              onInput={(e) => change({ [f.id]: e.currentTarget.value })}
             />
             <span>
               <b>{f.label}</b>

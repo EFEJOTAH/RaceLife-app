@@ -1,14 +1,15 @@
+import { readRecord, writeLocal } from './store'
 /** Colores de la app que se pueden ajustar al gusto; se guardan en este dispositivo y se aplican como variables CSS. */
 export const COLOR_FIELDS = [
   { id: 'main', label: 'Principal', hint: 'Botones, líneas y resaltes', cssVar: '--lime', fallback: '#c6f22e' },
   { id: 'accent', label: 'Acento', hint: 'Etiquetas y detalles', cssVar: '--pink', fallback: '#ff2fb3' },
-  { id: 'title', label: 'Títulos', hint: 'La placa de cada título', cssVar: '--slab', fallback: '#e4ff2b' },
+  { id: 'title', label: 'Títulos', hint: 'El nombre de cada pantalla', cssVar: '--slab', fallback: '#f4f2ea' },
 ] as const
 
 export type ColorId = (typeof COLOR_FIELDS)[number]['id']
 export type Colors = Record<ColorId, string>
 
-export const DEFAULT_COLORS: Colors = { main: '#c6f22e', accent: '#ff2fb3', title: '#e4ff2b' }
+export const DEFAULT_COLORS: Colors = { main: '#c6f22e', accent: '#ff2fb3', title: '#f4f2ea' }
 const KEY = 'instantstats-colors'
 
 export const isHex = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
@@ -38,12 +39,8 @@ export function legible(hex: string): string {
 
 /** Los colores guardados; los que falten o no sean válidos vuelven al de siempre. El almacenamiento puede fallar (modo privado). */
 export function getColors(): Colors {
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, unknown>
-    return Object.fromEntries(COLOR_FIELDS.map((f) => [f.id, isHex(saved[f.id]) ? saved[f.id] : DEFAULT_COLORS[f.id]])) as Colors
-  } catch {
-    return { ...DEFAULT_COLORS }
-  }
+  const saved = readRecord(KEY)
+  return Object.fromEntries(COLOR_FIELDS.map((f) => [f.id, isHex(saved[f.id]) ? saved[f.id] : DEFAULT_COLORS[f.id]])) as Colors
 }
 
 export function applyColors(colors: Colors): void {
@@ -52,9 +49,5 @@ export function applyColors(colors: Colors): void {
 
 export function setColors(colors: Colors): void {
   applyColors(colors)
-  try {
-    localStorage.setItem(KEY, JSON.stringify(colors))
-  } catch {
-    /* sin almacenamiento: se aplica solo en esta sesión */
-  }
+  writeLocal(KEY, colors)
 }

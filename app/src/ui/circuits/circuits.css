@@ -1,0 +1,104 @@
+/* Localizaciones: la rejilla de circuitos, la ficha de cada uno, el buscador de mapas y los tramos */
+
+/* ── tipos y filtros ── */
+.locs-kinds { display: inline-flex; flex-wrap: wrap; gap: 3px; max-width: 100%; margin-bottom: 16px; padding: 4px; border-radius: 12px; background: var(--surface-2); }
+.locs-kinds a { display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 5px 16px; border-radius: 8px; color: var(--muted); font-weight: 600; text-decoration: none; }
+.locs-kinds small { font-size: 0.86rem; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.locs-kinds a[aria-current] { background: var(--lime); color: var(--on-team); font-weight: 700; }
+@media (hover: hover) and (pointer: fine) { .locs-kinds a:not([aria-current]):hover { background: var(--surface-3); color: var(--text); } }
+@media (pointer: coarse) { .locs-kinds a { min-height: 42px; } }
+.locs .filters { grid-template-columns: minmax(240px, 1.6fr) repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 22px; }
+.locs .filters .search-box { max-width: none; min-height: 44px; }
+@media (max-width: 699px) { .locs .filters { grid-template-columns: 1fr 1fr; } .locs .filters .search-box { grid-column: 1 / -1; } }
+
+/* ── cada localización ── la foto manda, con el nombre encima; debajo, sus cifras */
+.locs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
+.loc { display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; padding: 0; overflow: hidden; border-radius: var(--radius); background: var(--surface); text-align: left; }
+.loc-art { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: radial-gradient(90% 120% at 80% 0, #3a3a3f, #1a1a1c); }
+.loc-art > :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale 500ms var(--ease-out); }
+.loc-art > svg { padding: 14px 14px 62px; }
+.loc-art > svg path { stroke: var(--lime); }
+.loc-art::after { content: ''; position: absolute; inset: 30% 0 0; background: linear-gradient(transparent, rgba(0, 0, 0, 0.88)); }
+.loc-name { position: absolute; z-index: 1; right: 16px; bottom: 11px; left: 16px; color: #fff; font: 400 1.4rem/1.02 var(--stencil); letter-spacing: 0.01em; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; }
+.loc-land { position: absolute; z-index: 1; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 3px 9px; border-radius: 7px; background: rgba(12, 12, 13, 0.78); color: #fff; font-size: 0.92rem; font-weight: 600; }
+.loc-land .flag { margin: 0; }
+.loc-new { position: absolute; z-index: 1; top: 12px; left: 0; padding: 4px 14px 4px 12px; background: var(--lime); color: var(--on-team); font-size: 0.9rem; font-weight: 700; clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%); }
+.loc-info { display: grid; gap: 12px; padding: 12px 16px 16px; }
+.loc-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; color: var(--muted); font-size: 0.95rem; }
+.loc-tags > span { display: inline-flex; align-items: center; gap: 7px; }
+.loc-facts { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 10px 14px; }
+.loc-facts small { display: block; color: var(--muted); font-size: 0.86rem; font-weight: 500; }
+.loc-facts b { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.loc-facts > span:first-child b { color: var(--lime); font-size: 1.35rem; line-height: 1.15; }
+@media (hover: hover) and (pointer: fine) { .loc:hover { background: var(--surface-2); } .loc:hover .loc-art > :is(img, svg) { scale: 1.05; } }
+@media (prefers-reduced-motion: reduce) { .loc-art > :is(img, svg) { transition: none; } .loc:hover .loc-art > :is(img, svg) { scale: 1; } }
+@media (min-width: 700px) {
+  .locs-grid.list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .list .loc { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+  .list .loc-art { aspect-ratio: auto; min-height: 128px; }
+  .list .loc-info { align-content: center; padding-inline: 24px; }
+  .list .loc-facts { grid-template-columns: 1.4fr repeat(4, 1fr); }
+}
+
+/* ── la ficha ── a la izquierda el sitio; a la derecha, la hoja de tandas en papel */
+.track-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 28px; margin: 16px 0 22px; }
+.track-head h1 { margin: 0; }
+.track-head .actions { margin: 0; }
+.track-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 10px 0 0; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.track-facts .flag { margin: 0; }
+.track-note { max-width: 75ch; margin: 10px 0 0; color: var(--muted); }
+.track-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; margin-bottom: 26px; }
+.track-cols > * { min-width: 0; }
+@media (min-width: 1240px) { .track-cols { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } }
+.trackmap { margin: 0 0 14px; padding: 18px; border-radius: var(--radius); background: var(--surface); }
+.circuit-img + .trackmap { margin-top: 12px; }
+.trackmap svg { display: block; width: 100%; max-height: 300px; overflow: visible; }
+.trackmap path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.trackmap .edge { stroke: #dcdad2; stroke-width: 11; }
+.trackmap .road { stroke: #2b2b2f; stroke-width: 8.5; }
+.trackmap .trace { stroke: var(--f1); stroke-width: 2; }
+.trackmap .start { fill: #fff; stroke: var(--surface); stroke-width: 2.5; }
+.trackmap .start-label { fill: var(--text); font: 700 11px var(--font); }
+.trackmap.empty { display: grid; place-items: center; min-height: 160px; background: none; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--muted); }
+.attribution { margin: -6px 0 8px; color: var(--muted); font-size: 0.86rem; }
+.attribution a { color: inherit; }
+.map-actions { margin: 14px 0 0; }
+.map-actions > * { flex: 1 1 auto; justify-content: center; text-align: center; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.outings ol { max-height: 520px; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; scrollbar-color: #a39a86 transparent; }
+.outings li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; padding: 10px 4px 10px 0; border-top: 1px solid rgba(23, 21, 15, 0.28); }
+.outings li:first-child { border-top: 2px solid var(--ink); }
+.outings time { grid-row: 1 / 3; line-height: 1.05; text-align: center; font-size: 0.86rem; font-weight: 600; }
+.outings time b { display: block; font-size: 1.55rem; font-weight: 700; }
+.outings h3 { margin: 0; font-size: 1.1rem; }
+.outings p { margin: 0; color: #55514a; font-size: 0.95rem; }
+.outings li > p { grid-column: 2 / -1; }
+.outings .best { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.outings .empty-state { padding: 22px 0; color: #55514a; }
+
+/* ── sitios que encuentra el buscador de mapas ── */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; margin: 12px 0; padding: 0; list-style: none; }
+.card { padding: 16px 18px; border-radius: var(--radius); background: var(--surface); }
+.card h2 { margin: 0; font-size: 1.1rem; }
+
+/* ── tramos de carretera ── */
+.tramos label { display: grid; gap: 4px; margin-top: 10px; }
+.tramos .tramo-check { display: flex; align-items: center; gap: 8px; }
+.tramo-search { display: flex; gap: 8px; }
+.tramo-search input { flex: 1; min-width: 0; }
+.tramo-map { position: relative; height: min(56vh, 520px); min-height: 320px; margin-top: 10px; overflow: hidden; border-radius: var(--r-sm); background: #222; touch-action: none; cursor: crosshair; user-select: none; }
+.tramo-map img { position: absolute; width: 256px; height: 256px; max-width: none; pointer-events: none; }
+.tramo-map svg { position: absolute; inset: 0; pointer-events: none; }
+.tramo-map polyline { fill: none; stroke: var(--f1); stroke-width: 5px; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000); }
+.tramo-map .tramo-pin { position: absolute; min-width: 28px; min-height: 0; height: 28px; padding: 0 8px; border: 2px solid #fff; border-radius: 14px; background: #000; color: #fff; font-size: 0.8rem; transform: translate(-50%, -50%); }
+.tramo-zoom { position: absolute; top: 8px; left: 8px; display: grid; gap: 4px; }
+.tramo-zoom button { width: 44px; height: 44px; padding: 0; font-size: 1.3rem; }
+.tramo-layers { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+.tramo-credit { position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 0.75rem; }
+.tramo-stats { display: flex; flex-wrap: wrap; gap: 16px; margin: 10px 0 0; }
+.tramo-stats dt { color: var(--muted); font-size: 0.86rem; }
+.tramo-stats dd { margin: 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tramo-list { margin: 0; padding: 0; }
+.tramo-list > li { padding: 12px 0; border-bottom: 1px solid var(--line); list-style: none; }
+.tramo-notes { max-height: 260px; overflow-y: auto; font-variant-numeric: tabular-nums; }

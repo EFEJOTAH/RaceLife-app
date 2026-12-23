@@ -1,4 +1,6 @@
-import { suggestPhotoQueries, type GroqDeps } from '../ai/groq'
+import type { GroqDeps } from '../ai/groq'
+import { suggestPhotoQueries } from '../ai/places'
+import { plain } from '../lib/text'
 
 export interface PhotoCandidate {
   url: string
@@ -43,11 +45,10 @@ const BLOCK_HOST = /(ytimg|youtube|youtu\.be|ggpht|steamstatic|steamcommunity|st
 const PHOTO_HOST = /(upload\.wikimedia|staticflickr|flickr|gettyimages|alamy|motorsport\.com|autosport|dirtfish|wrc\.com|formula1\.com|redbull|fiaerc|fia\.com|racefans|speedcafe)/i
 // palabras que se repiten en todas las búsquedas y no dicen de qué lugar es la foto
 const GENERIC = new Set(['rally', 'rallye', 'rallies', 'stage', 'stages', 'wrc', 'erc', 'circuit', 'circuito', 'circuits', 'racing', 'race', 'track', 'racetrack', 'photo', 'photos', 'grand', 'prix', 'gran', 'premio', 'autodromo', 'speedway', 'motorsport', 'tramo', 'etapa', 'carrera', 'pista', 'course', 'formula', 'hillclimb', 'special'])
-const FOLD = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /** Las palabras que nombran el lugar en el nombre del circuito y en las búsquedas («obersteigen», «alsace»), sin las de carreras. */
 export function placeWords(texts: string[]): string[] {
-  return [...new Set(texts.flatMap((t) => FOLD(t).split(/[^a-z0-9]+/)).filter((w) => w.length >= 5 && !GENERIC.has(w)))]
+  return [...new Set(texts.flatMap((t) => plain(t).split(/[^a-z0-9]+/)).filter((w) => w.length >= 5 && !GENERIC.has(w)))]
 }
 
 /**
@@ -55,7 +56,7 @@ export function placeWords(texts: string[]): string[] {
  * Y nombra el lugar: una foto de la capilla del pueblo no sirve, ni un rally de otro país. Nunca vídeos ni cosas de videojuegos.
  */
 export function relevance(c: PhotoCandidate, place: string[]): number {
-  const title = FOLD(c.title ?? '')
+  const title = plain(c.title ?? '')
   if (!title || BLOCK_HOST.test(c.url) || BLOCK_HOST.test(c.thumb ?? '') || BLOCK_TITLE.test(title) || !RACING.test(title)) return 0
   const named = place.filter((w) => title.includes(w)).length
   if (named === 0) return 0

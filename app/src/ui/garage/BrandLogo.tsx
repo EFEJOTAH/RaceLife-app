@@ -1,4 +1,5 @@
 import { LOGO_FILES } from './brandLogos'
+import { plain } from '../../lib/text'
 
 /** Nombres alternativos de una marca → el nombre con el que figura en la lista de logos. */
 const ALIAS: Record<string, string> = {
@@ -6,7 +7,7 @@ const ALIAS: Record<string, string> = {
   'bmw m': 'bmw', 'toyota gazoo racing': 'toyota', 'gazoo racing': 'toyota', gr: 'toyota', corvette: 'chevrolet', 'cupra racing': 'cupra', 'ds automobiles': 'ds',
 }
 
-const clean = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+const clean = (s: string) => plain(s).trim()
 
 /** Archivo del logo de una marca («Alfa Romeo» → alfa-romeo.svg), probando el nombre entero y luego solo la primera palabra («Toyota GR» → Toyota). */
 export function logoFile(make: string): string | undefined {

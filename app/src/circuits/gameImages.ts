@@ -1,6 +1,6 @@
 import { ACR_STAGE_IMAGES } from './stageImages'
+import { plain } from '../lib/text'
 
-const FOLD = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 // palabras que no identifican a un tramo concreto
 const GENERIC = new Set(['circuito', 'circuit', 'tramo', 'stage', 'rally', 'rallye', 'etapa', 'gran', 'premio', 'pista', 'track', 'full', 'forward', 'reverse', 'small', 'alsacia'])
 // el juego nombra la región en tu idioma y sus archivos en inglés
@@ -19,10 +19,10 @@ export interface GameImage {
  */
 export function gameStageImages(c: { name: string; sim?: string }): GameImage[] {
   if (c.sim && (!/rally/i.test(c.sim) || /richard burns/i.test(c.sim))) return [] // son de Assetto Corsa Rally: no valen para otros juegos
-  const words = [...new Set(FOLD(c.name).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !GENERIC.has(w)).map((w) => ENGLISH[w] ?? w))]
+  const words = [...new Set(plain(c.name).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !GENERIC.has(w)).map((w) => ENGLISH[w] ?? w))]
   if (words.length === 0) return []
   return ACR_STAGE_IMAGES.map((img, i) => {
-    const haystack = FOLD(`${img.location} ${img.name}`).replace(/[^a-z0-9]/g, '')
+    const haystack = plain(`${img.location} ${img.name}`).replace(/[^a-z0-9]/g, '')
     const matched = words.filter((w) => haystack.includes(w))
     // vale si coinciden todas las palabras, dos de ellas («wales» y «afon») o al menos una larga (siete letras o más: «obersteigen», «livigno»)
     const ok = matched.length > 0 && (matched.length === words.length || matched.length >= 2 || matched.some((w) => w.length >= 7))

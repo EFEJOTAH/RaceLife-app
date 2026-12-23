@@ -1,6 +1,6 @@
 import { fitWithin } from './image'
+import { openModel, type Model } from './models'
 
-const MODEL = 'briaai/RMBG-1.4' // 44 MB cuantizado; licencia de Bria: uso no comercial
 const WORK_SIDE = 800 // lado largo con el que se trabaja: más rápido y de sobra para una miniatura
 const FRAME_W = 640 // lienzo final 2:1, como las fichas de coches de Gran Turismo
 const FRAME_H = 320
@@ -11,42 +11,27 @@ export function applyAlpha(rgba: Uint8ClampedArray, mask: ArrayLike<number>): vo
   for (let i = 0; i < n; i++) rgba[i * 4 + 3] = mask[i]
 }
 
-/** Valores 0–1 de un modelo a bytes 0–255; lo que se sale se recorta y lo que no es número queda transparente. */
-export function maskToUint8(values: ArrayLike<number>): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(values.length)
-  for (let i = 0; i < values.length; i++) {
-    const v = values[i]
-    out[i] = Number.isFinite(v) ? Math.round(Math.min(1, Math.max(0, v)) * 255) : 0
+const IDLE_MS = 60_000
+let model: Model<'cutout'> | undefined
+let idle: ReturnType<typeof setTimeout> | undefined
+
+/** La máscara del coche. El modelo se cierra al minuto de no usarse: abierto ocupa cientos de MB. */
+async function maskOf(photo: Blob): Promise<Uint8Array> {
+  clearTimeout(idle)
+  const mine = (model ??= openModel('cutout'))
+  const close = () => {
+    mine.stop()
+    if (model === mine) model = undefined
   }
-  return out
-}
-
-type Loaded = {
-  model: (input: unknown) => Promise<{ output: Array<{ mul: (n: number) => { to: (t: string) => unknown } }> }>
-  processor: (image: unknown) => Promise<{ pixel_values: unknown }>
-  RawImage: { fromBlob: (b: Blob) => Promise<{ width: number; height: number }>; fromTensor: (t: unknown) => { resize: (w: number, h: number) => Promise<{ data: Uint8Array }> } }
-}
-let loaded: Promise<Loaded> | undefined
-
-/** El modelo se descarga la primera vez (44 MB) y el navegador lo guarda; las siguientes veces funciona sin conexión. */
-function load(): Promise<Loaded> {
-  loaded ??= (async () => {
-    const t = await import('@huggingface/transformers')
-    t.env.allowLocalModels = false
-    const model = await t.AutoModel.from_pretrained(MODEL, { config: { model_type: 'custom' } as never, dtype: 'q8' })
-    const processor = await t.AutoProcessor.from_pretrained(MODEL, {
-      config: {
-        do_normalize: true, do_pad: false, do_rescale: true, do_resize: true,
-        image_mean: [0.5, 0.5, 0.5], feature_extractor_type: 'ImageFeatureExtractor', image_std: [1, 1, 1],
-        resample: 2, rescale_factor: 0.00392156862745098, size: { width: 1024, height: 1024 },
-      } as never,
-    })
-    return { model, processor, RawImage: t.RawImage } as unknown as Loaded
-  })().catch((e) => {
-    loaded = undefined // si falla la descarga, la próxima vez se reintenta
+  try {
+    const mask = await mine.run(photo)
+    clearTimeout(idle)
+    idle = setTimeout(close, IDLE_MS)
+    return mask
+  } catch (e) {
+    close() // si falla la descarga, la próxima vez se reintenta
     throw e
-  })
-  return loaded
+  }
 }
 
 /**
@@ -121,21 +106,16 @@ export async function cutoutToPng(blob: Blob, opts: { upright?: boolean } = {}):
   ctx.drawImage(bitmap, 0, 0, width, height)
   bitmap.close()
 
-  let engine: Loaded
+  const small = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png'))
+  if (!small) throw new Error('No se pudo procesar la imagen.')
+  let mask: Uint8Array
   try {
-    engine = await load()
+    mask = await maskOf(small)
   } catch {
     throw new Error('No se pudo descargar el modelo para quitar el fondo (necesita conexión la primera vez, unos 44 MB).')
   }
-  const small = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/png'))
-  if (!small) throw new Error('No se pudo procesar la imagen.')
-  const image = await engine.RawImage.fromBlob(small)
-  const { pixel_values } = await engine.processor(image)
-  const { output } = await engine.model({ input: pixel_values })
-  const mask = await engine.RawImage.fromTensor(output[0].mul(255).to('uint8')).resize(width, height)
-
   const pixels = ctx.getImageData(0, 0, width, height)
-  applyAlpha(pixels.data, mask.data)
+  applyAlpha(pixels.data, mask)
   const box = alphaBounds(pixels.data, width, height)
   if (!box) throw new Error('No se encontró ningún coche en la imagen.')
   ctx.putImageData(pixels, 0, 0)

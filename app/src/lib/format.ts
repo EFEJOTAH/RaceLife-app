@@ -1,5 +1,10 @@
 const nf = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
 
+/** Decimales fijos con coma: 1,50. */
+export const dec = (n: number, digits = 1) => n.toFixed(digits).replace('.', ',')
+/** Milisegundos como segundos sin signo: 0,35. */
+export const fmtSec = (ms: number, digits = 2) => dec(Math.abs(ms) / 1000, digits)
+
 export const fmtKm = (n: number) => `${nf.format(n)} km`
 export const fmtHours = (n: number) => `${nf.format(n)} h`
 
@@ -20,6 +25,11 @@ export function fmtDuration(min?: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`
 }
 
+/** El día en hora local: AAAA-MM-DD. */
+export function isoDay(at: Date | number = Date.now()): string {
+  const d = new Date(at)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 /** 'AAAA-MM-DD' → 'DD/MM/AAAA' */
 export const fmtDate = (iso: string) => iso.split('-').reverse().join('/')
 

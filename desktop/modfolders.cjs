@@ -34,17 +34,23 @@ function acPlayed(documents) {
 /** Devuelve la carpeta de mods del juego que exista, o undefined si el juego no está (o aún no ha creado su carpeta). */
 function modFolder(id, { home, documents, localAppData, libraries = steamLibraries(), drives = DRIVES }) {
   if (id === 'rbr') return rbrCandidates(drives).find(isRbr)
+  const game = (...p) => libraries.map((l) => path.join(l, 'steamapps', 'common', ...p))
   const candidates = {
-    ac: [...acPlayed(documents), ...libraries.map((l) => path.join(l, 'steamapps', 'common', 'assettocorsa', 'content'))],
+    ac: [...acPlayed(documents), ...game('assettocorsa', 'content')],
     ace: [path.join(home, 'Saved Games', 'ACE', 'mods')],
-    acr: [path.join(localAppData, 'acr', 'Saved', 'Paks')],
+    acr: [path.join(localAppData, 'acr', 'Saved', 'Paks'), ...game('Assetto Corsa Rally')],
     beamng: [path.join(localAppData, 'BeamNG', 'BeamNG.drive', 'current', 'mods'), path.join(localAppData, 'BeamNG.drive', 'current', 'mods')],
     ets2: [path.join(documents, 'Euro Truck Simulator 2', 'mod')],
+    // estos no tienen carpeta de mods: la del juego, o donde van sus pinturas y reglajes
+    ams2: game('Automobilista 2'),
+    iracing: [path.join(documents, 'iRacing')],
+    lmu: game('Le Mans Ultimate'),
+    rf2: [...game('rFactor 2', 'Packages'), ...game('rFactor 2')],
   }
   return Object.hasOwn(candidates, id) ? candidates[id].find((p) => fs.existsSync(p)) : undefined
 }
 
-const GAME_IDS = ['ac', 'ace', 'acr', 'beamng', 'ets2', 'rbr']
+const GAME_IDS = ['ac', 'ace', 'acr', 'ams2', 'beamng', 'ets2', 'iracing', 'lmu', 'rbr', 'rf2']
 
 /** Carpetas elegidas a mano (archivo JSON en los datos de la app): { idJuego: ruta }. Nunca las manda la página. */
 function readChosen(file) {

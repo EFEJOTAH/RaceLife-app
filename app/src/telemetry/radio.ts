@@ -1,9 +1,11 @@
 // Radio con el ingeniero: mantienes pulsado un botón del volante, hablas, y te contesta con la voz del coach.
-import { radioAnswer, transcribe } from '../ai/groq'
+import { radioAnswer } from '../ai/engineer'
+import { transcribe } from '../ai/groq'
 import { toSamples16k, toWav16k } from './wav'
-import { getWhisper, warmWhisper, whisperHear } from './whisper'
+import { getWhisper, sleepWhisper, warmWhisper, whisperHear } from './whisper'
 import { closestQuestion, fixSpeech, recall, remember } from './speechFix'
-import { askFrom, classify, learn, MAYBE, noteMiss, SURE, warmIntents } from './intent'
+import { askFrom, classify, getIntents, learn, MAYBE, noteMiss, sleepIntents, SURE, warmIntents } from './intent'
+import { createStore, readLocal, writeLocal } from '../lib/store'
 import { getGroqKey } from '../ai/key'
 import { lapBrief } from '../analysis/lapBrief'
 import { diagnosis, spokenDiagnosis } from '../analysis/diagnosis'
@@ -18,6 +20,7 @@ import { quickAnswer } from './carInfo'
 import { coachContext, getCoach, liveCar, micOpen, runCommand, speak } from './coach'
 import { parseCommand } from './commands'
 import { isController, layout, readReport, type Field, type HidCollection } from './hid'
+import { fmtSec } from '../lib/format'
 
 type Device = {
   vendorId: number
@@ -36,54 +39,56 @@ type Prefs = { name: string; mic: string; /** pulsar para empezar y volver a pul
 export type RadioView = Prefs & { button?: Button; assigning: boolean; state: 'idle' | 'listening' | 'thinking'; heard?: string; answer?: string }
 
 const KEY = 'racelife.radio'
-function saved(): Button | undefined {
-  try {
-    const b = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Button | null
-    return b && typeof b.device === 'string' && typeof b.id === 'string' ? b : undefined
-  } catch {
-    return undefined
-  }
+function savedButton(): Button | undefined {
+  const b = readLocal(KEY) as Button | null | undefined
+  return b && typeof b.device === 'string' && typeof b.id === 'string' ? b : undefined
 }
-
 const PREFS = 'racelife.radio.prefs'
-function prefs(): Prefs {
-  try {
-    const p = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Partial<Prefs> | null
-    return { name: String(p?.name ?? ''), mic: String(p?.mic ?? ''), toggle: p?.toggle === true }
-  } catch {
-    return { name: '', mic: '', toggle: false }
-  }
+function savedPrefs(): Prefs {
+  const p = readLocal(PREFS) as Partial<Prefs> | null | undefined
+  return { name: String(p?.name ?? ''), mic: String(p?.mic ?? ''), toggle: p?.toggle === true }
 }
 
-let view: RadioView = { ...prefs(), button: saved(), assigning: false, state: 'idle' }
+const store = createStore<RadioView>({ ...savedPrefs(), button: savedButton(), assigning: false, state: 'idle' })
+export const getRadio = store.get
+export const onRadio = store.on
+const emit = store.set
 export function setRadio(patch: Partial<Prefs>): void {
   emit(patch)
-  const { name, mic, toggle } = view
-  try {
-    localStorage.setItem(PREFS, JSON.stringify({ name, mic, toggle }))
-  } catch {
-    // sin almacenamiento: dura hasta cerrar la app
-  }
+  const { name, mic, toggle } = store.get()
+  writeLocal(PREFS, { name, mic, toggle })
 }
+
+// Los dos modelos ocupan más de un giga (casi todo en la tarjeta gráfica, que hace falta para el juego): solo están abiertos mientras se usan.
+const IDLE_MS = 10 * 60_000
+let idle: ReturnType<typeof setTimeout> | undefined
+function sleep(): void {
+  clearTimeout(idle)
+  if (getWhisper().status !== 'idle') sleepWhisper()
+  if (getIntents().status !== 'idle') sleepIntents()
+}
+/** Abre los modelos y los deja abiertos diez minutos más. */
+function wake(): void {
+  clearTimeout(idle)
+  idle = setTimeout(sleep, IDLE_MS)
+  void warmWhisper()
+  void warmIntents()
+}
+/** Lo llama la telemetría cada pocos segundos mientras conduces: así la radio ya entiende bien la primera pregunta. */
+export function radioDriving(): void {
+  if (!getCoach().enabled) return sleep()
+  // sin internet la primera vez se queda en «error»: se reintenta al hablar, no cada pocos segundos
+  if (store.get().button && getWhisper().status !== 'error' && getIntents().status !== 'error') wake()
+}
+
 /** Se pulsa el botón de la radio (en el volante o en pantalla). */
 export function press(): void {
-  if (view.toggle && view.state === 'listening') stopTalking()
+  if (store.get().toggle && store.get().state === 'listening') stopTalking()
   else void talk()
 }
 export function release(): void {
-  if (!view.toggle) stopTalking()
+  if (!store.get().toggle) stopTalking()
 }
-const listeners = new Set<() => void>()
-const emit = (patch: Partial<RadioView>) => {
-  view = { ...view, ...patch }
-  listeners.forEach((l) => l())
-}
-export const getRadio = (): RadioView => view
-export function onRadio(cb: () => void): () => void {
-  listeners.add(cb)
-  return () => void listeners.delete(cb)
-}
-
 const attached = new WeakSet<Device>()
 async function attach(devices: Device[]): Promise<void> {
   for (const d of devices) {
@@ -102,16 +107,12 @@ async function attach(devices: Device[]): Promise<void> {
         const before = was.get(f.id)
         was.set(f.id, v)
         if (before === undefined || before === v) continue // el primer informe solo dice cómo estaba
-        if (view.assigning) {
+        if (store.get().assigning) {
           if (!v) continue
           const button = { device: key, name: d.productName, id: f.id }
-          try {
-            localStorage.setItem(KEY, JSON.stringify(button))
-          } catch {
-            // sin almacenamiento: dura hasta cerrar la app
-          }
+          writeLocal(KEY, button)
           emit({ button, assigning: false })
-        } else if (view.button?.device === key && view.button.id === f.id) {
+        } else if (store.get().button?.device === key && store.get().button?.id === f.id) {
           if (v) press()
           else release()
         }
@@ -121,15 +122,13 @@ async function attach(devices: Device[]): Promise<void> {
 }
 
 export function startRadio(): void {
-  void warmWhisper().catch(() => undefined)
-  void warmIntents().catch(() => undefined)
   void hid()?.getDevices().then(attach, () => undefined)
 }
 
 export function assignButton(): void {
   const api = hid()
   if (!api) return emit({ answer: 'El botón del volante solo funciona en la app de Windows.' })
-  emit({ assigning: !view.assigning, answer: undefined })
+  emit({ assigning: !store.get().assigning, answer: undefined })
   void api.getDevices().then(async (found) => attach(found.length ? found : await api.requestDevice({ filters: [] })), () => undefined)
 }
 
@@ -138,12 +137,13 @@ let wanted = false
 
 export async function talk(): Promise<void> {
   if (!getCoach().enabled) return // ingeniero apagado
-  if (wanted || view.state !== 'idle') return
+  if (wanted || store.get().state !== 'idle') return
   wanted = true
+  wake()
   try {
     const key = await getGroqKey()
     if (!key && !window.petrolCoach?.listen) throw new Error('El dictado sin internet solo funciona en la app de Windows.')
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: view.mic ? { deviceId: { ideal: view.mic } } : true })
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: store.get().mic ? { deviceId: { ideal: store.get().mic } } : true })
     if (!wanted) return stream.getTracks().forEach((t) => t.stop()) // soltó antes de que abriera el micro
     const chunks: Blob[] = []
     const since = performance.now()
@@ -178,7 +178,7 @@ export function stopTalking(): void {
 const cornerSaid = (lap: Parameters<typeof analyzeLap>[0], ref: Parameters<typeof analyzeLap>[1]) => (n: number) => {
   const c = analyzeLap(lap, ref).corners.find((x) => x.n === n)
   if (!c) return `No encuentro la curva ${n} en tu última vuelta.`
-  const s = (Math.abs(c.lossMs) / 1000).toFixed(2).replace('.', ',')
+  const s = fmtSec(c.lossMs)
   return `Curva ${n}, en el metro ${Math.round(c.apexM)}: ${Math.abs(c.lossMs) < 40 ? 'igual que tu mejor vuelta' : `${c.lossMs > 0 ? 'pierdes' : 'ganas'} ${s} segundos frente a tu mejor`}. ${c.tips.slice(0, 3).join(' ')}`.trim()
 }
 
@@ -273,7 +273,7 @@ async function ai(heard: string, parts: (string | undefined | false)[]): Promise
     const key = await getGroqKey()
     if (!key) return undefined
     const context = [...parts, talked.length ? `Lo último que habéis hablado:\n${talked.join('\n')}` : ''].filter(Boolean).join('\n').slice(0, 9000)
-    return await radioAnswer(heard, context, key.key, key.model, view.name)
+    return await radioAnswer(heard, context, key.key, key.model, store.get().name)
   } catch {
     return undefined
   }
@@ -281,13 +281,12 @@ async function ai(heard: string, parts: (string | undefined | false)[]): Promise
 
 /** Lo que dices, a texto: con el reconocedor de Windows sin internet; fuera de la app de Windows, con Whisper de Groq si hay clave. */
 async function hear(audio: Blob, key?: string): Promise<string> {
-  // Whisper en tu PC entiende mucho mejor que el reconocedor de Windows; mientras se descarga la primera vez, se usa el de Windows
+  // Whisper en tu PC entiende mucho mejor que el reconocedor de Windows; mientras se abre (o se descarga la primera vez), se usa el de Windows
   if (getWhisper().status === 'ready') {
     const text = await whisperHear(await toSamples16k(audio))
     if (!text) throw new Error('No te he oído. Repite.')
     return text
   }
-  void warmWhisper().catch(() => undefined)
   const local = window.petrolCoach?.listen
   if (local) {
     const r = await local(await toWav16k(audio))

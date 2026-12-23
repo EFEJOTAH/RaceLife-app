@@ -1,5 +1,5 @@
 // Gran Turismo 7 (PS4/PS5): la consola manda por UDP (puerto 33740) un paquete de 296 bytes cifrado con Salsa20 a quien le «salude» con una «A»
-// al puerto 33739 de la consola, cada pocos segundos. Aquí se descifra y se convierte al mismo formato de eventos que shm.ps1.
+// al puerto 33739 de la consola, cada pocos segundos. Aquí se descifra y se convierte al mismo formato de eventos que el lector (readers/*.cs).
 // Formato del paquete según la comunidad (no es oficial); sin verificar con una consola real.
 const dgram = require('node:dgram')
 

@@ -1,0 +1,103 @@
+/* Periféricos: tu volante de verdad en grande, girando contigo; al lado los pedales, y debajo los botones y tu equipo. */
+main:has(> .px) { max-width: 1760px; }
+.px { container: px / inline-size; font-variant-numeric: tabular-nums; }
+.px-grid { display: grid; gap: 14px; align-items: start; }
+.px .panel { margin: 0; }
+.px h2 { margin: 0; font-size: 1.35rem; }
+.px ul, .px ol { margin: 0; padding: 0; list-style: none; }
+.px dl, .px dd { margin: 0; }
+.px-col { display: grid; gap: 14px; min-width: 0; }
+.px-col:empty { display: none; }
+.px-buttons > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* ── el puesto: volante y pedales ── */
+.px-rig { display: grid; gap: 14px; overflow: hidden; background: radial-gradient(60% 62% at 50% 46%, #35363b, var(--surface) 78%); }
+.px-rig > header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.px-rig > header h2 { font-size: clamp(1.8rem, 4cqi, 2.6rem); line-height: 1; }
+.px-rig > header p { margin: 6px 0 0; color: #bdbbb2; }
+.px-rig > header .px-turn { margin: 0; font-size: 1.2rem; white-space: nowrap; }
+.px-turn b { color: var(--text); font-size: 2rem; line-height: 1; }
+.px-wheel { display: block; width: min(100%, 860px); margin: 0 auto; overflow: visible; }
+.px-wheel > g:first-child { transform-origin: 921.5px 720px; filter: drop-shadow(0 26px 22px rgba(0, 0, 0, 0.5)); }
+/* el mapa solo encaja con el volante recto: al girar se aparta */
+.px-wheel .map { transition: opacity 0.16s var(--ease-out); }
+.px-wheel.turned .map { opacity: 0; }
+.px-wheel .spot { fill: color-mix(in srgb, var(--lime) 35%, transparent); stroke: var(--lime); stroke-width: 8; }
+.px-wheel text { font: 700 44px var(--font); text-anchor: middle; dominant-baseline: central; fill: var(--on-lime); }
+.px-wheel .on circle { fill: var(--lime); }
+.px-wheel .done circle { fill: #2a3110; stroke: var(--lime); stroke-width: 5; }
+.px-wheel .done text { fill: var(--lime); }
+.px-none { margin: 0 auto; max-width: 52ch; font-size: 1.1rem; text-align: center; text-wrap: balance; }
+
+.px-pedals { display: grid; gap: 10px; }
+.px-pedals h3 { margin: 0; font-size: 1.1rem; }
+.px-pedal { display: grid; grid-template-columns: 112px minmax(0, 1fr) 48px; align-items: center; gap: 12px; font-weight: 600; }
+.px-pedal [role='meter'] { position: relative; height: 26px; overflow: hidden; border-radius: 7px; background: var(--field); }
+.px-pedal i { position: absolute; inset: 0 auto 0 0; width: var(--v); background: var(--fill); }
+.px-pedal b { font-size: 1.5rem; line-height: 1; text-align: right; }
+.px-pedal.gas { --fill: #2ee06a; }
+.px-pedal.brake { --fill: #ff5347; }
+.px-pedal.clutch { --fill: #3f9fe8; }
+.px-pedal.hand { --fill: #ffb02e; }
+
+/* ── botones ── */
+.px-buttons dl { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 12px 0 16px; }
+.px-buttons dt { color: var(--muted); }
+.px-buttons dd { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.px-buttons .now { min-width: 3.2ch; color: var(--lime); }
+.px-buttons ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.px-buttons li { display: grid; place-items: center; height: 40px; border-radius: 7px; background: var(--surface-2); color: var(--muted); font-weight: 700; }
+.px-buttons .done { background: color-mix(in srgb, var(--lime) 20%, var(--surface)); color: var(--lime); }
+.px-buttons .down { background: var(--lime); color: var(--on-lime); }
+
+/* ── ejes ── */
+.px-axes ul { margin-top: 8px; }
+.px-axes li { display: grid; grid-template-columns: minmax(96px, 150px) minmax(40px, 1fr) 54px 160px auto; align-items: center; gap: 14px; min-height: 60px; }
+.px-axes li + li { border-top: 1px solid var(--line); }
+.px-axes span { display: grid; line-height: 1.2; }
+.px-axes small { overflow: hidden; color: var(--muted); font-size: 0.95rem; white-space: nowrap; text-overflow: ellipsis; }
+.px-axes i { height: 10px; overflow: hidden; border-radius: 4px; background: var(--field); }
+.px-axes u { display: block; height: 100%; background: var(--lime); }
+.px-axes em { font-style: normal; font-weight: 700; text-align: right; }
+.px-axes label { display: flex; align-items: center; gap: 8px; min-height: 44px; white-space: nowrap; }
+
+/* ── equipo, fuerza y programas ── */
+.px-gear ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 20px 24px; margin-top: 14px; }
+.px-gear li { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 16px; }
+.px-gear img { width: 112px; height: 112px; object-fit: contain; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.45)); }
+.px-gear li div { display: grid; gap: 1px; }
+.px-gear b { font-size: 1.3rem; line-height: 1.15; }
+.px-gear span { margin-bottom: 4px; }
+.px-gear small { color: var(--muted); font-size: 1rem; }
+.px-force dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0 32px; margin: 10px 0 14px; }
+.px-force dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.px-force dt { color: var(--muted); }
+.px-force dd { font-size: 1.15rem; font-weight: 700; white-space: nowrap; }
+.px-force p { margin: 0; }
+.px-programs li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; min-height: 60px; }
+.px-programs li + li { border-top: 1px solid var(--line); }
+.px-programs .notice { margin: 10px 0 0; }
+
+@container px (max-width: 620px) {
+  .px-rig > header { flex-direction: column; gap: 6px; }
+  .px-wheel { width: 118%; margin-inline: -9%; } /* las columnas de números van pegadas a los bordes */
+  .px-pedal { grid-template-columns: 92px minmax(0, 1fr) 40px; }
+  .px-axes li { grid-template-columns: minmax(0, 1fr) 54px; gap: 6px 12px; padding: 12px 0; }
+  .px-axes i { grid-column: 1 / -1; grid-row: 2; }
+}
+@container px (min-width: 1250px) {
+  .px-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .px-rig { grid-column: 1 / -1; grid-template: 'head head' auto 'wheel pedals' auto / minmax(0, 1fr) 360px; column-gap: 40px; }
+  .px-rig > header { grid-area: head; }
+  .px-wheel { grid-area: wheel; }
+  .px-rig > :is(.px-pedals, .px-none) { grid-area: pedals; align-self: center; }
+  .px-rig > .px-pedals ~ .px-none { align-self: end; }
+  /* con sitio, barras de pie como los pedales */
+  .px-pedals { grid-template: auto minmax(0, 460px) / repeat(auto-fit, minmax(70px, 1fr)); gap: 18px; }
+  .px-pedals h3 { grid-column: 1 / -1; text-align: center; font-size: 1.3rem; }
+  .px-pedal { grid-template: auto minmax(0, 1fr) auto / 1fr; justify-items: center; height: 460px; }
+  .px-pedal b { grid-row: 1; font-size: 2.2rem; }
+  .px-pedal [role='meter'] { grid-row: 2; width: 100%; max-width: 92px; height: 100%; border-radius: 10px; }
+  .px-pedal span { grid-row: 3; }
+  .px-pedal i { inset: auto 0 0; width: auto; height: var(--v); }
+}

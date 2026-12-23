@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'preact/hooks'
+import { readText, writeText } from '../../lib/store'
 import { syncWithPc } from '../../sync/lan'
+import { Notice, type Msg } from '../shared/Notice'
 
 const KEY = 'petrolapp-sync-code'
-const read = () => { try { return localStorage.getItem(KEY) ?? '' } catch { return '' } }
 
 /** Sincronización con el iPhone por la red local: en Windows enseña la dirección y el código; en el iPhone, el botón de sincronizar. */
 export function SyncPanel() {
   const [host, setHost] = useState<{ url?: string; setupUrl?: string; secure: boolean; code: string }>()
-  const [code, setCode] = useState(read())
-  const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
+  const [code, setCode] = useState(() => readText(KEY) ?? '')
+  const [msg, setMsg] = useState<Msg>()
   const [busy, setBusy] = useState(false)
   // la primera vez el certificado tarda unos segundos en crearse: se vuelve a preguntar hasta que esté
   useEffect(() => {
@@ -47,9 +48,7 @@ export function SyncPanel() {
   async function go() {
     setBusy(true)
     setMsg(undefined)
-    try {
-      localStorage.setItem(KEY, code.trim())
-    } catch { /* sin almacenamiento: se escribe cada vez */ }
+    writeText(KEY, code.trim())
     try {
       const r = await syncWithPc(code)
       setMsg({ ok: true, text: `Sincronizado. Del PC llegaron o se actualizaron ${r.vehicles} coches, ${r.activities} actividades y ${r.circuits} circuitos.` })
@@ -64,10 +63,10 @@ export function SyncPanel() {
     <section class="panel" aria-label="Sincronizar con el PC">
       <h2>Sincronizar con el PC</h2>
       <p class="muted">Con la app de Windows abierta y el iPhone en la misma wifi: lo del iPhone pasa al PC y lo del PC al iPhone, sin borrar nada.</p>
-      {msg && <p class={msg.ok ? 'notice ok' : 'notice bad'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+      <Notice msg={msg} />
       <div class="form">
-        <label>Código del PC (Ajustes → iPhone)
-          <input inputMode="numeric" autocomplete="off" maxLength={6} value={code} onInput={(e) => setCode((e.currentTarget as HTMLInputElement).value)} />
+        <label>Código del PC (Ajustes → Copias y sincronización)
+          <input inputMode="numeric" autocomplete="off" maxLength={6} value={code} onInput={(e) => setCode(e.currentTarget.value)} />
         </label>
       </div>
       <div class="actions"><button class="primary" onClick={go} disabled={busy || code.trim().length < 6}>{busy ? 'Sincronizando…' : 'Sincronizar con el PC'}</button></div>

@@ -1,0 +1,24 @@
+/* vuelta de reconocimiento: la pantalla a oscuras menos lo que se explica, y al lado una hoja de la libreta del copiloto */
+.tour { --ink-pen: #22408f; position: fixed; inset: 0; z-index: 90; overflow: hidden; animation: tour-in 0.25s var(--ease-out) backwards; }
+.tour-spot { position: absolute; border-radius: 16px; box-shadow: 0 0 0 3px var(--lime), 0 0 0 200vmax rgba(5, 5, 6, 0.74); transition: left 0.32s var(--ease-out), top 0.32s var(--ease-out), width 0.32s var(--ease-out), height 0.32s var(--ease-out); }
+.tour-spot.off { left: 50%; top: 50%; width: 0; height: 0; box-shadow: 0 0 0 200vmax rgba(5, 5, 6, 0.74); }
+.tour-note { position: absolute; top: 0; left: 0; width: min(370px, calc(100vw - 24px)); padding: 40px 20px 18px 50px; color: #232326; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 16px 22px rgba(0, 0, 0, 0.5)); transition: transform 0.32s var(--ease-out); }
+/* hoja de libreta de espiral: agujeros arriba, margen rojo y renglones */
+.tour-note::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, transparent 38px, rgba(200, 60, 60, 0.45) 38px 39.5px, transparent 39.5px), repeating-linear-gradient(transparent 0 25px, rgba(70, 110, 190, 0.2) 25px 26px), url('/art/welcome/paper.webp') 120px 60px / 700px auto, #f3efe2; background-blend-mode: normal, normal, multiply; -webkit-mask: radial-gradient(circle 4.5px at 9px 11px, transparent 4px, #000 4.6px) 0 0 / 18px 22px repeat-x, linear-gradient(#000, #000) 0 22px / 100% 100% no-repeat; mask: radial-gradient(circle 4.5px at 9px 11px, transparent 4px, #000 4.6px) 0 0 / 18px 22px repeat-x, linear-gradient(#000, #000) 0 22px / 100% 100% no-repeat; }
+.tour-page { animation: tour-page 0.28s var(--ease-out) backwards; }
+.tour-page p { margin: 0; }
+.tour-km { display: flex; align-items: center; gap: 8px; color: var(--ink-pen); font: 400 1.15rem/1 var(--hand); }
+.tour-km .wel-sym { flex: none; width: 34px; height: 34px; margin-left: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tour-page h2 { margin: 8px 0 6px; color: #17150f; font: 700 1.55rem/1.1 var(--font); text-wrap: balance; }
+.tour-page #tour-text { color: #33322e; font-size: 1.08rem; font-weight: 500; line-height: 1.42; text-wrap: pretty; }
+/* lo automático va con el subrayador lima: se reconoce de una hoja a otra */
+.tour-page .tour-auto { margin-top: 10px; color: #17150f; font-size: 1.08rem; font-weight: 600; line-height: 1.42; text-wrap: pretty; }
+.tour-auto mark { margin-left: -5px; padding: 1px 6px; background: linear-gradient(100deg, transparent 1%, rgba(198, 242, 46, 0.95) 4%, rgba(198, 242, 46, 0.85) 95%, transparent 99%); color: inherit; font-weight: 700; }
+.tour-go { display: flex; align-items: center; gap: 6px; margin-top: 16px; }
+.tour-go button { min-height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: 9px; background: none; box-shadow: none; color: #4a4943; font-weight: 600; }
+.tour-go .tour-next { margin-left: auto; padding: 0 20px; background: #17150f; color: #f4f2ea; font-weight: 700; }
+.tour-go button:focus-visible { outline: 3px solid var(--ink-pen); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .tour-go button:hover { background: rgba(23, 21, 15, 0.09); } .tour-go .tour-next:hover { background: #35332b; } }
+@media (prefers-reduced-motion: reduce) { .tour-spot, .tour-note { transition: none; } .tour-page { animation-name: tour-in; } }
+@keyframes tour-in { from { opacity: 0; } }
+@keyframes tour-page { from { opacity: 0; transform: translateX(14px); } }

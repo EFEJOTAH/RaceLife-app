@@ -1,6 +1,7 @@
 import { stagesIn } from './stages'
 import { categoryKey } from './taxonomy'
 import type { Activity, ActivityKind, Vehicle } from './types'
+import { nameKey } from '../lib/text'
 
 export interface Filters {
   from?: string
@@ -60,14 +61,6 @@ export function missingNote(t: Totals): string | undefined {
   return parts.length ? parts.join(' · ') : undefined
 }
 
-export function splitByVehicleType(acts: Activity[], vehicles: Vehicle[], stageIds?: ReadonlySet<string>): { real: Totals; virtual: Totals } {
-  const type = new Map(vehicles.map((v) => [v.id, v.type]))
-  return {
-    real: totals(acts.filter((a) => type.get(a.vehicleId) === 'real'), stageIds),
-    virtual: totals(acts.filter((a) => type.get(a.vehicleId) === 'virtual'), stageIds),
-  }
-}
-
 export function byVehicle(acts: Activity[], vehicles: Vehicle[], stageIds?: ReadonlySet<string>): Array<{ vehicleId: string } & Totals> {
   return vehicles
     .map((v) => ({ vehicleId: v.id, ...totals(acts.filter((a) => a.vehicleId === v.id), stageIds) }))
@@ -123,16 +116,15 @@ export function mostUsedVehicle(
 
 /** Las marcas más usadas: las que suman más actividades (a igualdad, más kilómetros). «Seat» y «SEAT» son la misma marca. */
 export function byMake(acts: Activity[], vehicles: Vehicle[]): Array<{ make: string; count: number; km: number }> {
-  const key = (m: string) => m.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '')
   const makeOf = new Map(vehicles.map((v) => [v.id, v.make.trim()]))
   const groups = new Map<string, { make: string; count: number; km: number }>()
   for (const a of acts) {
     const make = makeOf.get(a.vehicleId)
     if (!make) continue // actividad de un vehículo borrado
-    const g = groups.get(key(make)) ?? { make, count: 0, km: 0 }
+    const g = groups.get(nameKey(make)) ?? { make, count: 0, km: 0 }
     g.count += 1
     g.km += a.distanceKm ?? 0
-    groups.set(key(make), g)
+    groups.set(nameKey(make), g)
   }
   return [...groups.values()].sort((x, y) => y.count - x.count || y.km - x.km || x.make.localeCompare(y.make, 'es'))
 }

@@ -6,8 +6,6 @@ import type { Sample } from './run'
  * MotionSim, u OutSim en versiones antiguas (puerto 4445: posición). No manda tiempos de vuelta ni el nombre del mapa: las vueltas
  * se detectan por la posición.
  */
-export const BEAMNG_GAUGE_PORT = 4444
-export const BEAMNG_SIM_PORT = 4445
 export const BEAMNG_SIM = 'BeamNG.drive'
 
 export interface OutGauge {

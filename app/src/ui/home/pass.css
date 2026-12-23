@@ -1,0 +1,57 @@
+/* Perfil y panel de Inicio */
+.avatar { flex: none; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--f1); }
+/* ---- Editar perfil: tarjeta propia, sin que los campos se salgan de la columna ---- */
+.profile-edit { display: grid; gap: 16px; min-width: 0; padding: 18px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: var(--radius); box-shadow: inset 0 2px 0 var(--f1), 0 10px 30px rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.profile-edit > * { min-width: 0; }
+.profile-edit .actions button { flex: 1; }
+.avatar-edit { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.avatar-actions { display: grid; gap: 8px; min-width: 0; justify-items: center; }
+/* ---- Marco de la foto de perfil y ajuste de la imagen ---- */
+.photo-adjust { display: grid; gap: 10px; justify-items: center; min-width: 0; }
+.photo-frame { position: relative; overflow: hidden; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; background: var(--field); border: 2px solid var(--f1); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px color-mix(in srgb, var(--f1) 60%, transparent), 0 12px 28px rgba(0, 0, 0, 0.5); }
+.photo-frame:active { cursor: grabbing; }
+.photo-frame:focus-visible { outline: 2px solid var(--f1-fg); outline-offset: 7px; }
+.zoom-field { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; width: 100%; max-width: 220px; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+/* misma forma en el editor y en la tarjeta: lo que se encuadra es lo que se ve */
+.avatar, .photo-frame { border-radius: 26%; }
+.avatar { box-shadow: none; border-width: 1px; }
+.profile-edit h2 { margin: 0; font: 700 1.2rem var(--font); letter-spacing: 0.02em; }
+.photo-frame img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.avatar.empty { display: grid; place-items: center; background: var(--field); color: var(--muted); font: 700 1.6rem var(--font); }
+.profile-edit .field { display: grid; gap: 6px; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.profile-edit .actions { margin: 0; display: flex; gap: 8px; }
+.profile-edit .field input { width: 100%; min-width: 0; max-width: 100%; font-size: 1rem; color: var(--text); }
+.zoom-field input[type=range] { width: 100%; min-width: 0; accent-color: var(--f1); }
+.xp .profile-edit { position: absolute; z-index: 4; inset: 6px 6px auto; max-height: calc(100% - 12px); overflow: auto; margin: 0; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7); background: #15120d; }
+/* ---- el pase: cartel impreso dentro de una funda rígida de carbono, colgado de su cinta (piezas de scripts/render-pass.cjs) ----
+   todo va en las unidades del cartel (500 × 760): la funda ocupa 570 × 890 y el cartel empieza en 35, 95 */
+.pass { position: relative; container-type: inline-size; width: 100%; max-width: clamp(300px, calc((100dvh - 60px) * 0.52), 780px); margin: 0 auto; }
+.pass-sleeve { --tx: 0; --ty: 0; position: relative; margin-top: 31cqw; padding: 16.667% 6.14% 6.14%; transform: perspective(1100px) rotateY(calc(var(--tx) * 11deg)) rotateX(calc(var(--ty) * -8deg)); transform-origin: 50% 5.6%; }
+.pass-holder { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45)) drop-shadow(0 22px 26px rgba(0, 0, 0, 0.55)); }
+.pass-hanger { position: absolute; z-index: 4; left: 21.93%; bottom: 139.47cqw; width: 56.14%; pointer-events: none; filter: drop-shadow(4px 9px 7px rgba(0, 0, 0, 0.45)); }
+.poster { position: relative; }
+.poster > svg { display: block; width: 100%; height: auto; }
+/* el metacrilato: reflejo del estudio que cruza el cartel al inclinarlo, y la sombra del marco */
+.poster::after { content: ''; position: absolute; z-index: 3; inset: 0; pointer-events: none; box-shadow: inset 0 6px 10px rgba(0, 0, 0, 0.55), inset 3px 0 6px rgba(0, 0, 0, 0.35), inset -2px 0 5px rgba(0, 0, 0, 0.25); background:
+  linear-gradient(112deg, transparent 36%, rgba(255, 255, 255, 0.2) 36.3%, rgba(255, 255, 255, 0.07) 46%, transparent 46.3% 48%, rgba(255, 255, 255, 0.1) 48.2%, rgba(255, 255, 255, 0.05) 50.4%, transparent 50.6%) calc(78% + var(--tx) * 45% + var(--ty) * 14%) 50% / 300% 100% no-repeat,
+  radial-gradient(60% 34% at calc(20% - var(--tx) * 30%) calc(2% - var(--ty) * 12%), rgba(255, 255, 255, 0.22), transparent); }
+.poster text { font-family: var(--font); font-weight: 600; font-variant-numeric: tabular-nums; }
+.poster .bold { font-weight: 700; }
+.poster text.soft { fill: #cfe3e6; }
+.poster text.faint { fill: #4b4a42; }
+.poster text.logo { font-family: var(--stencil); font-weight: 400; }
+.poster text.hand { font-family: var(--hand); font-weight: 400; }
+.poster .ride { filter: drop-shadow(0 10px 7px rgba(0, 0, 0, 0.6)); }
+/* tu nivel: sello de papel holográfico troquelado en dientes, que cambia de color al inclinar el pase */
+.pass-seal { --foil: conic-gradient(from calc(var(--tx) * 150deg + var(--ty) * 90deg), #7feaff, #a48bff, #ff86d6, #ffd95e, #8dffa0, #7feaff, #a48bff, #ff93b4, #ffee83, #7feaff); position: absolute; z-index: 2; right: 3.6%; top: 22.6%; width: 20.4%; aspect-ratio: 1; rotate: 9deg; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55)); }
+.pass-seal::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(112deg, rgba(255, 255, 255, 0.28) 0 1px, transparent 1px 3px), radial-gradient(circle at calc(34% - var(--tx) * 40%) calc(26% - var(--ty) * 40%), rgba(255, 255, 255, 0.9), transparent 42%), var(--foil); clip-path: polygon(100.0% 50.0%, 96.3% 55.2%, 98.7% 61.1%, 94.0% 65.4%, 95.0% 71.7%, 89.5% 74.8%, 89.1% 81.2%, 83.0% 83.0%, 81.2% 89.1%, 74.8% 89.5%, 71.7% 95.0%, 65.4% 94.0%, 61.1% 98.7%, 55.2% 96.3%, 50.0% 100.0%, 44.8% 96.3%, 38.9% 98.7%, 34.6% 94.0%, 28.3% 95.0%, 25.2% 89.5%, 18.8% 89.1%, 17.0% 83.0%, 10.9% 81.2%, 10.5% 74.8%, 5.0% 71.7%, 6.0% 65.4%, 1.3% 61.1%, 3.7% 55.2%, 0.0% 50.0%, 3.7% 44.8%, 1.3% 38.9%, 6.0% 34.6%, 5.0% 28.3%, 10.5% 25.2%, 10.9% 18.8%, 17.0% 17.0%, 18.8% 10.9%, 25.2% 10.5%, 28.3% 5.0%, 34.6% 6.0%, 38.9% 1.3%, 44.8% 3.7%, 50.0% 0.0%, 55.2% 3.7%, 61.1% 1.3%, 65.4% 6.0%, 71.7% 5.0%, 74.8% 10.5%, 81.2% 10.9%, 83.0% 17.0%, 89.1% 18.8%, 89.5% 25.2%, 95.0% 28.3%, 94.0% 34.6%, 98.7% 38.9%, 96.3% 44.8%); }
+.pass-seal svg { position: absolute; inset: 6%; width: 88%; height: 88%; }
+.seal-digit { fill: #fff; }
+/* zonas tocables y controles, en las coordenadas del dibujo */
+.pass-hot { position: absolute; left: 2.4%; width: 95.2%; }
+.pass-hot.car { top: 25%; height: 54.4%; }
+.pass-hot.stats { top: 81%; height: 17.4%; }
+.pass-hot:is(:hover, :focus-visible) { outline: 3px solid var(--lime); outline-offset: -3px; }
+.xp-me { position: absolute; z-index: 1; left: 6.2%; top: 4.35%; width: 21.6%; height: 16.84%; min-height: 0; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: #101113; transform: rotate(-3deg); box-shadow: none; }
+.xp-me :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.xp .profile-edit { position: absolute; z-index: 4; inset: 6px 6px auto; max-height: calc(100% - 12px); overflow: auto; margin: 0; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7); background: #15120d; }

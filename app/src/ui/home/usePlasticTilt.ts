@@ -1,8 +1,5 @@
 import type { RefObject } from 'preact'
 import { useEffect } from 'preact/hooks'
-import type { HardwareScene } from './clipHardware'
-import { lanyardLayout } from './lanyardLayout'
-import { paintGloss } from './plasticGloss'
 
 export type Tilt = { x: number; y: number }
 
@@ -21,78 +18,16 @@ export function tiltFromOrientation(gamma: number, beta: number, base: { gamma: 
 type OrientationPermission = { requestPermission?: () => Promise<'granted' | 'denied'> }
 
 /**
- * Las fundas de plástico de los pases se inclinan en 3D y la luz se mueve por ellas como en un objeto de verdad:
- * con el ratón (PC), con el dedo mientras lo apoyas y con el giroscopio al inclinar el móvil (iOS lo pide la primera vez que tocas un pase).
- * Escribe --tx y --ty (de -1 a 1) en cada .pass-sleeve para el CSS y pinta el brillo 3D del plástico (plasticGloss) en su canvas.
- * Si el sistema reduce el movimiento, el brillo se pinta igual pero la funda no se mueve.
+ * El pase se inclina en 3D y la luz se mueve por su cristal como en un objeto de verdad: con el ratón (PC), con el dedo mientras lo
+ * apoyas y con el giroscopio al inclinar el móvil (iOS lo pide la primera vez que tocas el pase).
+ * Escribe --tx y --ty (de -1 a 1) en .pass-sleeve; el resto es CSS. Si el sistema reduce el movimiento, no se mueve.
  */
-/**
- * Coloca el cordón como en DiRT 2 a partir de las proporciones de lanyardLayout (escaladas al ancho de la ranura): la ranura y la costura
- * de la funda, el lienzo del herraje 3D y los dos lados de la cinta, que bajan en V hasta la costura del ojo del giratorio.
- * Devuelve la altura de la costura dentro de la funda y lo que necesita el render 3D.
- */
-function placeLanyard(sleeve: HTMLElement): { seam: number; scene?: HardwareScene; canvas?: HTMLCanvasElement } {
-  const pass = sleeve.parentElement
-  const clip = pass?.querySelector<HTMLElement>(':scope > .pass-clip')
-  const straps = pass ? [...pass.querySelectorAll<HTMLElement>(':scope > .pass-strap')] : []
-  const ws = Math.min(110, sleeve.offsetWidth * 0.26) // el ancho del agujero (CSS: 26%, máx. 110px)
-  const lay = lanyardLayout(ws, straps[0]?.offsetWidth || 40)
-  // el pase deja sitio arriba para el mosquetón, el giratorio y la costura, pero solo si sobra alto en la ventana:
-  // si la tarjeta ya llena la pantalla, manda la tarjeta y el enganche se corta por arriba
-  if (pass) {
-    pass.style.paddingTop = ''
-    const extra = Math.min(-lay.top + 14 - sleeve.offsetTop, innerHeight - pass.offsetHeight - 24)
-    if (extra > 0) pass.style.paddingTop = `${parseFloat(getComputedStyle(pass).paddingTop) + extra}px`
-  }
-  sleeve.style.setProperty('--slot', `${lay.slotY}px`)
-  sleeve.style.setProperty('--seam', `${lay.slotY + 15}px`)
-  const canvas = clip?.querySelector<HTMLCanvasElement>('.clip-3d') ?? undefined
-  if (!clip || !canvas) return { seam: lay.slotY + 15 }
-  const cx = sleeve.offsetLeft + sleeve.offsetWidth / 2 // centro de la ranura en el pase
-  const pad = Math.max(8, ws * 0.15)
-  const w = ws + 2 * pad
-  const top = sleeve.offsetTop + lay.top - pad
-  Object.assign(clip.style, { left: `${cx - w / 2}px`, marginLeft: '0', top: `${top}px`, width: `${w}px`, height: `${lay.bottom - lay.top + 2 * pad}px` })
-  for (const strap of straps)
-    Object.assign(strap.style, { left: `${cx + lay.hookX - strap.offsetWidth / 2}px`, marginLeft: '0', top: `${sleeve.offsetTop + lay.top + 3 - strap.offsetHeight}px` })
-  const hole = getComputedStyle(sleeve, '::before')
-  return { seam: lay.slotY + 15, canvas, scene: { lay, x: w / 2, y: pad - lay.top, holeH: parseFloat(hole.height) || 11 } }
-}
-
-// Three.js solo se descarga cuando hay un pase en pantalla
-let hardware: Promise<typeof import('./clipHardware')> | undefined
-
-function paintHardware(canvas: HTMLCanvasElement, scene: HardwareScene, tilt: Tilt) {
-  hardware ??= import('./clipHardware')
-  void hardware.then((m) => canvas.parentElement?.classList.toggle('gl3d', m.paintClip(canvas, scene, { tx: tilt.x, ty: tilt.y })))
-}
-
-export function usePlasticTilt(root: RefObject<HTMLElement | null>, deps: string) {
+export function usePlasticTilt(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = root.current
-    if (!el) return
-    const sleeves = new Map<HTMLElement, { now: Tilt; to: Tilt; seed: number }>()
-    el.querySelectorAll<HTMLElement>('.pass-sleeve').forEach((s, i) => sleeves.set(s, { now: { x: 0, y: 0 }, to: { x: 0, y: 0 }, seed: 1 + i * 0.37 }))
-    const paint = (s: HTMLElement, t: { now: Tilt; seed: number }) => {
-      const canvas = s.querySelector<HTMLCanvasElement>('.pass-gloss')
-      if (!canvas) return
-      const { seam, scene, canvas: hw } = placeLanyard(s)
-      s.classList.toggle('gl', paintGloss(canvas, { tx: t.now.x, ty: t.now.y, seed: t.seed, seam, radius: 12 }))
-      if (scene && hw) paintHardware(hw, scene, t.now)
-    }
-    // se repinta si cambia la funda o el pase entero (p. ej. la funda baja respecto a la anilla)
-    const sized = new ResizeObserver((entries) =>
-      entries.forEach((e) => {
-        const s = (e.target as HTMLElement).matches('.pass-sleeve') ? (e.target as HTMLElement) : (e.target as HTMLElement).querySelector<HTMLElement>(':scope > .pass-sleeve')
-        const t = s && sleeves.get(s)
-        if (s && t) paint(s, t)
-      }),
-    )
-    sleeves.forEach((_, s) => {
-      sized.observe(s)
-      if (s.parentElement) sized.observe(s.parentElement)
-    })
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => sized.disconnect()
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const sleeves = new Map<HTMLElement, { now: Tilt; to: Tilt }>()
+    el.querySelectorAll<HTMLElement>('.pass-sleeve').forEach((s) => sleeves.set(s, { now: { x: 0, y: 0 }, to: { x: 0, y: 0 } }))
     let frame = 0
     // cada fotograma se acerca a su objetivo (suavizado); se para solo cuando todo está quieto
     const tick = () => {
@@ -106,7 +41,6 @@ export function usePlasticTilt(root: RefObject<HTMLElement | null>, deps: string
         moving = true
         s.style.setProperty('--tx', t.now.x.toFixed(3))
         s.style.setProperty('--ty', t.now.y.toFixed(3))
-        paint(s, t)
       }
       frame = moving ? requestAnimationFrame(tick) : 0
     }
@@ -154,7 +88,6 @@ export function usePlasticTilt(root: RefObject<HTMLElement | null>, deps: string
     el.addEventListener('pointerup', lift)
     el.addEventListener('pointercancel', lift)
     return () => {
-      sized.disconnect()
       cancelAnimationFrame(frame)
       removeEventListener('deviceorientation', orient)
       el.removeEventListener('pointermove', move)
@@ -163,5 +96,5 @@ export function usePlasticTilt(root: RefObject<HTMLElement | null>, deps: string
       el.removeEventListener('pointerup', lift)
       el.removeEventListener('pointercancel', lift)
     }
-  }, [deps])
+  }, [])
 }

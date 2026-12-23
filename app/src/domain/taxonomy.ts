@@ -1,4 +1,5 @@
 import type { Circuit, Vehicle } from './types'
+import { plain } from '../lib/text'
 
 /** Categorías de la primera versión: los datos antiguos las guardan con estas claves y se siguen enseñando en español. */
 const LEGACY_CATEGORY_LABEL: Record<string, string> = {
@@ -20,12 +21,7 @@ const LEGACY_CATEGORY_LABEL: Record<string, string> = {
 const MAX_SIMULATORS = 10
 
 /** Sin mayúsculas, sin tildes y sin espacios de los bordes: «Camión» y «camion» son lo mismo. */
-const fold = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim()
+const fold = (s: string) => plain(s).trim()
 
 /** Nombre para enseñar: las claves antiguas en español, y lo escrito a mano tal cual. */
 export function categoryLabel(category?: string): string {

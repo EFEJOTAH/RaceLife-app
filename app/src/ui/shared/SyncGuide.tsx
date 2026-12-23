@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { GUIDES, syncGame, type SyncGame, type SyncResult } from '../../telemetry/sync'
-import './syncGuide.css'
 
 /** Sincroniza y, si no sale solo, abre la guía de ese simulador. */
 export function useSync() {

@@ -11,7 +11,7 @@ const KM_PER_MI = 1.609344
 const L_PER_GAL = 3.785411784
 
 export const num = (n: number, d = 0) => n.toLocaleString('es-ES', { maximumFractionDigits: d })
-export const money = (n: number, game: TruckGame) => (game === 'ETS2' ? `${num(n)} €` : `$${num(n)}`)
+export const money = (n: number, game: TruckGame, d = 0) => (game === 'ETS2' ? `${num(n, d)} €` : `$${num(n, d)}`)
 
 export const toUnit = (km: number, u: Units) => (u.distance === 'mi' ? km / KM_PER_MI : km)
 export const fromUnit = (v: number, u: Units) => (u.distance === 'mi' ? v * KM_PER_MI : v)

@@ -1,23 +1,14 @@
 // Cámara a bordo: con el interruptor encendido graba la ventana del juego mientras conduces y guarda un vídeo por vuelta, solo en este PC.
+import { readText, writeText } from '../lib/store'
 export type LapVideo = { ms: number; at: number; /** ms de vídeo antes de que empiece la vuelta */ offsetMs: number; blob: Blob }
 
 const KEY = 'racelife.onboard'
 const KEEP = 8
 const IDLE_MS = 15_000
 
-export function onboardOn(): boolean {
-  try {
-    return localStorage.getItem(KEY) === '1'
-  } catch {
-    return false
-  }
-}
+export const onboardOn = (): boolean => readText(KEY) === '1'
 export function setOnboard(on: boolean): void {
-  try {
-    localStorage.setItem(KEY, on ? '1' : '0')
-  } catch {
-    // sin almacenamiento no hay cámara a bordo
-  }
+  writeText(KEY, on ? '1' : '0')
   if (!on) stopAll()
 }
 export const onboardAvailable = (): boolean => typeof window !== 'undefined' && !!window.petrolCoach?.screenId
@@ -121,3 +112,10 @@ export async function findLapVideo(ms: number, at: number): Promise<LapVideo | u
     req.onerror = () => reject(req.error)
   }).finally(() => db.close())
 }
+
+/** Borra todos los vídeos guardados. */
+export const clearLapVideos = (): Promise<void> =>
+  new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase('racelife-onboard')
+    req.onsuccess = req.onerror = req.onblocked = () => resolve()
+  })

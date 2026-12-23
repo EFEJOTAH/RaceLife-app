@@ -1,20 +1,6 @@
 // Fotos reales (Wikimedia Commons, licencia libre) del camión que conduces y del tipo de remolque que llevas.
 import { useEffect, useState } from 'preact/hooks'
 import { commonsSearchUrl, pickCommonsImage, type CommonsImage } from '../lib/commons'
-import type { TrailerKind } from './look'
-
-const TRAILER_QUERY: Record<TrailerKind, string> = {
-  lona: 'curtainsider semi-trailer truck filetype:bitmap',
-  frigo: 'refrigerated semi-trailer truck filetype:bitmap',
-  cisterna: 'tanker semi-trailer truck filetype:bitmap',
-  plataforma: 'flatbed semi-trailer truck filetype:bitmap',
-  contenedor: 'container semi-trailer truck filetype:bitmap',
-  madera: 'logging truck trailer filetype:bitmap',
-  volquete: 'tipper semi-trailer truck filetype:bitmap',
-  coches: 'car transporter truck filetype:bitmap',
-  gondola: 'lowboy semi-trailer truck filetype:bitmap',
-}
-export const trailerQuery = (kind: TrailerKind) => TRAILER_QUERY[kind]
 
 const found = new Map<string, Promise<CommonsImage | undefined>>()
 

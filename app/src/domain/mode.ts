@@ -1,7 +1,7 @@
 // El interruptor Real / Virtual: qué secciones y qué datos se ven en cada modo.
 import type { Activity, Circuit, Vehicle, VehicleType } from './types'
 
-/** Las secciones y herramientas que solo tienen sentido en un modo; las que no salen aquí están en los dos. */
+/** Las secciones que solo tienen sentido en un modo; las que no salen aquí están en los dos. */
 const ONLY: Record<string, VehicleType> = { crono: 'real', sesion: 'virtual', directo: 'virtual', camiones: 'virtual', mods: 'virtual', combustible: 'virtual', tramos: 'virtual' }
 
 export const sectionInMode = (route: string, mode: VehicleType) => (ONLY[route] ?? mode) === mode

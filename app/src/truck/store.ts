@@ -1,15 +1,18 @@
-// Guardado de las entregas, la empresa y los ajustes de camiones, y el estado en directo.
+// Guardado de las entregas y los ajustes de camiones, y el estado en directo.
 import { db } from '../db/db'
 import { getMeta, setMeta } from '../db/repo'
-import { addFree, applyEvent, jobKey, localDate, track, type Delivery, type Job, type TruckEvent, type TruckGame, type TruckMode, type TruckSample } from './logbook'
+import { addFree, applyEvent, jobKey, track, type Delivery, type Job, type TruckEvent, type TruckGame, type TruckMode, type TruckSample } from './logbook'
 import { METRIC, type Units } from './units'
+import { isoDay } from '../lib/format'
+
+// ── Empresa, encargos propios, muro y convoyes ──
+// Datos de pantallas que ya no existen: nada los usa, pero lo guardado sigue viajando en la copia de seguridad.
 
 export interface Company {
   name: string
   about: string
   rules: string
   founded: string
-  /** Metas de kilómetros (0 = sin meta). */
   monthKm: number
   yearKm: number
   country?: string
@@ -19,7 +22,6 @@ export interface Company {
   monthAts?: number
   monthWot?: number
 }
-/** Encargo que te pones tú; se da por hecho al entregar algo que encaje. */
 export interface Order {
   id: string
   from: string
@@ -27,10 +29,8 @@ export interface Order {
   cargo: string
   game?: TruckGame
   km?: number
-  /** AAAA-MM-DD: el último día que vale. */
   expires?: string
   note?: string
-  /** El que has aceptado y estás haciendo (solo uno). */
   active?: boolean
   doneBy?: string
 }
@@ -41,10 +41,8 @@ export interface Post {
   pinned?: boolean
   image?: string
 }
-export const SERVERS = ['Oficial', 'TruckersMP', 'HaulMP', 'TrucklineMP'] as const
 export interface Convoy {
   id: string
-  /** AAAA-MM-DDTHH:mm, hora local. */
   at: string
   game: TruckGame
   server: string
@@ -54,34 +52,19 @@ export interface Convoy {
   about: string
   people: string
 }
-export interface Driver {
-  about: string
-  discord: string
-  truckersmp: string
-  steam: string
-}
 export interface TruckSettings {
   updatedAt: number
   company: Company
   orders: Order[]
   posts?: Post[]
   convoys?: Convoy[]
-  driver?: Driver
-}
-
-export const emptySettings = (): TruckSettings => ({ updatedAt: 0, company: { name: '', about: '', rules: '', founded: '', monthKm: 0, yearKm: 0 }, orders: [], posts: [], convoys: [] })
-export const getSettings = async () => (await getMeta<TruckSettings>('truck')) ?? emptySettings()
-export async function saveSettings(patch: (s: TruckSettings) => Partial<TruckSettings>): Promise<void> {
-  await db.transaction('rw', db.meta, async () => {
-    const s = await getSettings()
-    await setMeta('truck', { ...s, ...patch(s), updatedAt: Math.max(Date.now(), s.updatedAt + 1) })
-  })
+  driver?: { about: string; discord: string; truckersmp: string; steam: string }
 }
 
 // ── Ajustes de este aparato (no viajan en la copia: llevan los enlaces secretos de Discord) ──
 
 export const OVERLAY_FIELDS = [
-  ['speed', 'Velocidad y límite'], ['route', 'Origen y destino'], ['cargo', 'Carga'], ['distance', 'Distancia'], ['damage', 'Daños'], ['order', 'Encargo aceptado'],
+  ['speed', 'Velocidad y límite'], ['route', 'Origen y destino'], ['cargo', 'Carga'], ['distance', 'Distancia'], ['damage', 'Daños'],
 ] as const
 export type OverlayField = (typeof OVERLAY_FIELDS)[number][0]
 export const OVERLAY_POSITIONS = [['tl', 'Arriba izquierda'], ['tc', 'Arriba centro'], ['tr', 'Arriba derecha'], ['bl', 'Abajo izquierda'], ['bc', 'Abajo centro'], ['br', 'Abajo derecha']] as const
@@ -118,21 +101,6 @@ export const setNote = (id: string, note: string) =>
     d.note = note
     d.updatedAt = Math.max(Date.now(), d.updatedAt + 1)
   })
-
-const same = (a: string, b: string) => !a.trim() || a.trim().toLowerCase() === b.trim().toLowerCase()
-export const expired = (o: Order, today = localDate(Date.now())) => !o.doneBy && !!o.expires && o.expires < today
-export const orderFits = (o: Order, d: Delivery) =>
-  !o.doneBy && !expired(o, d.date) && (!o.game || o.game === d.game) && !!o.to.trim() && same(o.to, d.to) && same(o.from, d.from) && same(o.cargo, d.cargo)
-
-export async function saveDelivery(d: Delivery): Promise<void> {
-  await db.deliveries.put(d)
-  if (d.status !== 'entregado') return
-  await saveSettings((s) => {
-    // si encaja el que tienes aceptado, es ese
-    const hit = s.orders.find((o) => o.active && orderFits(o, d)) ?? s.orders.find((o) => orderFits(o, d))
-    return hit ? { orders: s.orders.map((o) => (o === hit ? { ...o, doneBy: d.id, active: false } : o)) } : {}
-  })
-}
 
 // ── En directo ──────────────────────────────────────────────────────────────
 
@@ -180,7 +148,7 @@ async function driveFree(m: TruckSample, now: number): Promise<void> {
   const odo = freeOdo === undefined ? 0 : m.odo - freeOdo
   freeAt = now
   freeOdo = m.odo
-  const id = `libre-${localDate(now)}-${m.game}`
+  const id = `libre-${isoDay(now)}-${m.game}`
   if (freeId !== id) {
     await flushFree()
     freeId = id
@@ -226,7 +194,7 @@ async function handle(m: TruckMessage, now: number): Promise<void> {
     if (r.delivery) closed = job?.key
     job = r.job
     force = true
-    if (r.delivery) await saveDelivery(r.delivery)
+    if (r.delivery) await db.deliveries.put(r.delivery)
     publish({ job, ...(r.delivery ? { last: r.delivery } : {}) })
   }
   if (force || now - savedAt > 5000) {

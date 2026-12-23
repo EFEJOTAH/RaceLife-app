@@ -312,7 +312,7 @@ function createAcr({ root, game, paks }) {
     return paks
   }
 
-  async function install(id, name, stageJson, collision, objects, onStep = () => {}) {
+  async function install(id, name, stageJson, collision, objects, onStep = (_step) => {}) {
     try {
       return await build(id, name, stageJson, collision, objects, onStep)
     } catch (e) {

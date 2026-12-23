@@ -6,6 +6,8 @@ import { words, type Wheel } from './engineerWords'
 import { heatOf, tyreWindowFor, type TyreWindow } from './tyreWindow'
 import { wheelAnswer } from './wheelAnswer'
 import { myClass } from './live'
+import { plain } from '../lib/text'
+import { dec, fmtSec } from '../lib/format'
 
 export interface Facts {
   /** vueltas de la sesión que cuentan, de la más antigua a la última (ms) */
@@ -41,8 +43,7 @@ export interface Facts {
 export const HELP =
   'Eso no lo tengo en los datos del juego. Pregúntame por: tus tiempos de vuelta, qué haces mal, cada curva, los rivales de delante y detrás, el compuesto, la gasolina, el desgaste, las temperaturas y presiones, el clima, los daños, tus trompos y bloqueos, o cómo va la velocidad.'
 
-const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-const secs = (ms: number) => (Math.abs(ms) / 1000).toFixed(1).replace('.', ',')
+const secs = (ms: number) => fmtSec(ms, 1)
 const WHEELS = ['delantera izquierda', 'delantera derecha', 'trasera izquierda', 'trasera derecha']
 const WHEEL_CODES: Wheel[] = ['FL', 'FR', 'RL', 'RR']
 
@@ -71,7 +72,7 @@ export function localAnswer(question: string, f: Facts): string | undefined {
   if (has(/radio check|prueba de radio|me (copias|escuchas|oyes|recibes)|se me (oye|escucha)|(copias|me oyes)\b/) && q.split(' ').length <= 6) return 'Te copio, alto y claro.'
   if (has(/^(gracias|entendido|recibido|copiado|copiao|vale|de acuerdo|perfecto|ok|okey)\b/) && q.split(' ').length <= 3) return 'Recibido.'
   if (has(/\b(box|boxes|boxs)\b.*\b(ahora|esta vuelta|ya|entro)\b|\b(entro|voy a entrar|meto el coche|paro) (a |en |en los )?(boxes|pit|ya)/)) {
-    const fuel = c && c.fuel > 0.05 && c.fuel < 500 ? ` Llevas ${c.fuel.toFixed(1).replace('.', ',')} litros.` : ''
+    const fuel = c && c.fuel > 0.05 && c.fuel < 500 ? ` Llevas ${dec(c.fuel)} litros.` : ''
     const heat = fits(c?.core, 5, 250) ? ` Neumáticos entre ${Math.round(Math.min(...c.core))} y ${Math.round(Math.max(...c.core))} grados.` : ''
     return `Recibido, entras a boxes.${fuel}${heat}`
   }
@@ -107,7 +108,7 @@ export function localAnswer(question: string, f: Facts): string | undefined {
   if (f.fuelPlan && has(/(gasolina|combustible|litros).*(consum|necesit|hace falta|echar|echo|meter|repostar|ahorr)|(consum|necesit|echar|echo|repostar|ahorr).*(gasolina|combustible|litros)|\bconsumo\b|cuantas paradas|ahorrar/)) {
     const n = Number(/(\d+)\s*vueltas/.exec(plain(q))?.[1]) || undefined
     const s = f.fuelPlan(n)
-    const l = (v: number) => v.toFixed(1).replace('.', ',')
+    const l = (v: number) => dec(v)
     if (s.perLap === undefined) return s.noBurn ? 'No detecto consumo de combustible: el juego no lo está bajando.' : 'Aún no he medido tu consumo: hacen falta dos vueltas seguidas sin repostar.'
     const base = `Consumes ${l(s.perLap)} litros por vuelta de media, entre ${l(s.min ?? s.perLap)} y ${l(s.max ?? s.perLap)}.`
     if (!n || s.toFinish === undefined) return `${base} Dime para cuántas vueltas y te digo cuánto necesitas.`
@@ -118,14 +119,14 @@ export function localAnswer(question: string, f: Facts): string | undefined {
   }
   if (has(/(cuantas|para cuantas) vueltas.*(gasolina|combustible|llego|llega|queda)|autonomia|(gasolina|combustible).*(vueltas|llega|alcanza)|(cuando|que vuelta|en que vuelta).*(parada|parar|repost|entrar|entro|boxes|pit)|(parada|boxes|pit).*(cuando|que vuelta)/)) {
     if (!c || !(c.fuel > 0.05 && c.fuel < 500)) return 'No me llega el combustible del juego ahora mismo.'
-    const litres = c.fuel.toFixed(1).replace('.', ',')
+    const litres = dec(c.fuel)
     if (f.fuelLaps !== undefined && f.lapsDone !== undefined) {
       const left = Math.floor(f.fuelLaps)
       return `Te quedan ${litres} litros, para unas ${left} vueltas con tu consumo. Llevas ${f.lapsDone} vueltas hechas: como tarde, entra a boxes al acabar la vuelta ${f.lapsDone + left}.`
     }
     return f.fuelLaps !== undefined ? `Te quedan ${litres} litros, para unas ${Math.floor(f.fuelLaps)} vueltas con tu consumo.` : `Te quedan ${litres} litros. Aún no he medido tu consumo por vuelta: hacen falta una o dos vueltas completas.`
   }
-  if (has(/gasolina|combustible|litros/)) return c && c.fuel > 0.05 && c.fuel < 500 ? `Llevas ${c.fuel.toFixed(1).replace('.', ',')} litros.` : c ? 'No me llega el combustible del juego ahora mismo.' : NO_CAR
+  if (has(/gasolina|combustible|litros/)) return c && c.fuel > 0.05 && c.fuel < 500 ? `Llevas ${dec(c.fuel)} litros.` : c ? 'No me llega el combustible del juego ahora mismo.' : NO_CAR
   if (has(/desgaste|gastad|estado de (las )?(ruedas|gomas|neumaticos)|vida de (las )?(ruedas|gomas|neumaticos)|cuanta goma/)) {
     if (!fits(c?.wear, 1, 100)) return c ? 'El juego no me da el desgaste de las ruedas ahora mismo.' : NO_CAR
     const w = c.wear

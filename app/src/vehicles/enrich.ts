@@ -1,6 +1,6 @@
 import { countryForMake, normalizeCountry } from '../domain/countries'
 import type { Vehicle } from '../domain/types'
-import type { VehicleInfo } from '../ai/groq'
+import type { VehicleInfo } from '../ai/cars'
 
 export interface PngImage {
   bytes: ArrayBuffer

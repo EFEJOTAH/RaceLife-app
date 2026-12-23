@@ -1,5 +1,6 @@
 // Lo que el ingeniero aprende de ti sin IA: en qué curvas te sales o trompeas, por qué y con cuánto margen. Se guarda por circuito y coche.
 import type { IncidentEvent } from '../analysis/incidents'
+import { putRecord, readRecord } from '../lib/store'
 
 export interface Spot {
   /** veces que ha pasado */
@@ -47,29 +48,13 @@ export function spotsText(l: Learned): string | undefined {
   return `Donde más se te va: ${top.map(({ n, s }) => `la curva ${n}, ${s.n} ${s.n === 1 ? 'vez' : 'veces'}${topCause(s) ? ` por ${CAUSE[topCause(s) as string]}` : ''}`).join('; ')}.`
 }
 
-function all(): Record<string, Learned> {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, Learned>) : {}
-  } catch {
-    return {}
-  }
-}
-
-export const loadLearned = (combo: string): Learned => all()[combo] ?? {}
+export const loadLearned = (combo: string): Learned => readRecord<Learned>(KEY)[combo] ?? {}
 
 /** Apunta el suceso, lo guarda y devuelve lo que hay que añadir al aviso. */
 export function recordIncident(combo: string, e: IncidentEvent): string | undefined {
   if (e.corner === undefined) return undefined
-  const store = all()
-  const learned = store[combo] ?? {}
+  const learned = loadLearned(combo)
   const spot = learnSpot(learned[e.corner], e)
-  delete store[combo] // se vuelve a meter al final: se tiran primero las combinaciones que hace más que no usas
-  store[combo] = { ...learned, [e.corner]: spot }
-  try {
-    localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(store).slice(-MAX))))
-  } catch {
-    // sin almacenamiento: lo aprendido dura hasta cerrar la app
-  }
+  putRecord(KEY, combo, { ...learned, [e.corner]: spot }, MAX)
   return repeatNote(spot)
 }

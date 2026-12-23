@@ -5,13 +5,14 @@ import { countryCodeFromName } from '../../domain/countries'
 import { byMode } from '../../domain/mode'
 import { PLACE_SORTS, shownPlaces, type PlaceSort } from '../../domain/places'
 import type { Circuit } from '../../domain/types'
-import '../../places.css'
 import { ActivityForm } from '../activities/ActivityForm'
 import { CircuitForm } from './CircuitForm'
 import { CircuitSheet } from './CircuitSheet'
 import { getMode } from '../shared/mode'
 import { PLACES, placeHref, usePlace } from '../shared/nav'
 import { PlaceCard } from './PlaceCard'
+import { Pick } from '../shared/Pick'
+import { lend, morph } from '../../lib/morph'
 import { SearchBox } from '../shared/SearchBox'
 import { useLive } from '../session/useLive'
 
@@ -33,8 +34,13 @@ export function Circuits() {
   useEffect(() => { setView({ kind: 'list' }); setSim('') }, [place, mode])
 
   if (!allCircuits || !allActivities || !allVehicles) return null
-  const { circuits, activities, vehicles } = byMode(getMode(), allVehicles, allActivities, allCircuits)
+  const { circuits, activities } = byMode(getMode(), allVehicles, allActivities, allCircuits)
   const toList = () => setView({ kind: 'list' })
+  /** La foto de la tarjeta crece hasta ser la de la ficha. */
+  const openSheet = (id: string, card: Element) => {
+    const back = lend(card.querySelector('.loc-art'), 'place')
+    void morph(() => { scrollTo(0, 0); setView({ kind: 'sheet', id }) }, () => !!document.querySelector('.track-shot')).then(back)
+  }
 
   if (view.kind === 'form') {
     return <CircuitForm circuit={view.circuit} kind={place.kind} onDone={toList} />
@@ -84,13 +90,13 @@ export function Circuits() {
 
   return (
     <section class="locs">
-      <header class="locs-top">
-        <span>
+      <header class="bar">
+        <h1>Localizaciones</h1>
+        <span class="bar-actions">
           {circuits.length > 0 && <button onClick={completeAll} disabled={bulk?.busy}>{bulk?.busy ? 'Completando…' : 'Completar con IA'}</button>}
           <button class="primary" onClick={() => setView({ kind: 'form' })}>Añadir</button>
         </span>
       </header>
-      <h1>Localizaciones</h1>
       <nav class="locs-kinds" aria-label="Tipo de localización">
         {PLACES.map((p) => (
           <a key={p.slug} href={placeHref(p.slug)} aria-current={p === place ? 'true' : undefined}>
@@ -100,7 +106,7 @@ export function Circuits() {
       </nav>
       {bulk && <p class={bulk.busy ? 'notice' : 'notice ok'} role="status">{bulk.text}</p>}
       {circuits.length > 0 && (
-        <div class="locs-tools">
+        <div class="filters">
           <SearchBox value={query} onInput={setQuery} label="Buscar por nombre" />
           <label>
             Orden
@@ -108,15 +114,7 @@ export function Circuits() {
               {Object.entries(PLACE_SORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
-          {sims.length > 0 && (
-            <label>
-              Simulador
-              <select value={sim} onChange={(e) => setSim(e.currentTarget.value)}>
-                <option value="">Todos</option>
-                {sims.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </label>
-          )}
+          <Pick label="Simulador" all="Todos" options={sims} value={sim || undefined} onChange={(v) => setSim(v ?? '')} />
           <label>
             Vista
             <select value={layout} onChange={(e) => setLayout(e.currentTarget.value)}>
@@ -138,7 +136,7 @@ export function Circuits() {
         <ul class={`locs-grid${layout === 'list' ? ' list' : ''}`}>
           {shown.map((c) => (
             <li key={c.id}>
-              <PlaceCard circuit={c} activities={activities.filter((a) => a.circuitId === c.id)} vehicles={vehicles} onOpen={() => setView({ kind: 'sheet', id: c.id })} />
+              <PlaceCard circuit={c} activities={activities.filter((a) => a.circuitId === c.id)} onOpen={(card) => openSheet(c.id, card)} />
             </li>
           ))}
         </ul>

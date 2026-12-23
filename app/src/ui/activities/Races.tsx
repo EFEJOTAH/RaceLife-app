@@ -1,11 +1,10 @@
 // Estadísticas › Carreras: el palmarés, las copas y la clasificación final de cada qualy y carrera que se haya corrido.
 import { useState } from 'preact/hooks'
-import './races.css'
 import { deleteResults, listResults } from '../../db/repo'
 import { career, classOf, classPlace, classSize, cups, weekends, type Result, type Weekend } from '../../domain/results'
 import { fmtLapTime } from '../../domain/lapTime'
 import { useLive } from '../session/useLive'
-import { Tower, type TowerCar } from '../live/Live'
+import { Tower, type TowerCar } from '../live/Tower'
 
 const SHORT: Record<string, string> = { hyper: 'HY', lmp2: 'LMP2', lmp3: 'LMP3' }
 const day = (at: number) => new Date(at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -33,7 +32,7 @@ function Table({ result }: { result: Result }) {
   })
   return (
     <div class="live sheet">
-      <Tower cars={cars} race={race} final title={`${race ? 'Carrera' : 'Qualy'} · ${result.done ? 'clasificación final' : 'sin terminar'}`} />
+      <Tower cars={cars} race={race} final title={`${race ? 'Carrera' : 'Qualy'}, ${result.done ? 'clasificación final' : 'sin terminar'}`} />
     </div>
   )
 }

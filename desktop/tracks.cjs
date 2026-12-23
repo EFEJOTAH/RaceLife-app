@@ -20,7 +20,7 @@ function installTrack(content, id, files) {
   if (fs.existsSync(dir) && !fs.existsSync(path.join(dir, MARK))) throw new Error(`Ya hay una pista «${id}» que no es de RaceLife. Cambia el nombre.`)
   fs.mkdirSync(dir, { recursive: true })
   // la ficha primero: si algo falla a medias, la carpeta sigue siendo nuestra y se puede rehacer o borrar
-  for (const f of [...files].sort((a, b) => (b.path === MARK) - (a.path === MARK))) {
+  for (const f of [...files].sort((a, b) => Number(b.path === MARK) - Number(a.path === MARK))) {
     const to = path.join(dir, f.path)
     fs.mkdirSync(path.dirname(to), { recursive: true })
     fs.writeFileSync(to, f.data)
