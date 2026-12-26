@@ -79,7 +79,7 @@ export function detectCorners(p: LapProfile): Corner[] {
     } else apexes.push(i)
   }
 
-  return apexes.map((a, k) => {
+  const found = apexes.map((a, k) => {
     let pk = Math.max(0, a - look)
     for (let i = pk; i <= a; i++) if (sp[i] > sp[pk]) pk = i
     let bs = pk
@@ -107,6 +107,8 @@ export function detectCorners(p: LapProfile): Corner[] {
     }
     return { n: k + 1, brakeStart: bs, brakeEnd: Math.min(be, apexA), apex: a, end: Math.max(end, Math.min(n - 1, a + 2)) }
   })
+  // donde empieza la frenada siguiente se acaba esta curva: sin eso, el mismo tiempo contaría en las dos
+  return found.map((c, k) => ({ ...c, end: Math.max(c.apex, Math.min(c.end, found[k + 1]?.brakeStart ?? c.end)) }))
 }
 
 function metrics(p: LapProfile, c: Corner): CornerMetrics {
@@ -120,14 +122,14 @@ function metrics(p: LapProfile, c: Corner): CornerMetrics {
 }
 
 /** Tiempo extra (+) o ganado (−) entre dos puntos de la pista, frente a la referencia. */
-const lossBetween = (lap: LapProfile, ref: LapProfile, from: number, to: number) => {
+export const lossBetween = (lap: LapProfile, ref: LapProfile, from: number, to: number) => {
   const last = Math.min(lap.t.length, ref.t.length) - 1
   const a = Math.min(from, last)
   const b = Math.min(to, last)
   return lap.t[b] - lap.t[a] - (ref.t[b] - ref.t[a])
 }
 
-const PHASE_NAME: Record<PhaseName, string> = { braking: 'la frenada', entry: 'la entrada', apex: 'el vértice', exit: 'la salida' }
+export const PHASE_NAME: Record<PhaseName, string> = { braking: 'la frenada', entry: 'la entrada', apex: 'el vértice', exit: 'la salida' }
 
 function tips(lap: CornerMetrics, ref: CornerMetrics, phases: Record<PhaseName, number>): string[] {
   const out: string[] = []
@@ -183,7 +185,7 @@ const NO_LOSS: Record<PhaseName, number> = { braking: 0, entry: 0, apex: 0, exit
 /** Lo que cuesta una curva frente a la de referencia, y en qué parte de ella. */
 export function insightOf(lap: LapProfile, ref: LapProfile, c: Corner, r?: Corner): CornerInsight {
   const base = { n: c.n, startM: c.brakeStart * lap.step, apexM: c.apex * lap.step, endM: c.end * lap.step, lap: metrics(lap, c) }
-  if (!r) return { ...base, lossMs: 0, phases: NO_LOSS, tips: ['Esta curva no aparece en la vuelta de referencia.'] }
+  if (!r) return { ...base, lossMs: lossBetween(lap, ref, c.brakeStart, c.end), phases: NO_LOSS, tips: ['Esta curva no aparece en la vuelta de referencia.'] }
   const apexA = Math.max(c.brakeStart, c.apex - 2)
   const apexB = Math.min(lap.speed.length - 1, c.apex + 2)
   const phases = {

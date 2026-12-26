@@ -1,7 +1,8 @@
+import { trainLap } from '../analysis/training'
 import { kindFromTrace } from '../domain/circuitShape'
 import { getActivity, getCircuit, listActivities, listCircuitActivities, listCircuits, listLapTraces, listVehicles, saveActivity, saveCircuit, saveLapTrace, saveVehicle } from '../db/repo'
 import { toLatLon, type GpsLap } from '../domain/gpsLap'
-import type { Activity, Circuit } from '../domain/types'
+import { AUTO_NOTE, type Activity, type Circuit } from '../domain/types'
 import { simplifyTrace, type LatLon } from '../lib/geo'
 import { AC_SIM, carFromId, trackName, type AcLap, type AcSession } from './ac'
 import { modelOf, putGamePhoto, putTrackPhoto } from './gamePhotos'
@@ -158,7 +159,7 @@ export async function recordLap(lap: AcLap, session: AcSession | undefined, now 
   const date = isoDay(now)
   const candidates = circuitId ? await listCircuitActivities(circuitId) : await listActivities()
   const open = candidates.find((a) => a.vehicleId === vehicle.id && a.circuitId === circuitId && a.date === date && a.simulator === sim && (a.lapTimes?.length ?? 0) < MAX_LAPS)
-  const base = open ?? { vehicleId: vehicle.id, date, kind: 'circuit' as const, simulator: sim, notes: 'Registrada automáticamente por la telemetría.', ...(circuitId ? { circuitId } : {}) }
+  const base = open ?? { vehicleId: vehicle.id, date, kind: 'circuit' as const, simulator: sim, notes: AUTO_NOTE, ...(circuitId ? { circuitId } : {}) }
   const saved = await saveActivity({
     ...base,
     ...(partial ? {} : withLap(open, lap.ms, run)),
@@ -167,22 +168,22 @@ export async function recordLap(lap: AcLap, session: AcSession | undefined, now 
   })
   // los datos de conducción de la vuelta, para compararla después con tu mejor vuelta
   if (!partial && run?.profile && circuitId && saved.lapTimes) {
-    await saveLapTrace({ id: crypto.randomUUID(), activityId: saved.id, lap: saved.lapTimes.length, circuitId, vehicleId: vehicle.id, ms: lap.ms, date, at: Date.now(), profile: run.profile })
+    const at = Date.now()
+    trainLap({ circuitId, vehicleId: vehicle.id, at, profile: run.profile }) // antes de guardarla: la pantalla se repinta al guardar
+    await saveLapTrace({ id: crypto.randomUUID(), activityId: saved.id, lap: saved.lapTimes.length, circuitId, vehicleId: vehicle.id, ms: lap.ms, date, at, profile: run.profile, cond: run.cond })
   }
   return saved
 }
 
-/** Los tiempos, sectores y consumo medio de la actividad con una vuelta más. */
+/** Los tiempos, sectores y consumo de la actividad con una vuelta más. */
 function withLap(open: Activity | undefined, ms: number, run?: LapRun): Partial<Activity> {
   const before = open?.lapTimes ?? []
   const lapTimes = [...before, ms]
   const out: Partial<Activity> = { lapTimes, laps: lapTimes.length }
   // sectores alineados con las vueltas: las anteriores sin sectores llevan []
   if (run?.sectors || open?.sectors) out.sectors = [...before.map((_, i) => open?.sectors?.[i] ?? []), run?.sectors ?? []]
-  if (run?.fuelL) {
-    const n = open?.fuelPerLap ? before.length : 0
-    out.fuelPerLap = round(((open?.fuelPerLap ?? 0) * n + run.fuelL) / (n + 1), 2)
-  }
+  // el consumo va con su vuelta: una media de toda la sesión mezclaría las rápidas con las lentas, que gastan menos
+  if (run?.fuelL || open?.lapFuel) out.lapFuel = [...before.map((_, i) => open?.lapFuel?.[i] ?? 0), run?.fuelL ?? 0]
   return out
 }
 

@@ -12,7 +12,7 @@ import { getMode } from '../shared/mode'
 import { PLACES, placeHref, usePlace } from '../shared/nav'
 import { PlaceCard } from './PlaceCard'
 import { Pick } from '../shared/Pick'
-import { lend, morph } from '../../lib/morph'
+import { enter, leave, lend, shuffle } from '../../lib/morph'
 import { SearchBox } from '../shared/SearchBox'
 import { useLive } from '../session/useLive'
 
@@ -36,23 +36,33 @@ export function Circuits() {
   if (!allCircuits || !allActivities || !allVehicles) return null
   const { circuits, activities } = byMode(getMode(), allVehicles, allActivities, allCircuits)
   const toList = () => setView({ kind: 'list' })
-  /** La foto de la tarjeta crece hasta ser la de la ficha. */
+  const open = (next: View) => void enter(() => setView(next))
+  const back = () => void leave(toList)
+  /** La foto de la tarjeta crece hasta ser la de la ficha, y al volver encoge hasta su tarjeta. */
   const openSheet = (id: string, card: Element) => {
-    const back = lend(card.querySelector('.loc-art'), 'place')
-    void morph(() => { scrollTo(0, 0); setView({ kind: 'sheet', id }) }, () => !!document.querySelector('.track-shot')).then(back)
+    const off = lend(card.querySelector('.loc-art'), 'place')
+    void enter(() => setView({ kind: 'sheet', id }), () => !!document.querySelector('.track-shot > :first-child:not(.empty)')).then(off)
+  }
+  const closeSheet = (id: string) => {
+    let off: (() => void) | undefined
+    void leave(toList, () => {
+      const art = document.querySelector(`[data-place="${CSS.escape(id)}"] .loc-art`)
+      if (art) off ??= lend(art, 'place')
+      return !!art
+    }).then(() => off?.())
   }
 
   if (view.kind === 'form') {
-    return <CircuitForm circuit={view.circuit} kind={place.kind} onDone={toList} />
+    return <CircuitForm circuit={view.circuit} kind={place.kind} onDone={back} />
   }
   if (view.kind === 'log') {
-    return <ActivityForm circuitId={view.id} onSaved={toList} onCancel={toList} />
+    return <ActivityForm circuitId={view.id} onSaved={back} onCancel={back} />
   }
   if (view.kind === 'sheet') {
     const circuit = circuits.find((c) => c.id === view.id)
     if (circuit) {
       return (
-        <CircuitSheet circuit={circuit} onBack={toList} onLog={() => setView({ kind: 'log', id: circuit.id })} onEdit={() => setView({ kind: 'form', circuit })} />
+        <CircuitSheet circuit={circuit} onBack={() => closeSheet(circuit.id)} onLog={() => open({ kind: 'log', id: circuit.id })} onEdit={() => open({ kind: 'form', circuit })} />
       )
     }
     // el circuito se borró: vuelve a la lista
@@ -86,6 +96,7 @@ export function Circuits() {
 
   const shown = shownPlaces(circuits, activities, { kind: place.kind, sim, text: query, sort })
   const sims = [...new Set(circuits.flatMap((c) => c.sim ?? []))].sort()
+  const list = () => document.querySelector('.locs-grid')
   const filtering = query !== '' || sim !== ''
 
   return (
@@ -94,7 +105,7 @@ export function Circuits() {
         <h1>Localizaciones</h1>
         <span class="bar-actions">
           {circuits.length > 0 && <button onClick={completeAll} disabled={bulk?.busy}>{bulk?.busy ? 'Completando…' : 'Completar con IA'}</button>}
-          <button class="primary" onClick={() => setView({ kind: 'form' })}>Añadir</button>
+          <button class="primary" onClick={() => open({ kind: 'form' })}>Añadir</button>
         </span>
       </header>
       <nav class="locs-kinds" aria-label="Tipo de localización">
@@ -110,14 +121,14 @@ export function Circuits() {
           <SearchBox value={query} onInput={setQuery} label="Buscar por nombre" />
           <label>
             Orden
-            <select value={sort} onChange={(e) => setSort(e.currentTarget.value as PlaceSort)}>
+            <select value={sort} onChange={(e) => { const to = e.currentTarget.value as PlaceSort; void shuffle(list(), () => setSort(to)) }}>
               {Object.entries(PLACE_SORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </label>
           <Pick label="Simulador" all="Todos" options={sims} value={sim || undefined} onChange={(v) => setSim(v ?? '')} />
           <label>
             Vista
-            <select value={layout} onChange={(e) => setLayout(e.currentTarget.value)}>
+            <select value={layout} onChange={(e) => { const to = e.currentTarget.value; void shuffle(list(), () => setLayout(to)) }}>
               <option value="grid">Cuadrícula</option>
               <option value="list">Lista</option>
             </select>
@@ -129,13 +140,13 @@ export function Circuits() {
           {filtering ? (
             <>Ninguna coincide. <button onClick={() => { setQuery(''); setSim('') }}>Quitar filtros</button></>
           ) : (
-            <>Aún no hay nada aquí.<button class="primary cta" onClick={() => setView({ kind: 'form' })}>Añadir una localización</button></>
+            <>Aún no hay nada aquí.<button class="primary cta" onClick={() => open({ kind: 'form' })}>Añadir una localización</button></>
           )}
         </p>
       ) : (
         <ul class={`locs-grid${layout === 'list' ? ' list' : ''}`}>
           {shown.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} data-place={c.id}>
               <PlaceCard circuit={c} activities={activities.filter((a) => a.circuitId === c.id)} onOpen={(card) => openSheet(c.id, card)} />
             </li>
           ))}

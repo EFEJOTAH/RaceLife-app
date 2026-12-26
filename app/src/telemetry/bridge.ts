@@ -9,6 +9,7 @@ import { coachCar, coachDrive, coachRivals } from './coach'
 import { fillGamePhotos } from './gamePhotos'
 import { createKeeper, meetCar, sessionOf } from './keeper'
 import { onPositions, onSample, onStandings, type LiveCar, type SessionInfo } from './live'
+import './pitwall' // sigue la sesión vuelta a vuelta aunque no tengas Sesión abierta
 import { radioDriving, startRadio } from './radio'
 import { createRbr, RBR_SIM } from './rbr'
 import { recordResults } from './results'
@@ -25,7 +26,7 @@ type GameEvent =
   | TruckMessage
   | ({ type: 'car'; game: string } & CarData)
   | { type: 'status'; game?: string | null }
-  | { type: 'lap'; game: string; lap: number; ms: number; car?: string; track?: string; sectors?: number[]; at?: number }
+  | { type: 'lap'; game: string; lap: number; /** 0 = vuelta anulada */ ms: number; car?: string; track?: string; sectors?: number[]; at?: number }
   | { type: 'standings'; game: string; track?: string; session?: SessionInfo; cars: LiveCar[] }
   | ({ type: 'rivalLap' } & RivalLap)
   | { type: 'rivals'; game: string; ts?: number; p?: number[]; r: number[] }
@@ -124,6 +125,11 @@ export function startTelemetry(): void {
       case 'lap':
         if (!e.car) return
         meetCar(e.car, e.game)
+        if (!(e.ms > 0)) {
+          // anulada por salirse de la pista: ni se guarda ni tiene tiempo, pero ha gastado y la siguiente empieza de cero
+          run.skipLap()
+          return coachDrive({ type: 'lap' })
+        }
         return onLap({ ...e, car: e.car })
     }
   }

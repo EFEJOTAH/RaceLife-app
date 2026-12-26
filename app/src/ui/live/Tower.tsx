@@ -1,10 +1,15 @@
 // La torre de tiempos, con el aspecto de las de resistencia (WEC) y los colores de tiempos de F1:
 // morado = la mejor vuelta de la sesión, verde = la mejor de ese piloto. La usan Sesión y los resultados guardados.
-import { useEffect, useRef, useState } from 'preact/hooks'
-import { fmtLapTime } from '../../domain/lapTime'
+import type { ComponentChildren } from 'preact'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { fmtLapTime, fmtSector } from '../../domain/lapTime'
 import { classOf } from '../../domain/results'
-import type { LiveCar } from '../../telemetry/live'
+import { dec } from '../../lib/format'
+import { apart, type LiveCar } from '../../telemetry/live'
+import type { RaceView } from '../../telemetry/race'
 import { BrandLogo, logoFile } from '../garage/BrandLogo'
+import { useProfile } from '../home/ProfileCard'
+import { Roll } from './roll'
 import { WHEEL_NAMES, wearTone } from './wheels'
 
 const time = (ms: number) => (ms > 0 ? fmtLapTime(ms) : '—')
@@ -37,7 +42,7 @@ function Name({ name }: { name: string }) {
 }
 
 /** El neumático visto de lado, como en la retransmisión: goma negra, bandas del color del compuesto en el flanco, llanta e inicial. */
-function Tyre({ name }: { name: string }) {
+export function Tyre({ name }: { name: string }) {
   if (!name) return <span class="tyre none">—</span>
   const first = name.split('/')[0].trim()
   const key = /soft|bland/i.test(first) ? 'soft' : /medi/i.test(first) ? 'medium' : /hard|dur/i.test(first) ? 'hard' : /inter/i.test(first) ? 'inter' : /wet|lluv|rain/i.test(first) ? 'wet' : 'other'
@@ -53,10 +58,16 @@ function Tyre({ name }: { name: string }) {
   )
 }
 
+/** La placa de clase: el puesto sobre su color y el nombre al lado. */
+export function ClassPlate({ place, cls }: { place: number; cls: string }) {
+  const k = classOf(cls)
+  return <span class="cat" title={k.label}><em>{place}<i>º</i></em><b>{SHORT[k.key] ?? (k.label.replace(/^LM(?=GT)/, '') || '—')}</b></span>
+}
+
 const PIT = <b class="pit">PIT</b>
-const secs = (s: number) => s.toFixed(s < 10 ? 3 : 1)
+const secs = (s: number) => dec(s, s < 10 ? 3 : 1)
 /** Diferencia como en la torre de la tele: segundos, o vueltas si va doblado. */
-const behind = (s?: number, laps?: number) => (laps && laps > 0 ? `+${laps} V` : s !== undefined && s > 0 ? `+${secs(s)}` : '—')
+const behind = (s?: number, laps?: number) => (laps && laps > 0 ? `+${laps} V` : s !== undefined && s > 0 ? <Roll v={s} f={(n) => `+${secs(n)}`} /> : '—')
 
 /** Los tres sectores de la última vuelta con los colores de F1: morado el mejor de todos, verde el mejor suyo, amarillo lo demás. */
 function Sectors({ car, best }: { car: LiveCar; best: number[] }) {
@@ -75,7 +86,6 @@ const tone = (car: LiveCar, best: number[], i: number) => {
   const t = car.sec?.[i] ?? 0, own = car.own?.[i] ?? 0
   return t <= 0 ? 'no' : t <= best[i] ? 'purple' : own > 0 && t <= own ? 'green' : 'yellow'
 }
-const sector = (ms: number) => (ms <= 0 ? '—' : ms < 60_000 ? (ms / 1000).toFixed(3) : fmtLapTime(ms))
 
 /** La goma que le queda a un rival: manda la rueda más gastada; las cuatro salen al pasar por encima. */
 function Wear({ wheels }: { wheels?: number[] | null }) {
@@ -85,21 +95,47 @@ function Wear({ wheels }: { wheels?: number[] | null }) {
   return <span class={`rival-wear ${wearTone(left)}`} title={all} aria-label={all} style={{ '--v': left }}>{left}<small>%</small></span>
 }
 
+/** Lo que un coche es más lento o más rápido que tú por vuelta. */
+function Pace({ rate }: { rate?: number }) {
+  if (rate === undefined) return <>—</>
+  const text = `${dec(Math.abs(rate), 2)} s por vuelta más ${rate < 0 ? 'rápido' : 'lento'} que tú`
+  return <span class={Math.abs(rate) < 0.05 ? '' : rate < 0 ? 'faster' : 'slower'} title={text} aria-label={text}>{rate < 0 ? '−' : '+'}{dec(Math.abs(rate), 2)}</span>
+}
+/** Puestos ganados o perdidos desde la salida. */
+function Move({ n }: { n?: number }) {
+  if (!n) return null
+  const text = `${Math.abs(n)} ${Math.abs(n) === 1 ? 'puesto' : 'puestos'} ${n > 0 ? 'ganados' : 'perdidos'} desde la salida`
+  return <span class={n > 0 ? 'up' : 'down'} title={text} aria-label={text}>{n > 0 ? '▲' : '▼'}{Math.abs(n)}</span>
+}
+/** La distancia de cada coche contigo: con − los que llevas delante, con + los de detrás. */
+function toMe(c: LiveCar, me: LiveCar): { text: ComponentChildren; close: boolean } {
+  const { laps, s } = apart(me, c)
+  if (laps) return { text: `${laps < 0 ? '−' : '+'}${Math.abs(laps)} V`, close: false }
+  if (s === undefined) return { text: '—', close: false }
+  const sign = c.place < me.place ? '−' : '+'
+  return { text: <Roll v={Math.abs(s)} f={(n) => sign + secs(n)} />, close: Math.abs(s) < 1 }
+}
+
+const ROW = 42, ROW_MIN = 37 // alto de una fila y lo más que se aprieta
 export type TowerCar = LiveCar & { out?: string; gone?: boolean }
 
 /** La torre de tiempos. Con `final` es una clasificación guardada: sin última vuelta, con las vueltas completadas y quién abandonó. */
-export function Tower({ cars, race, final, title }: { cars: TowerCar[]; race: boolean; final?: boolean; title?: string }) {
-  const [only, setOnly] = useState<string>()
+export function Tower({ cars: given, race, final, title, view }: { cars: TowerCar[]; race: boolean; final?: boolean; title?: string; view?: Pick<RaceView, 'rates' | 'moves'> }) {
+  const [only, setOnly] = useState<string>(), pilot = useProfile()?.name
+  const cars = pilot ? given.map((c) => (c.me ? { ...c, name: pilot } : c)) : given // en mi fila, el nombre que me he puesto en la app
   const fastest = Math.min(...cars.map((c) => (c.best > 0 ? c.best : Infinity)))
   const best = [0, 1, 2].map((i) => Math.min(...cars.flatMap((c) => [c.sec?.[i] ?? 0, c.own?.[i] ?? 0]).filter((t) => t > 0), Infinity))
   const classes = [...new Map(cars.map((c) => [classOf(c.cls).key, classOf(c.cls).label])).entries()].filter(([, label]) => label)
   const filter = classes.some(([k]) => k === only) ? only : undefined
   const shown = filter ? cars.filter((c) => classOf(c.cls).key === filter) : cars
   const hasGaps = cars.some((c) => c.gap !== undefined)
+  // corriendo, lo que manda es la distancia contigo; la del líder sigue ahí tocando la cabecera
+  const [fromLead, setFromLead] = useState(false)
+  const me = cars.find((c) => c.me), chase = race && !final && hasGaps && me?.gap !== undefined, mine = chase && !fromLead
   const hasSecs = cars.some((c) => c.sec !== undefined) // aunque aún no haya tiempos: las columnas no aparecen y desaparecen
   const hasTyres = !final || cars.some((c) => c.tyre)
-  const hasFuel = !final && cars.some((c) => (c.fuel ?? -1) >= 0)
-  const hasWear = !final && cars.some((c) => c.wear)
+  const hasFuel = !final && cars.some((c) => !c.me && (c.fuel ?? -1) >= 0)
+  const hasWear = !final && cars.some((c) => !c.me && c.wear)
   const holder = cars.find((c) => c.best > 0 && c.best === fastest)
   const inClass = new Map<string, number>()
   const multi = classes.length > 1
@@ -107,19 +143,41 @@ export function Tower({ cars, race, final, title }: { cars: TowerCar[]; race: bo
   const box = useRef<HTMLDivElement>(null)
   const held = useRef(0)
   const hold = () => { held.current = Date.now() }
+  // si no caben todas, el alto de fila se ajusta para que entren filas enteras y ninguna quede a medias
+  const fit = () => {
+    const el = box.current, rows = el ? [...el.querySelectorAll('tbody tr')] : []
+    if (final || !el || !rows.length) return
+    el.style.removeProperty('--row')
+    const room = el.clientHeight - el.querySelector('thead')!.offsetHeight
+    if (rows.length * ROW <= room + 1) return
+    const h = room / Math.max(1, Math.floor(room / ROW_MIN)), at = rows.findIndex((r) => r.classList.contains('me'))
+    el.style.setProperty('--row', `${h}px`)
+    if (at >= 0 && Date.now() - held.current >= 8000) el.scrollTop = Math.round((at + 0.5) - room / h / 2) * h
+  }
+  useLayoutEffect(fit)
   useEffect(() => {
-    const el = box.current, row = el?.querySelector<HTMLElement>('tr.me')
-    if (final || !el || !row || Date.now() - held.current < 8000) return
-    const next = (row.nextElementSibling ?? row.previousElementSibling) as HTMLElement | null
-    const h = next ? Math.abs(next.offsetTop - row.offsetTop) : row.offsetHeight // en saltos de fila entera: ninguna queda a medias bajo la cabecera
-    el.scrollTop = Math.round((row.offsetTop - (el.clientHeight - h) / 2) / h) * h
+    const seen = new ResizeObserver(fit)
+    if (box.current) seen.observe(box.current)
+    return () => seen.disconnect()
+  }, [])
+  // quien cambia de puesto se desliza hasta su fila nueva, para que veas quién ha pasado a quién
+  const rows = useRef(new Map<string, number>())
+  useLayoutEffect(() => {
+    if (final || !box.current) return
+    const had = rows.current, now = new Map<string, number>(), still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    for (const tr of box.current.querySelectorAll<HTMLElement>('tbody tr')) {
+      const id = `${filter ?? ''}|${tr.dataset.id}`, was = had.get(id), top = tr.offsetTop
+      now.set(id, top)
+      if (was !== undefined && was !== top && !still) tr.animate([{ transform: `translateY(${was - top}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+    }
+    rows.current = now
   })
   // en prácticas y clasificación, como en la tele: cuánto más lenta es su mejor vuelta que la del líder y que la del de delante
-  const delta = (c: LiveCar, ref?: LiveCar) => (ref && c.best > 0 && ref.best > 0 && c.best >= ref.best ? `+${((c.best - ref.best) / 1000).toFixed(3)}` : '—')
+  const delta = (c: LiveCar, ref?: LiveCar) => (ref && c.best > 0 && ref.best > 0 && c.best >= ref.best ? `+${dec((c.best - ref.best) / 1000, 3)}` : '—')
   return (
-    <div class="tower">
+    <div class={`tower${chase ? ' chase' : ''}${final ? ' final' : ''}`}>
       <div class="title">
-        <h2>{title ?? (race ? 'Carrera' : 'Prácticas y clasificación')}</h2>
+        <h2>{title ?? (race ? 'Carrera' : 'Tiempos')}</h2>
         {multi ? (
           <div class="classes" role="group" aria-label="Categoría">
             <button type="button" aria-pressed={!filter} onClick={() => setOnly(undefined)}>General <em>{cars.length}</em></button>
@@ -129,16 +187,17 @@ export function Tower({ cars, race, final, title }: { cars: TowerCar[]; race: bo
             })}
           </div>
         ) : <span />}
-        <small>{shown.length} coches{shown.some((c) => c.pit) ? `, ${shown.filter((c) => c.pit).length} en boxes` : ''}</small>
+        <small>{[!multi && `${shown.length} coches`, shown.some((c) => c.pit) && `${shown.filter((c) => c.pit).length} en boxes`].filter(Boolean).join(', ')}</small>
+        {holder && <p class="fastest" title={`Vuelta rápida de ${holder.name}`}><b>Vuelta rápida</b><span>{holder.name}</span><em>{time(holder.best)}</em></p>}
       </div>
       <div class="scroll" ref={box} onWheel={hold} onPointerDown={hold}>
         <table>
           <thead>
             <tr>
-              <th>P</th>{multi && <th class="c-cat">Clase</th>}<th class="c-driver">Piloto</th><th class="c-make">Coche</th>{(!final || race) && <th class="c-laps">{final ? 'Vueltas' : 'Vuelta'}</th>}
-              {hasGaps && <><th>Dif.</th><th class="c-int">Int.</th></>}
+              <th>P</th>{multi && <th class="c-cat">Clase</th>}<th class="c-driver">Piloto</th><th class="c-make">Coche</th>{chase ? <th class="c-move" aria-label="Puestos ganados" /> : (!final || race) && <th class="c-laps">{final ? 'Vueltas' : 'Vuelta'}</th>}
+              {hasGaps && <>{chase ? <th class="c-gap"><button type="button" title="Cambiar entre la distancia contigo y con el líder" onClick={() => setFromLead(!fromLead)}>{mine ? 'Contigo' : 'Líder'}</button></th> : <th>Dif.</th>}{chase && <th class="c-pace" title="Segundos por vuelta contra ti en las últimas vueltas, solo en tu clase">Ritmo</th>}<th class="c-int">Int.</th></>}
               {hasSecs && <><th class="c-sec">Sectores</th><th class="c-s">S1</th><th class="c-s">S2</th><th class="c-s">S3</th></>}
-              {!final && <th>Última</th>}<th class="c-best">Mejor</th>{hasTyres && <th>Neum.</th>}{hasWear && <th class="c-rival">Goma</th>}{hasFuel && <th class="c-rival">Gas.</th>}
+              {!final && <th class="c-last">Última</th>}<th class="c-best">Mejor</th>{hasTyres && <th>Neum.</th>}{hasWear && <th class="c-rival">Goma</th>}{hasFuel && <th class="c-rival">Gas.</th>}
             </tr>
           </thead>
           <tbody>
@@ -148,25 +207,26 @@ export function Tower({ cars, race, final, title }: { cars: TowerCar[]; race: bo
               inClass.set(k.key, pos)
               const battle = race && !!c.int && c.int > 0 && c.int < 1 && !c.intLaps && c.place > 1
               return (
-                <tr key={c.id} class={`${k.key}${c.me ? ' me' : ''}${c.pit ? ' in-pit' : ''}${c.gone ? ' gone' : ''}`}>
+                <tr key={c.id} data-id={c.id} class={`${k.key}${c.me ? ' me' : ''}${c.pit ? ' in-pit' : ''}${c.gone ? ' gone' : ''}`}>
                   <td class="pos"><span>{filter ? pos : c.place || '–'}</span></td>
-                  {multi && <td class="c-cat"><span class="cat" title={k.label}><em>{pos}<i>º</i></em><b>{SHORT[k.key] ?? (k.label.replace(/^LM(?=GT)/, '') || '—')}</b></span></td>}
-                  <td class="c-driver"><Name name={c.name} />{c.pit && !hasGaps && <> {PIT}</>}<small>{team}{c.stops ? `, ${c.stops} ${c.stops === 1 ? 'parada' : 'paradas'}` : ''}</small></td>
+                  {multi && <td class="c-cat"><ClassPlate place={pos} cls={c.cls} /></td>}
+                  <td class="c-driver" title={c.name}>{c.me ? <b>{c.name}</b> : <Name name={c.name} />}{c.pit && !hasGaps && <> {PIT}</>}<small>{team}{c.stops ? `, ${c.stops} ${c.stops === 1 ? 'parada' : 'paradas'}` : ''}</small></td>
                   <td class="c-make"><span class="car"><Make car={c} />{num && <span class="num">#{num}</span>}</span></td>
-                  {(!final || race) && <td class="c-laps">{final ? c.laps : c.laps + 1}</td>}
+                  {chase ? <td class="c-move"><Move n={view?.moves?.[c.id]} /></td> : (!final || race) && <td class="c-laps">{final ? c.laps : c.laps + 1}</td>}
                   {hasGaps && (
                     <>
-                      <td class="t">{c.out ?? (c.place === 1 ? 'Líder' : race ? behind(c.gap, c.gapLaps) : delta(c, cars[0]))}</td>
+                      {mine ? <td class={`t c-gap${!c.me && toMe(c, me!).close ? ' battle' : ''}`}>{c.me ? 'Tú' : toMe(c, me!).text}</td> : <td class="t c-gap">{c.out ?? (c.place === 1 ? 'Líder' : race ? behind(c.gap, c.gapLaps) : delta(c, cars[0]))}</td>}
+                      {chase && <td class="t c-pace">{c.me ? '' : <Pace rate={view?.rates?.[c.id]} />}</td>}
                       <td class={`t c-int${battle ? ' battle' : ''}`}>{c.pit ? PIT : c.place === 1 ? '—' : race ? behind(c.int, c.intLaps) : delta(c, cars[cars.indexOf(c) - 1])}</td>
                     </>
                   )}
                   {hasSecs && (
                     <>
                       <td class="c-sec"><Sectors car={c} best={best} /></td>
-                      {[0, 1, 2].map((i) => <td key={i} class={`t c-s ${tone(c, best, i)}`}><span>{sector(c.sec?.[i] ?? 0)}</span></td>)}
+                      {[0, 1, 2].map((i) => <td key={i} class={`t c-s ${tone(c, best, i)}`}><span>{fmtSector(c.sec?.[i] ?? 0)}</span></td>)}
                     </>
                   )}
-                  {!final && <td class={`t${c.last > 0 && c.last === fastest ? ' purple' : c.last > 0 && c.last === c.best ? ' green' : ''}`}><span>{time(c.last)}</span></td>}
+                  {!final && <td class={`t c-last${c.last > 0 && c.last === fastest ? ' purple' : c.last > 0 && c.last === c.best ? ' green' : ''}`}><span>{time(c.last)}</span></td>}
                   <td class={`t c-best${c.best > 0 && c.best === fastest ? ' purple' : ''}`}><span>{time(c.best)}</span></td>
                   {hasTyres && <td><Tyre name={c.tyre} /></td>}
                   {hasWear && <td class="c-rival"><Wear wheels={c.wear} /></td>}
@@ -177,7 +237,6 @@ export function Tower({ cars, race, final, title }: { cars: TowerCar[]; race: bo
           </tbody>
         </table>
       </div>
-      {holder && <p class="fastest"><b>Vuelta rápida</b><span>{holder.name}</span><em>{time(holder.best)}</em></p>}
     </div>
   )
 }

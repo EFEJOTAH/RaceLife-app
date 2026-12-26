@@ -1,8 +1,5 @@
 // Ajuste fino de la trazada sobre la foto de satélite: la mueve, gira y escala un poco hasta que todo lo que condujiste cae sobre el asfalto.
 // El trazado de OpenStreetMap es la línea central dibujada a mano: sirve para acercarse, pero deja la trazada unos metros corrida.
-import { georeference, tilesFor, type Georef } from './georef'
-import type { LapProfile } from './profile'
-import { readLocal, writeLocal } from '../lib/store'
 
 type Pt = [number, number]
 export type Nudge = { dx: number; dz: number; rot: number; scale: number }
@@ -84,49 +81,10 @@ export function bestNudge(points: Pt[], centre: Pt, m: Mask): Nudge | undefined 
   return on / points.length >= MIN_ON ? best : undefined
 }
 
-async function maskAround(g: Georef, points: Pt[]): Promise<Mask | undefined> {
-  const xs = points.map((p) => p[0]), zs = points.map((p) => p[1]), pad = 40
-  const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, z0 = Math.min(...zs) - pad, z1 = Math.max(...zs) + pad
-  const res = Math.max(0.5, Math.max(x1 - x0, z1 - z0) / 2400)
-  const w = Math.ceil((x1 - x0) / res), h = Math.ceil((z1 - z0) / res)
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })
-  if (!ctx) return undefined
-  const loaded = await Promise.all(tilesFor(g, x0, x1, z0, z1, 140, 18).map((t) => new Promise<boolean>((done) => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => { ctx.drawImage(img, (t.x - x0) / res, (t.z - z0) / res, t.w / res, t.h / res); done(true) }
-    img.onerror = () => done(false)
-    img.src = t.url
-  })))
-  if (!loaded.length || loaded.includes(false)) return undefined // con fotos a medias el ajuste saldría torcido
-  const px = ctx.getImageData(0, 0, w, h).data
-  const on = new Uint8Array(w * h)
+/** Los píxeles de una foto de la zona, para saber cuáles son asfalto. */
+export type Photo = Omit<Mask, 'on'> & { px: Uint8ClampedArray }
+export function maskOf({ px, ...at }: Photo): Mask {
+  const on = new Uint8Array(at.w * at.h)
   for (let i = 0; i < on.length; i++) on[i] = isAsphalt(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) ? 1 : 0
-  return { w, h, x0, z0, res, on }
-}
-
-/**
- * La trazada colocada sobre la foto. Sin deformarla: solo se mueve, gira y escala entera, así que la línea es la que condujiste.
- * El ajuste se guarda por circuito, para que todas sus vueltas caigan igual.
- */
-export async function georefOnPhoto(lap: Pick<LapProfile, 'x' | 'z'>, trace: Pt[], circuitId: string): Promise<Georef | undefined> {
-  const g = georeference(lap, trace, false)
-  if (!g) return undefined
-  const points = lap.x.map((x, i) => g.place(x, lap.z[i]))
-  const centre: Pt = [points.reduce((s, p) => s + p[0], 0) / points.length, points.reduce((s, p) => s + p[1], 0) / points.length]
-  const key = `racelife.replay.nudge.${circuitId}`
-  const s = readLocal(key) as (Nudge & { c: Pt }) | null | undefined
-  let n: Nudge | undefined
-  if (s && Array.isArray(s.c) && [s.dx, s.dz, s.rot, s.scale, ...s.c].every(Number.isFinite) && Math.hypot(s.c[0] - centre[0], s.c[1] - centre[1]) < 8) n = s
-  if (!n) {
-    const m = await maskAround(g, points)
-    n = m && bestNudge(points, centre, m)
-    if (!n) return undefined
-    writeLocal(key, { ...n, c: centre })
-  }
-  const fit = n
-  return { lat0: g.lat0, lon0: g.lon0, place: (x, z) => nudged(g.place(x, z), centre, fit) }
+  return { ...at, on }
 }

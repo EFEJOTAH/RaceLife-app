@@ -1,5 +1,6 @@
 // Qué localizaciones se enseñan y en qué orden.
 import { matchesName } from './search'
+import { byUse } from './stats'
 import type { Activity, Circuit, CircuitKind } from './types'
 
 export const PLACE_SORTS = { name: 'Nombre', sessions: 'Más rodados', recent: 'Último rodado', length: 'Longitud' }
@@ -12,17 +13,24 @@ interface Query {
   sort?: PlaceSort
 }
 
+/** Los circuitos donde has marcado tiempos, el último primero. */
+export const lastDriven = (acts: Activity[]): string[] => [...new Set(acts
+  .filter((a) => a.circuitId && a.lapTimes?.length)
+  .sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt)
+  .map((a) => a.circuitId!))]
+
 export function shownPlaces(circuits: Circuit[], activities: Activity[], { kind, sim, text = '', sort = 'name' }: Query): Circuit[] {
-  const sessions = new Map<string, number>()
+  const none = { km: 0, count: 0 }, used = new Map<string, typeof none>()
   const last = new Map<string, string>()
   for (const a of activities) {
     if (!a.circuitId) continue
-    sessions.set(a.circuitId, (sessions.get(a.circuitId) ?? 0) + 1)
+    const u = used.get(a.circuitId) ?? none
+    used.set(a.circuitId, { km: u.km + (a.distanceKm ?? 0), count: u.count + 1 })
     if (a.date > (last.get(a.circuitId) ?? '')) last.set(a.circuitId, a.date)
   }
   const by: Record<PlaceSort, (a: Circuit, b: Circuit) => number> = {
     name: () => 0,
-    sessions: (a, b) => (sessions.get(b.id) ?? 0) - (sessions.get(a.id) ?? 0),
+    sessions: (a, b) => byUse(used.get(a.id) ?? none, used.get(b.id) ?? none),
     recent: (a, b) => (last.get(b.id) ?? '').localeCompare(last.get(a.id) ?? ''),
     length: (a, b) => (b.lengthKm ?? 0) - (a.lengthKm ?? 0),
   }

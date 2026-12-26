@@ -16,6 +16,10 @@ export interface CarData {
   fuel: number
   /** capacidad del depósito en litros, si el juego la da */
   tank?: number
+  /** energía virtual que queda (%), en los coches de Le Mans Ultimate que la llevan */
+  energy?: number | null
+  /** el motor se está calentando demasiado */
+  hot?: boolean
   rpm: number
   press: number[]
   wear: number[]
@@ -25,7 +29,9 @@ export interface CarData {
   middle: number[]
   outer: number[]
   /** goma bajo la superficie, y 1 = pinchada, 2 = arrancada (solo rFactor 2 y Le Mans Ultimate) */
-  deep?: number[]
+  deepIn?: number[]
+  deepMid?: number[]
+  deepOut?: number[]
   flat?: number[]
   damage: number[]
   air: number
@@ -60,6 +66,8 @@ export function quickAnswer(question: string, c: CarData | undefined): string | 
 
 /** Las zonas de la banda de una rueda, o undefined si el juego no las da. */
 export function zonesOf(c: CarData, i: number): { inner: number; middle: number; outer: number } | undefined {
+  // la superficie se enfría 20 grados en una recta: si el juego da la goma de debajo, es la que dice cómo va
+  if (fits(c.deepIn, 5, 300) && fits(c.deepMid, 5, 300) && fits(c.deepOut, 5, 300)) return { inner: c.deepIn![i], middle: c.deepMid![i], outer: c.deepOut![i] }
   if (!fits(c.inner, 5, 300) || !fits(c.middle, 5, 300) || !fits(c.outer, 5, 300)) return undefined
   return { inner: c.inner[i], middle: c.middle[i], outer: c.outer[i] }
 }
@@ -71,7 +79,7 @@ export function zonesOf(c: CarData, i: number): { inner: number; middle: number;
 export function tyreAdvice(z: { inner: number; middle: number; outer: number }, w: TyreWindow = TEMP_WINDOW, core?: number, psi?: number): { cold?: boolean; pressure?: 'sobra' | 'falta'; camber?: 'mucha' | 'poca'; centre: number; spread: number } {
   const centre = z.middle - (z.inner + z.outer) / 2, spread = z.inner - z.outer
   const temp = core && core > 5 ? core : (z.inner + z.middle + z.outer) / 3
-  if (temp < w.lowC) return { cold: true, centre, spread }
+  if (temp < w.lowC - 5) return { cold: true, centre, spread }
   // si se sabe la presión buena del juego, manda el manómetro; si no, lo que dibuja la banda
   const pressure = w.lowPsi && w.highPsi && psi && psi > 5
     ? (psi < w.lowPsi ? 'falta' : psi > w.highPsi ? 'sobra' : undefined)
@@ -88,7 +96,7 @@ export function readTyres(c: CarData): string | undefined {
     const limits = tyreWindowFor(c.game, `${myClass()} ${c.car ?? ''}`)
     let cold = 0
     const worn = WHEELS.flatMap((w, i) => {
-      const { cold: chilly, pressure, camber, centre, spread } = tyreAdvice({ inner: c.inner[i], middle: c.middle[i], outer: c.outer[i] }, limits, c.core?.[i], c.press?.[i])
+      const { cold: chilly, pressure, camber, centre, spread } = tyreAdvice(zonesOf(c, i)!, limits, c.core?.[i], c.press?.[i])
       if (chilly) cold++
       const say: string[] = []
       const gap = Math.round(centre)

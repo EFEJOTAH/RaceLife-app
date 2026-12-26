@@ -167,7 +167,7 @@ export function Drive(props: DriveProps) {
       <p class="crono-lapno">{live.running ? `Vuelta ${live.lapNo}` : need === 'start' ? 'Marca la salida' : 'Esperando la salida'}</p>
       <p class="crono-time">{fmtLapTime(flash ? flash.ms : Math.floor(lapMs))}</p>
       <p class={`crono-delta${live.deltaMs === undefined ? ' none' : live.deltaMs > 0 ? ' slow' : ' fast'}`}>{live.deltaMs === undefined ? 'Sin referencia' : fmtDelta(live.deltaMs)}</p>
-      <div class="crono-bar" aria-hidden="true"><i class={(live.deltaMs ?? 0) > 0 ? 'slow' : 'fast'} style={{ width: `${Math.min(1, Math.abs(live.deltaMs ?? 0) / 2000) * 50}%` }} /></div>
+      <div class="crono-bar" aria-hidden="true"><i class={(live.deltaMs ?? 0) > 0 ? 'slow' : 'fast'} style={{ transform: `scaleX(${Math.min(1, Math.abs(live.deltaMs ?? 0) / 2000)})` }} /></div>
 
       <dl class="crono-nums">
         <div><dt>km/h</dt><dd>{Math.round(live.kmh)}</dd></div>

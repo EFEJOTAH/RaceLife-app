@@ -14,7 +14,7 @@ interface Stop { go: string; /** lo que se señala: el primero que esté a la vi
 const L = <Curve dir="l" />
 const R = <Curve dir="r" />
 const STOPS: Stop[] = [
-  { go: 'inicio', on: ['.gh-menu', '.rail.open', '.tabbar'], sign: L, title: 'El paddock', text: 'Desde este menú vas a todo: primero lo que preparas, después lo que usas al volante y al final tu historial.', auto: 'lo que veas marcado así lo rellena la telemetría. Tú solo conduces.' },
+  { go: 'inicio', on: ['.gh-menu', '.rail.open', '.tabbar'], sign: L, title: 'El paddock', text: 'Desde este menú vas a todo: primero lo que usas al volante, después tu historial y al final lo que preparas.', auto: 'lo que veas marcado así lo rellena la telemetría. Tú solo conduces.' },
   { go: 'ajustes/juego', on: ['.sync-games', 'main .panel', 'main h1'], sign: <Crest />, title: 'Conecta tu simulador', text: 'Pulsa Sincronizar en tu juego y sigue lo que te diga. Se hace una sola vez.', auto: 'al abrir el juego se conecta y apunta el coche, el circuito y cada tiempo.' },
   { go: 'garaje', on: ['.gx .empty-state', '.gx .actions .primary', 'main h1'], sign: R, title: 'Tu garaje', text: 'Cada coche cuelga aquí con su llave. Si quieres añadir uno a mano, es este botón.', auto: 'el coche que conduces en el simulador, con sus kilómetros y su foto si el juego la trae.' },
   { go: 'circuitos', on: ['.locs .empty-state', '.locs .primary', 'main h1'], sign: L, title: 'Circuitos y tramos', text: 'Los sitios donde has corrido, con su ficha. También puedes añadirlos tú.', auto: 'el circuito, su trazado y su longitud, dibujados con tu propia vuelta.' },

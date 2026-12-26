@@ -108,7 +108,7 @@
 /* Listas y formularios: envíos, bitácora, estadísticas, ajustes y la ficha de una entrega */
 .truck-bars li { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
 .truck-bars small { height: 20px; color: var(--muted); font-size: .85rem; white-space: nowrap; }
-.truck-bars li:hover .truck-bar { filter: brightness(1.25); }
+@media (hover: hover) and (pointer: fine) { .truck-bars li:hover .truck-bar { filter: brightness(1.25); } }
 .td dl > div { justify-content: space-between; gap: 10px; }
 .td .td-zoom button:disabled { opacity: .4; }
 .td-info li b { font-weight: 600; }
@@ -275,7 +275,8 @@ main:has(.td-shell) { max-width: 1560px; }
 .td-perf dd { margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .td-countries ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .td-countries li { display: grid; grid-template-columns: minmax(76px, 7.5rem) minmax(0, 1fr) minmax(5.2rem, auto); gap: 12px; align-items: center; }
-.td-countries li i { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--lime) var(--w), var(--surface-3) var(--w)); }
+.td-countries li i { height: 10px; border-radius: 5px; background: var(--surface-3); }
+.td-countries li i::before { content: ''; display: block; height: 100%; background: var(--lime); clip-path: inset(0 calc(100% - var(--w)) 0 0 round 5px); }
 .td-countries li b { text-align: right; font-variant-numeric: tabular-nums; }
 .tk-split { display: flex; gap: 3px; height: 14px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
 .tk-outcome :is(.ok) { background: var(--lime); }

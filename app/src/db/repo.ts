@@ -1,3 +1,5 @@
+import { trackCountry } from '../circuits/realTracks'
+import { countryName } from '../domain/countries'
 import { circuitKind } from '../domain/circuitShape'
 import type { Activity, Circuit, LapTrace, Photo, TelemetrySession, Vehicle } from '../domain/types'
 import { ValidationError, validateActivity, validateCircuit, validateVehicle } from '../domain/validate'
@@ -123,6 +125,14 @@ export const deleteActivity = (id: string): Promise<void> =>
     await db.activities.delete(id)
   })
 
+/** «Enzo E Dino», como lo escribe el juego, es «Enzo e Dino». */
+const tidyName = (name: string) => name.trim().replace(/(?<=\S )(E|Y|De|Del|Di|Du|Do|Da)(?= \S)/g, (w) => w.toLowerCase())
+/** El país y la bandera de un circuito conocido que no los tiene. */
+const homeOf = (c: Pick<Circuit, 'name' | 'kind' | 'country' | 'countryCode'>): Partial<Circuit> => {
+  const code = c.kind === 'circuit' && !c.country && !c.countryCode ? trackCountry(c.name) : undefined
+  return code ? { countryCode: code, country: countryName(code) } : {}
+}
+
 export async function saveCircuit(input: CircuitInput): Promise<Circuit> {
   const id = input.id ?? crypto.randomUUID()
   const errors = validateCircuit({ ...input, id, updatedAt: 0 })
@@ -131,7 +141,7 @@ export async function saveCircuit(input: CircuitInput): Promise<Circuit> {
   return db.transaction('rw', db.circuits, async () => {
     const existing = await db.circuits.get(id)
     // un circuito cuyo recorrido no se cierra es un tramo
-    const circuit: Circuit = { ...input, id, name: input.name.trim(), kind: circuitKind(input), updatedAt: nextStamp(existing?.updatedAt) }
+    const circuit: Circuit = { ...input, ...homeOf(input), id, name: tidyName(input.name), kind: circuitKind(input), updatedAt: nextStamp(existing?.updatedAt) }
     // editar el circuito no debe quitarle la imagen que se subió
     if (circuit.imageId === undefined && existing?.imageId) circuit.imageId = existing.imageId
     await db.circuits.put(circuit)
@@ -157,11 +167,11 @@ export async function setCircuitImage(circuitId: string, photo: PhotoInput | nul
   })
 }
 
-/** Pasa a tramo los circuitos ya guardados cuyo trazado no se cierra. Devuelve cuántos cambió. */
+/** Pone al día los circuitos ya guardados: tramo si su trazado no se cierra, su nombre bien escrito y el país si se conoce. Devuelve cuántos cambió. */
 export async function reclassifyCircuits(): Promise<number> {
   let changed = 0
   for (const c of await db.circuits.toArray()) {
-    if (circuitKind(c) === c.kind) continue
+    if (circuitKind(c) === c.kind && tidyName(c.name) === c.name && !homeOf(c).countryCode) continue
     await saveCircuit(c) // al guardar se aplica la regla
     changed++
   }
@@ -215,7 +225,7 @@ export async function pruneLapTraces(circuitId: string, vehicleId: string): Prom
 }
 
 /**
- * Borra un tiempo de la tabla: lo quita de la sesión que lo hizo (y sus sectores) y borra su traza guardada.
+ * Borra un tiempo de la tabla: lo quita de la sesión que lo hizo (con sus sectores y su consumo) y borra su traza guardada.
  * La sesión se conserva aunque se quede sin vueltas. Devuelve cuántos tiempos quitó.
  */
 export async function deleteLapTime(circuitId: string, vehicleId: string, ms: number): Promise<number> {
@@ -226,8 +236,9 @@ export async function deleteLapTime(circuitId: string, vehicleId: string, ms: nu
       if (i < 0 || !a.lapTimes) continue
       const lapTimes = a.lapTimes.filter((_, k) => k !== i)
       const sectors = a.sectors && a.sectors.length === a.lapTimes.length ? a.sectors.filter((_, k) => k !== i) : a.sectors
+      const lapFuel = a.lapFuel?.filter((_, k) => k !== i)
       // sin ninguna vuelta los campos se van: una lista vacía no es válida y la copia de seguridad no la aceptaría
-      const left = lapTimes.length ? { lapTimes, sectors, laps: lapTimes.length } : { lapTimes: undefined, sectors: undefined, laps: undefined }
+      const left = lapTimes.length ? { lapTimes, sectors, lapFuel, laps: lapTimes.length } : { lapTimes: undefined, sectors: undefined, lapFuel: undefined, laps: undefined }
       await db.activities.put({ ...a, ...left, updatedAt: nextStamp(a.updatedAt) })
       removed++
       break // un solo tiempo por pulsación

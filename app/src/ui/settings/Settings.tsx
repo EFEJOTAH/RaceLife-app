@@ -7,6 +7,7 @@ import { GroqKey, MapboxKey } from './Keys'
 import { Reset } from './Reset'
 import { SyncPanel } from './SyncPanel'
 import { startTour } from '../tour/Tour'
+import { setTilt, tiltAvailable, tiltOn } from '../../lib/tilt'
 
 const TourPanel = () => (
     <section class="panel" aria-label="Tutorial">
@@ -15,6 +16,27 @@ const TourPanel = () => (
       <button type="button" onClick={startTour}>Ver el tutorial</button>
     </section>
 )
+
+/** Solo en móviles y tabletas. */
+function TiltPanel() {
+  const [on, setOn] = useState(tiltOn)
+  const [denied, setDenied] = useState(false)
+  if (!tiltAvailable()) return null
+  return (
+    <section class="panel" aria-label="Giroscopio">
+      <h2>Giroscopio</h2>
+      <label class="check"><input type="checkbox" checked={on} onChange={async (e) => {
+        const box = e.currentTarget, want = box.checked
+        const now = await setTilt(want)
+        box.checked = now
+        setOn(now)
+        setDenied(want && !now)
+      }} />Mover la app al inclinar el móvil</label>
+      <p class="muted">Tu pase se ladea, las llaves del garaje cuelgan hacia donde inclinas y en la repetición 3D miras alrededor.</p>
+      {denied && <p class="notice" role="alert">El iPhone no ha dado permiso. Cierra RaceLife del todo, ábrela otra vez y acéptalo cuando te lo pregunte.</p>}
+    </section>
+  )
+}
 
 const MapData = () => (
     <section class="panel" aria-label="Datos de mapas">
@@ -36,7 +58,7 @@ const Legal = () => (
 
 /** Cada apartado y sus paneles, en orden. */
 const TABS = {
-  yo: ['Tú', [NamePanel, ColorPicker, TourPanel]],
+  yo: ['Tú', [NamePanel, ColorPicker, TiltPanel, TourPanel]],
   juego: ['Juego y telemetría', [TelemetryPanel]],
   datos: ['Copias y sincronización', [SyncPanel, Backup]],
   avanzado: ['Avanzado', [GroqKey, MapboxKey, MapData, Legal, Reset]],

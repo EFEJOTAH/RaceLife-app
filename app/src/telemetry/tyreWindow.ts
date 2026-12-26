@@ -28,7 +28,7 @@ export function tyreWindowFor(game = '', car = ''): TyreWindow {
   // ACC (notas de física 1.9): 26–27 psi en caliente y no más de 15 grados entre dentro y fuera
   if (/competizione/i.test(game)) return { ...TEMP_WINDOW, ...PRESSURE_WINDOW_ACC, maxSpread: 15 }
   if (/iracing/i.test(game) && /gt3/i.test(car)) return { lowC: 80, highC: 90 }
-  if (/le mans ultimate/i.test(game) && /lmp3|gt3/i.test(car)) return { lowC: 85, highC: 95 }
+  if (/le mans ultimate/i.test(game) && /lmp3|gt3/i.test(car)) return { lowC: 80, highC: 95 } // en carrera, a ritmo, un GT3 va de 80 a 90
   if (/\bf4\b|formula 4/i.test(car)) return { lowC: 65, highC: 90 }
   if (/\bf1\b|formula 1/i.test(car)) return { lowC: 90, highC: 110 }
   if (/\bf[23]\b|formula [23]/i.test(car)) return { lowC: 75, highC: 100 }

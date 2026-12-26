@@ -21,8 +21,10 @@ Esta es la idea de RaceLife: **abres el juego, sales a pista y se rellena sola**
 | **Las fotos** | Coches y circuitos cogen la foto del juego, cuando el juego la tiene a mano. |
 | **Las actividades** | Kilómetros, minutos, velocidad máxima y gasolina por vuelta de cada día. |
 | **Las carreras** | Clasificación de la qualy y de la carrera, vuelta a vuelta y copas, si el juego da la clasificación. |
-| **La telemetría** | Todas tus vueltas quedan grabadas, y también las de los 3 rivales más rápidos, si el juego las da. |
-| **La sesión en directo** | Torre de tiempos, banderas, ruedas y gasolina mientras corres. |
+| **El álbum** | Una pegatina holográfica por cada circuito en el que ganas, con la fecha. |
+| **Tu nivel** | Experiencia, licencia y especialidades según lo que ruedas y lo que consigues. |
+| **La telemetría** | Todas tus vueltas quedan grabadas, y también las vueltas más rápidas de tus rivales, si el juego las da. |
+| **La sesión en directo** | Rivales, banderas, ruedas, gasolina y cuándo parar mientras corres. |
 | **Los camiones** | Ruta, carga y cada entrega que terminas en ETS2. |
 
 Lo único que tienes que hacer tú es instalar la app y, en algunos juegos, activar una opción. La app te dice cuál en **Ajustes → Juego y telemetría**.
@@ -85,17 +87,26 @@ Aquí están los circuitos, los tramos y las carreteras por los que has pasado, 
 
 ![Ficha de Spa-Francorchamps](screenshots/circuito.jpg)
 
+En la ficha, **Antes de correr** resume lo que necesitas para la próxima carrera allí: tu mejor vuelta, tu ritmo de siempre, cuánto varías de una vuelta a otra y la gasolina que hace falta según lo que dure.
+
 **Se rellena solo:** el circuito, su trazado, su longitud, su foto y cada tanda que haces en él.
 
 ## Sesión en directo
 
-La pantalla para tener al lado mientras corres, inspirada en las retransmisiones de resistencia: torre de tiempos con las categorías en su color, sectores, distancias, paradas en boxes y las banderas bien grandes.
+La pantalla para tener al lado mientras corres y leer de reojo, inspirada en las retransmisiones de resistencia.
 
 ![Sesión en directo](screenshots/sesion.jpg)
 
-También ves tus cuatro ruedas, con la temperatura de cada zona, la presión, los frenos y el desgaste, y las vueltas que te quedan de gasolina.
+- **La recta de rivales:** quién va delante y detrás, a cuánto está y quién es más rápido por vuelta.
+- **Qué toca hacer ahora:** si te atacan, si ya puedes parar, cuánta gasolina echar y dónde sales si entras a boxes.
+- **La tabla:** todas las categorías en su color, con las distancias medidas contra ti, sectores, paradas y neumáticos.
+- **Las banderas:** llenan la parte de arriba con la orden en grande: no adelantes, deja pasar, a boxes.
+- **Tus ruedas:** temperatura de cada zona, presión, frenos y desgaste. En verde cuando están en su punto.
+- **La gasolina:** las vueltas que te quedan y si llegas a la meta.
 
-**Se rellena solo:** la pantalla entera. Al terminar se queda la última sesión, para verla con calma.
+En Le Mans Ultimate salen además la energía virtual, las sanciones, los límites de pista y la lluvia.
+
+**Se rellena solo:** la pantalla entera. Al terminar se queda la última sesión, para verla con calma, y si cierras la app en plena carrera, al abrirla sigue donde estaba.
 
 | Juego | Tabla de tiempos | Neumáticos de los rivales | Tus ruedas |
 | --- | --- | --- | --- |
@@ -109,7 +120,7 @@ También ves tus cuatro ruedas, con la temperatura de cada zona, la presión, lo
 
 Un leaderboard por circuito con tus coches: podio, sectores y diferencia con el primero. Se ordena por modelo de coche, así que da igual con qué equipo corras.
 
-![Tabla de tiempos de Imola](screenshots/tabla-de-tiempos.jpg)
+![Tabla de tiempos de Spa](screenshots/tabla-de-tiempos.jpg)
 
 **Se rellena solo:** cruzas la meta y tu tiempo ya está en la tabla. Si el juego te pone una penalización, se guarda el tiempo oficial.
 
@@ -119,24 +130,63 @@ Para saber dónde pierdes el tiempo. Comparas tu vuelta con la mejor, con tu vue
 
 ![Una vuelta entera a Spa](screenshots/telemetria.jpg)
 
-![La misma vuelta, en una sola curva](screenshots/telemetria-curva.jpg)
-
 - **Mapa por satélite o en 3D**, con la cámara girando contigo.
-- **Dónde ganar tiempo:** las curvas en las que más pierdes y qué cambiar en cada una.
+- **Dónde ganar tiempo:** las curvas y las rectas en las que más pierdes. Cada una explica qué pasa, por qué cuesta tiempo y cómo mejorarlo.
+- **Explícame cómo mejorar:** pulsas el botón y la app te cuenta de viva voz qué hacer distinto, curva a curva. Con tu propia clave de Groq la explicación es más natural; sin ella también funciona.
 - **Tu vuelta en vídeo:** lo activas con un botón y la app graba la pantalla de cada vuelta, sincronizada con las gráficas.
-- **El ingeniero:** le preguntas hablando por presiones, gasolina, rivales, pérdidas de control o cómo mejorar tus vueltas.
+- **El ingeniero:** le preguntas hablando en plena carrera por tu posición, los rivales, la parada, la gasolina, las gomas, las banderas o las sanciones, y contesta con los datos del juego.
 
-**Se rellena solo:** todas tus vueltas se graban sin tocar nada. Los 3 rivales más rápidos de cada sesión se guardan en Le Mans Ultimate, rFactor 2, Automobilista 2, RaceRoom e iRacing.
+### Plan de entreno
 
-## Actividades y estadísticas
+Una vuelta se convierte en hasta tres objetivos para la próxima tanda, con lo que tienes que hacer en cada curva y cuánto tiempo vale. Tú sales a rodar y la app comprueba en cada vuelta si los consigues. Hace falta lograrlo dos veces: una puede ser suerte.
 
-Actividades es tu cuaderno de a bordo. En Estadísticas tienes tus números y tus carreras: copas para el primero, el segundo y el tercero, qualy, carrera y el vuelta a vuelta.
+![Plan de entreno, con un objetivo conseguido](screenshots/telemetria-plan.jpg)
+
+**Se rellena solo:** todas tus vueltas se graban sin tocar nada. Las cinco vueltas más rápidas de tus rivales en cada sesión se guardan en Le Mans Ultimate, rFactor 2, Automobilista 2, RaceRoom e iRacing.
+
+## Calculadora
+
+Con cuánta gasolina salir, en qué vuelta parar y cuánto echar. Tiene en cuenta lo que dura la carrera, el depósito, la reserva, las paradas obligatorias y la vuelta de formación.
+
+![Calculadora de gasolina](screenshots/calculadora.jpg)
+
+**Se rellena solo:** tu consumo y tu tiempo de vuelta, con las vueltas que has dado de verdad con ese coche en ese circuito.
+
+## Actividades
+
+Tu cuaderno de a bordo, con buscador por coche, circuito, categoría o nota.
 
 ![Cuaderno de actividades](screenshots/actividades.jpg)
 
+**Se rellena solo:** cada día que conduces tiene su línea en el cuaderno.
+
+## Estadísticas
+
+Comparas cada semana, mes o año con el anterior, y ves con qué coches ruedas y en qué circuitos mejoras.
+
+![Estadísticas del mes](screenshots/estadisticas.jpg)
+
+En **Carreras** están tus copas, cada carrera de la salida a la meta, la qualy y el vuelta a vuelta.
+
 ![Copas y resultados](screenshots/carreras.jpg)
 
-**Se rellena solo:** cada día que conduces tiene su línea en el cuaderno, y cada carrera su resultado y su copa si haces podio.
+### Álbum de pegatinas
+
+La primera vez que ganas en un circuito te llevas su pegatina holográfica, con la fecha escrita debajo. Hay 48 circuitos con su propio dibujo, y la luz se mueve con el ratón, con el dedo o al inclinar el móvil.
+
+![Álbum de pegatinas holográficas](screenshots/album.jpg)
+
+Pulsa una para verla de cerca y compartirla como imagen.
+
+![Pegatina de Le Mans](screenshots/pegatina.jpg)
+
+### Piloto
+
+Tu nivel, doce licencias (de «Novato» a «Mito», que pide 250.000 km) y ocho especialidades que suben cada una con lo suyo: circuito, rally, resistencia, regularidad, ritmo, carreras, explorador y versatilidad.
+
+![Licencia y especialidades del piloto](screenshots/piloto.jpg)
+
+**Se rellena solo:** cada carrera guarda su resultado, su copa si haces podio y su pegatina si ganas. El nivel sale de lo que conduces.
 
 ## Periféricos
 
@@ -158,14 +208,13 @@ El mapa de Euro Truck Simulator 2 en tiempo real, también con la gente de Truck
 
 El camión 3D y sus imágenes son de ETS2 y no van en el instalador. Con el juego instalado, el botón «Crear camiones 3D desde tu ETS2» los genera en tu PC. Sin ellos se muestra una foto de Wikimedia. Para leer los archivos del juego se usa [Extractor](https://github.com/sk-zk/Extractor), de sk-zk (GPL-2.0), que va como programa aparte.
 
-## Mods y calculadora
+## Mods
 
-- **Mods:** webs donde encontrar mods para cada juego, cómo se instalan y un botón que abre la carpeta del juego. Puedes cambiar las carátulas y añadir tus propias webs.
-- **Calculadora:** cuánta gasolina cargar según lo que dura la carrera, tu consumo y las vueltas de reserva.
+Webs donde encontrar mods para cada juego, cómo se instalan y un botón que abre la carpeta del juego. Puedes cambiar las carátulas y añadir tus propias webs.
 
 ## En la vida real y en el móvil
 
-La app también va en el iPhone. Con el PC y el móvil en la misma wifi, los datos pasan de uno a otro. Los pasos están en **Ajustes**.
+La app también va en el iPhone: apuntas con la cámara al código QR de **Ajustes → Copias y sincronización** y una página te guía. Funciona sin conexión y, con el PC y el móvil en la misma wifi, los datos pasan de uno a otro. También puedes ver la carrera en directo en el móvil.
 
 ![RaceLife en el móvil](screenshots/movil.jpg)
 
@@ -206,7 +255,7 @@ El programa queda en `release/RaceLife/RaceLife.exe`. La interfaz está en `app`
 
 RaceLife es un **proyecto de fans, de código abierto y sin ánimo de lucro**. Es gratuito, no tiene publicidad ni cobra por nada, y nadie obtiene dinero con él.
 
-No está afiliado, patrocinado ni respaldado por ningún estudio de videojuegos, fabricante ni marca. Todos los nombres, logotipos, marcas, coches, llaves, volantes, circuitos y tramos que aparecen (por ejemplo los de Assetto Corsa EVO, Assetto Corsa Rally, Euro Truck Simulator 2, MOZA o los fabricantes de coches) pertenecen a sus respectivos dueños y se muestran solo para identificar el contenido al que se refieren. Las imágenes de coches, llaves y circuitos no son mías. Los mapas son de los colaboradores de OpenStreetMap y las fotos por satélite, de Esri y Maxar.
+No está afiliado, patrocinado ni respaldado por ningún estudio de videojuegos, fabricante ni marca. Todos los nombres, logotipos, marcas, coches, llaves, volantes, circuitos y tramos que aparecen (por ejemplo los de Assetto Corsa EVO, Assetto Corsa Rally, Euro Truck Simulator 2, MOZA o los fabricantes de coches) pertenecen a sus respectivos dueños y se muestran solo para identificar el contenido al que se refieren. Las imágenes de coches, llaves y circuitos no son mías. Los dibujos de las pegatinas están hechos a partir de fotos de otras personas: su autor y su licencia salen debajo de cada pegatina en la app y están en [`stickerSet.json`](app/src/ui/activities/stickerSet.json). Las que vienen de fotos con licencia CC BY-SA se comparten con esa misma licencia. Los mapas son de los colaboradores de OpenStreetMap y las fotos por satélite, de Esri y Maxar.
 
 Si eres titular de derechos de alguna imagen o contenido y quieres que se retire, abre un *issue* en este repositorio y se quitará lo antes posible.
 

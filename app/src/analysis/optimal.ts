@@ -15,7 +15,7 @@ export function optimalLap(laps: LapTrace[], segM = 200): LapTrace | undefined {
   const n = Math.min(...same.map((l) => l.profile.t.length))
   const chunk = Math.max(2, Math.round(segM / step))
   // la trazada del mapa es la de la mejor vuelta: coser posiciones de vueltas distintas daría saltos
-  const out = { ...base.profile, speed: base.profile.speed.slice(0, n), brake: base.profile.brake.slice(0, n), gas: base.profile.gas.slice(0, n), steer: base.profile.steer.slice(0, n), gear: base.profile.gear.slice(0, n), t: base.profile.t.slice(0, n), x: base.profile.x.slice(0, n), z: base.profile.z.slice(0, n), rpm: base.profile.rpm?.slice(0, n) }
+  const out = { ...base.profile, speed: base.profile.speed.slice(0, n), brake: base.profile.brake.slice(0, n), gas: base.profile.gas.slice(0, n), steer: base.profile.steer.slice(0, n), gear: base.profile.gear.slice(0, n), t: base.profile.t.slice(0, n), x: base.profile.x.slice(0, n), z: base.profile.z.slice(0, n), rpm: base.profile.rpm?.slice(0, n), slip: base.profile.slip?.slice(0, n), wheel: base.profile.wheel?.slice(0, n), off: base.profile.off?.slice(0, n) }
   let time = base.profile.t[0]
   for (let from = 0; from < n - 1;) {
     let to = Math.min(n - 1, from + chunk)
@@ -24,6 +24,7 @@ export function optimalLap(laps: LapTrace[], segM = 200): LapTrace | undefined {
     for (let i = from + 1; i <= to; i++) {
       for (const k of ['speed', 'brake', 'gas', 'steer', 'gear'] as const) out[k][i] = fast[k][i]
       if (out.rpm && fast.rpm) out.rpm[i] = fast.rpm[i]
+      for (const k of ['slip', 'wheel', 'off'] as const) if (out[k]) out[k][i] = fast[k]?.[i] ?? 0 // cada tramo, con lo que pasó en su vuelta
       out.t[i] = time + fast.t[i] - fast.t[from]
     }
     time = out.t[to]

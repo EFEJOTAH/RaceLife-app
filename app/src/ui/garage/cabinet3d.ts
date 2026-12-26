@@ -1,14 +1,17 @@
 // El armario de llaves en 3D. Cada balda es una caja de roble con fondo, iluminada desde arriba a la izquierda, y se pinta en su propio
 // <canvas> detrás de los botones: así la página sigue siendo HTML normal (foco, lector de pantalla, clics) y solo se dibuja lo que se mueve.
 import {
-  CanvasTexture, CatmullRomCurve3, CylinderGeometry, DirectionalLight, EquirectangularReflectionMapping, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry,
-  RepeatWrapping, Scene, SphereGeometry, SRGBColorSpace, TextureLoader, TubeGeometry, Vector3, WebGLRenderer, type BufferGeometry, type Texture,
+  CanvasTexture, CatmullRomCurve3, CylinderGeometry, DirectionalLight, EquirectangularReflectionMapping, Group, HemisphereLight, ImageBitmapLoader, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry,
+  RepeatWrapping, Scene, SphereGeometry, SRGBColorSpace, Texture, TubeGeometry, Vector3, WebGLRenderer, type BufferGeometry, type Object3D,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { keychain, RING, type Keychain, type KeySpec } from './keyMeshes'
 import { texture } from './keyParts'
 import { nudge, sway, type Pendulum } from './swing'
+import { watchTilt } from '../../lib/tilt'
+
+const LEAN = 0.24 // radianes que se ladea un llavero con el móvil inclinado del todo: más, la perspectiva deforma la llave
 
 /** Fondo de las baldas, en px de la página. */
 const DEPTH = 78
@@ -55,13 +58,17 @@ interface Studio {
 let studio: Promise<Studio> | undefined
 // los llaveros ya montados se guardan para la próxima vez que se abra el garaje. shortcut: no se tira ninguno; con miles de coches habría que poner un tope
 const kept = new Map<string, Keychain>()
-/** deja que la página pinte y atienda al ratón entre llave y llave */
-const breathe = () => new Promise<void>((ok) => { setTimeout(ok, 0) })
+/** Deja que la página pinte y atienda al ratón entre una pieza y la siguiente. Con la ventana escondida no hay fotogramas: se sigue igual. */
+const breathe = () => new Promise<void>((ok) => {
+  const late = setTimeout(ok, 60)
+  requestAnimationFrame(() => { clearTimeout(late); setTimeout(ok, 0) })
+})
 
 /** Un solo renderer para toda la sesión: crear y tirar contextos WebGL al entrar y salir del garaje acaba agotándolos. */
 function setup(): Promise<Studio> {
   studio ??= (async () => {
     const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' })
+    renderer.debug.checkShaderErrors = import.meta.env.DEV // preguntarlo obliga a esperar a la tarjeta gráfica
     renderer.toneMapping = NeutralToneMapping
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = PCFShadowMap
@@ -81,7 +88,10 @@ function setup(): Promise<Studio> {
     sun.shadow.normalBias = 0.6
     scene.add(sun, sun.target)
     const load = async (name: string, color = false) => {
-      const t = await new TextureLoader().loadAsync(`${import.meta.env.BASE_URL}art/garage/${name}.webp`)
+      // como mapa de bits se descomprime en otro hilo; con una imagen normal lo haría la pantalla, parada, al pintarla
+      const t = new Texture(await new ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', colorSpaceConversion: 'none', premultiplyAlpha: 'none' }).loadAsync(`${import.meta.env.BASE_URL}art/garage/${name}.webp`))
+      t.flipY = false
+      t.needsUpdate = true
       if (color) t.colorSpace = SRGBColorSpace
       t.wrapS = t.wrapT = RepeatWrapping
       t.anisotropy = 8
@@ -92,6 +102,10 @@ function setup(): Promise<Studio> {
       return { map, normalMap, roughnessMap }
     }
     const [walnut, oak] = await Promise.all([wood('walnut'), wood('oak')])
+    for (const t of [...Object.values(walnut), ...Object.values(oak)]) {
+      renderer.initTexture(t) // subirlas todas en el primer pintado paraba la app: una por fotograma
+      await breathe()
+    }
     return { renderer, scene, camera: new PerspectiveCamera(), sun, walnut, oak, size: [0, 0] as [number, number] }
   })()
   studio.catch(() => { studio = undefined })
@@ -225,6 +239,12 @@ export async function mountCabinet(root: HTMLElement, keys: Map<string, KeySpec>
   const chains = new Map<string, Keychain>()
   let closed = false
   let held = picked
+  const cells = [...root.querySelectorAll<HTMLElement>('.shelf')]
+  /** el tamaño con el que está hecho el armario, y el del lienzo donde cabe su balda más grande */
+  let made = ''
+  let stage: [number, number] = [0, 0]
+  let turn = 0
+  const measured = () => `${root.offsetWidth}x${root.offsetHeight}`
 
   const clear = () => {
     for (const h of shelves) {
@@ -236,89 +256,119 @@ export async function mountCabinet(root: HTMLElement, keys: Map<string, KeySpec>
     shelves.length = 0
   }
 
-  /** Lee dónde ha puesto la página cada balda, cada chapa y cada gancho, y construye la madera alrededor. */
-  function layout() {
+  function start() {
+    turn++
     clear()
+    made = measured()
+    stage = [Math.max(0, ...cells.map((el) => el.offsetWidth)) + 2 * BLEED, Math.max(0, ...cells.map((el) => el.offsetHeight)) + 2 * BLEED]
+  }
+  /** Rehace el armario entero de una vez: al cambiar de tamaño no puede verse a medias. */
+  function layout() {
+    start()
+    cells.forEach((_, n) => build(n))
+    paint(new Set(shelves))
+  }
+  /** Lo monta por primera vez, una balda por fotograma. */
+  async function unfold() {
+    start()
+    const mine = turn
+    for (let n = 0; n < cells.length; n++) {
+      const shelf = build(n)
+      if (!shelf) return
+      if (!n) {
+        // los materiales se compilan sin parar la pantalla; las demás baldas llevan los mismos
+        shelf.group.visible = true
+        await s.renderer.compileAsync(shelf.group, s.camera, s.scene).catch(() => undefined)
+        shelf.group.visible = false
+      }
+      if (closed || mine !== turn) return
+      paint(new Set([shelf]))
+      await breathe()
+      if (closed || mine !== turn) return
+    }
+  }
+
+  /** Lee dónde ha puesto la página una balda, su chapa y sus ganchos, y construye la madera alrededor. */
+  function build(n: number): Shelf | undefined {
     const at = root.getBoundingClientRect()
-    if (!at.width) return
-    const cells = [...root.querySelectorAll<HTMLElement>('.shelf')]
+    if (!at.width) return undefined
     const rects = cells.map((el) => el.getBoundingClientRect())
     const [left, right] = [Math.min(...rects.map((r) => r.left)), Math.max(...rects.map((r) => r.right))]
     const [top, bottom] = [Math.min(...rects.map((r) => r.top)), Math.max(...rects.map((r) => r.bottom))]
-    cells.forEach((el, n) => {
-      const r = rects[n]
-      const inner = el.querySelector('ul')!.getBoundingClientRect()
-      const edge = { l: r.left - left < 2 ? BLEED : 0, r: right - r.right < 2 ? BLEED : 0, t: r.top - top < 2 ? BLEED : 0, b: bottom - r.bottom < 2 ? BLEED : 0 }
-      // distancia de la cámara al frente: más lejos cuanto más ancho, para que los extremos no se deformen,
-      // y cuanto más alta la balda, para que el suelo no suba hasta tapar las etiquetas de abajo
-      const EYE = Math.max(1500, at.width * 1.35, r.height * 3.6)
-      const eye = { x: at.left + at.width / 2, y: r.top + r.height * 0.4, z: EYE }
-      const X = (x: number, z = 0) => ((x - eye.x) * (EYE - z)) / EYE
-      const Y = (y: number, z = 0) => ((eye.y - y) * (EYE - z)) / EYE
-      const group = new Group()
-      const add = <T extends Mesh | Group>(m: T, x?: number, y?: number, z?: number): T => {
-        if (x !== undefined) m.position.set(x, y!, z!)
-        group.add(m)
-        m.traverse((c) => { if (c instanceof Mesh) own.add(c.geometry) })
-        return m
+    const el = cells[n]
+    const r = rects[n]
+    const inner = el.querySelector('ul')!.getBoundingClientRect()
+    if (!inner.width || !inner.height) return undefined // la balda se está quitando o aún no se ve: no hay dónde dibujar
+    const edge = { l: r.left - left < 2 ? BLEED : 0, r: right - r.right < 2 ? BLEED : 0, t: r.top - top < 2 ? BLEED : 0, b: bottom - r.bottom < 2 ? BLEED : 0 }
+    // distancia de la cámara al frente: más lejos cuanto más ancho, para que los extremos no se deformen,
+    // y cuanto más alta la balda, para que el suelo no suba hasta tapar las etiquetas de abajo
+    const EYE = Math.max(1500, at.width * 1.35, r.height * 3.6)
+    const eye = { x: at.left + at.width / 2, y: r.top + r.height * 0.4, z: EYE }
+    const X = (x: number, z = 0) => ((x - eye.x) * (EYE - z)) / EYE
+    const Y = (y: number, z = 0) => ((eye.y - y) * (EYE - z)) / EYE
+    const group = new Group()
+    const add = <T extends Mesh | Group>(m: T, x?: number, y?: number, z?: number): T => {
+      if (x !== undefined) m.position.set(x, y!, z!)
+      group.add(m)
+      m.traverse((c) => { if (c instanceof Mesh) own.add(c.geometry) })
+      return m
+    }
+    const [x0, x1, yTop, yBottom] = [X(inner.left), X(inner.right), Y(inner.top), Y(inner.bottom)]
+    const outer = { l: X(r.left), r: X(r.right), t: Y(r.top), b: Y(r.bottom) }
+
+    // fondo: tablas machihembradas de roble, cada una con su veta y una junta en bisel
+    const planks = Math.max(3, Math.round((x1 - x0) / 104))
+    const pw = (x1 - x0 + 90) / planks
+    for (let i = 0; i < planks; i++) add(board(x0 - 45 + i * pw, x0 - 45 + (i + 1) * pw, yBottom - 50, yTop + 50, -DEPTH - 14, -DEPTH, oak, n * 7.3 + i * 1.9, 1.7))
+    const [w, h] = [((x1 - x0) * (EYE + DEPTH)) / EYE, ((yTop - yBottom) * (EYE + DEPTH)) / EYE]
+    const shade = add(new Mesh(new PlaneGeometry(x1 - x0, yTop - yBottom), new MeshBasicMaterial({ map: corners(w, h), transparent: true, depthWrite: false, toneMapped: false })), (x0 + x1) / 2, (yTop + yBottom) / 2, -DEPTH + 0.4)
+    shade.renderOrder = 1
+
+    // techo, balda y montantes; lo de fuera del marco solo hace falta para la sombra
+    add(board(outer.l - 200, outer.r + 200, yTop, Y(r.top - edge.t) + (edge.t ? 0 : 30), -DEPTH, edge.t ? 3 : -1, walnut, n + 3))
+    add(board(outer.l - 200, outer.r + 200, Y(r.bottom + edge.b), yBottom, -DEPTH, 3, walnut, n * 1.7 + 1))
+    add(board(outer.l, x0, outer.b - 60, outer.t + 60, -DEPTH, 0, walnut, n * 2.1 + 5))
+    add(board(x1, x1 + 64, outer.b - 60, outer.t + 60, -DEPTH, 0, walnut, n * 2.1 + 8))
+    if (edge.l) add(board(X(r.left - BLEED), outer.l, outer.b - 80, outer.t + 80, -DEPTH, 6, walnut, 11))
+    if (edge.r) add(board(outer.r, X(r.right + BLEED), outer.b - 80, outer.t + 80, -DEPTH, 6, walnut, 13))
+
+    const label = el.querySelector<HTMLElement>('.shelf-plaque')
+    if (label) {
+      const p = label.getBoundingClientRect()
+      add(plaque((label.textContent ?? '').toLocaleUpperCase('es'), p.width, p.height), X(p.left + p.width / 2), Y(p.top + p.height / 2), 0)
+    }
+
+    const view = document.createElement('canvas')
+    view.className = 'shelf-view'
+    view.setAttribute('aria-hidden', 'true')
+    Object.assign(view.style, { left: `${-edge.l}px`, top: `${-edge.t}px`, width: `${r.width + edge.l + edge.r}px`, height: `${r.height + edge.t + edge.b}px` })
+    el.prepend(view)
+    const shelf: Shelf = { el, view, box: new DOMRect(r.left - edge.l, r.top - edge.t, r.width + edge.l + edge.r, r.height + edge.t + edge.b), group, eye, light: { x: (x0 + x1) / 2, w: x1 - x0 }, spots: [] }
+    shelves.push(shelf)
+    s.scene.add(group)
+    group.visible = false
+
+    const rails = new Set<number>()
+    for (const spot of el.querySelectorAll<HTMLElement>('.hang, .hook-free')) {
+      const b = spot.getBoundingClientRect()
+      if (!b.width) continue
+      if (!rails.has(Math.round(b.top))) {
+        rails.add(Math.round(b.top))
+        const y = Y(b.top + 12, HANG_Z) + 2
+        add(board(x0 - 30, x1 + 30, y - RAIL.down, y + RAIL.up, -DEPTH, -DEPTH + RAIL.deep, walnut, n * 3.1 + rails.size, 2.6))
       }
-      const [x0, x1, yTop, yBottom] = [X(inner.left), X(inner.right), Y(inner.top), Y(inner.bottom)]
-      const outer = { l: X(r.left), r: X(r.right), t: Y(r.top), b: Y(r.bottom) }
-
-      // fondo: tablas machihembradas de roble, cada una con su veta y una junta en bisel
-      const planks = Math.max(3, Math.round((x1 - x0) / 104))
-      const pw = (x1 - x0 + 90) / planks
-      for (let i = 0; i < planks; i++) add(board(x0 - 45 + i * pw, x0 - 45 + (i + 1) * pw, yBottom - 50, yTop + 50, -DEPTH - 14, -DEPTH, oak, n * 7.3 + i * 1.9, 1.7))
-      const [w, h] = [((x1 - x0) * (EYE + DEPTH)) / EYE, ((yTop - yBottom) * (EYE + DEPTH)) / EYE]
-      const shade = add(new Mesh(new PlaneGeometry(x1 - x0, yTop - yBottom), new MeshBasicMaterial({ map: corners(w, h), transparent: true, depthWrite: false, toneMapped: false })), (x0 + x1) / 2, (yTop + yBottom) / 2, -DEPTH + 0.4)
-      shade.renderOrder = 1
-
-      // techo, balda y montantes; lo de fuera del marco solo hace falta para la sombra
-      add(board(outer.l - 200, outer.r + 200, yTop, Y(r.top - edge.t) + (edge.t ? 0 : 30), -DEPTH, edge.t ? 3 : -1, walnut, n + 3))
-      add(board(outer.l - 200, outer.r + 200, Y(r.bottom + edge.b), yBottom, -DEPTH, 3, walnut, n * 1.7 + 1))
-      add(board(outer.l, x0, outer.b - 60, outer.t + 60, -DEPTH, 0, walnut, n * 2.1 + 5))
-      add(board(x1, x1 + 64, outer.b - 60, outer.t + 60, -DEPTH, 0, walnut, n * 2.1 + 8))
-      if (edge.l) add(board(X(r.left - BLEED), outer.l, outer.b - 80, outer.t + 80, -DEPTH, 6, walnut, 11))
-      if (edge.r) add(board(outer.r, X(r.right + BLEED), outer.b - 80, outer.t + 80, -DEPTH, 6, walnut, 13))
-
-      const label = el.querySelector<HTMLElement>('.shelf-plaque')
-      if (label) {
-        const p = label.getBoundingClientRect()
-        add(plaque((label.textContent ?? '').toLocaleUpperCase('es'), p.width, p.height), X(p.left + p.width / 2), Y(p.top + p.height / 2), 0)
-      }
-
-      const view = document.createElement('canvas')
-      view.className = 'shelf-view'
-      view.setAttribute('aria-hidden', 'true')
-      Object.assign(view.style, { left: `${-edge.l}px`, top: `${-edge.t}px`, width: `${r.width + edge.l + edge.r}px`, height: `${r.height + edge.t + edge.b}px` })
-      el.prepend(view)
-      const shelf: Shelf = { el, view, box: new DOMRect(r.left - edge.l, r.top - edge.t, r.width + edge.l + edge.r, r.height + edge.t + edge.b), group, eye, light: { x: (x0 + x1) / 2, w: x1 - x0 }, spots: [] }
-      shelves.push(shelf)
-      s.scene.add(group)
-      group.visible = false
-
-      const rails = new Set<number>()
-      for (const spot of el.querySelectorAll<HTMLElement>('.hang, .hook-free')) {
-        const b = spot.getBoundingClientRect()
-        if (!b.width) continue
-        if (!rails.has(Math.round(b.top))) {
-          rails.add(Math.round(b.top))
-          const y = Y(b.top + 12, HANG_Z) + 2
-          add(board(x0 - 30, x1 + 30, y - RAIL.down, y + RAIL.up, -DEPTH, -DEPTH + RAIL.deep, walnut, n * 3.1 + rails.size, 2.6))
-        }
-        const home = new Vector3(X(b.left + b.width / 2, HANG_Z), Y(b.top + 12, HANG_Z), HANG_Z)
-        add(hookMesh(brass), home.x, home.y, home.z)
-        const id = spot.closest<HTMLElement>('.hook')?.dataset.id
-        if (!id) continue
-        const scale = (b.width * 1.4) / 160
-        // junto a un lateral, el cuero se abre hacia dentro
-        const room = 62 * scale + 30
-        const middle = b.left + b.width / 2
-        shelf.spots.push({ id, home, scale, side: middle - inner.left < room ? 1 : inner.right - middle < room ? -1 : undefined })
-      }
-      hang(shelf)
-    })
-    paint(new Set(shelves))
+      const home = new Vector3(X(b.left + b.width / 2, HANG_Z), Y(b.top + 12, HANG_Z), HANG_Z)
+      add(hookMesh(brass), home.x, home.y, home.z)
+      const id = spot.closest<HTMLElement>('.hook')?.dataset.id
+      if (!id) continue
+      const scale = (b.width * 1.4) / 160
+      // junto a un lateral, el cuero se abre hacia dentro
+      const room = 62 * scale + 30
+      const middle = b.left + b.width / 2
+      shelf.spots.push({ id, home, scale, side: middle - inner.left < room ? 1 : inner.right - middle < room ? -1 : undefined })
+    }
+    hang(shelf)
+    return shelf
   }
 
   /** Cuelga de su gancho los llaveros de la balda que ya estén montados. */
@@ -354,8 +404,8 @@ export async function mountCabinet(root: HTMLElement, keys: Map<string, KeySpec>
 
   function paint(dirty: Set<Shelf>) {
     const ratio = Math.min(2, Math.max(1.5, devicePixelRatio || 1))
-    const [W, H] = [Math.max(0, ...shelves.map((q) => q.box.width)), Math.max(0, ...shelves.map((q) => q.box.height))]
-    if (!W) return
+    const [W, H] = stage
+    if (!W || !dirty.size) return
     if (s.size[0] !== W || s.size[1] !== H) {
       s.renderer.setPixelRatio(ratio)
       s.renderer.setSize(W, H, false)
@@ -386,25 +436,28 @@ export async function mountCabinet(root: HTMLElement, keys: Map<string, KeySpec>
       const g = q.view.getContext('2d')!
       g.drawImage(s.renderer.domElement, 0, s.renderer.domElement.height - h, w, h, 0, 0, w, h)
     }
-    root.classList.add('ready')
   }
 
   // ── movimiento ── los llaveros se mecen (swing.ts); se para del todo cuando ya no se nota
   let frame = 0
   let before = 0
-  const rest = (h: Hanging) => [h.hang, h.key, h.fob, h.twist].every((p) => Math.abs(p.a) + Math.abs(p.v) / 8 < 0.002) && Math.abs(h.lift.a - h.target) + Math.abs(h.lift.v) / 20 < 0.002
+  /** hacia dónde tira la gravedad al inclinar el móvil */
+  let down = 0
+  const seen = (q: Shelf) => { const r = q.el.getBoundingClientRect(); return r.bottom > -80 && r.top < innerHeight + 80 }
+  const rest = (h: Hanging) => Math.abs(h.hang.a - down) + Math.abs(h.hang.v) / 8 < 0.002 && [h.key, h.fob, h.twist].every((p) => Math.abs(p.a) + Math.abs(p.v) / 8 < 0.002) && Math.abs(h.lift.a - h.target) + Math.abs(h.lift.v) / 20 < 0.002
   function tick(now: number) {
     const dt = Math.min((now - before) / 1000 || 0.016, 0.034)
     before = now
     const dirty = new Set<Shelf>()
     for (const h of hanging.values()) {
-      if (rest(h)) continue
-      sway(h, dt)
+      if (rest(h) || (down && !seen(h.shelf))) continue
+      sway(h, dt, down)
       const l = h.lift
       l.v += (170 * (h.target - l.a) - 22 * l.v) * dt
       l.a += l.v * dt
       if (rest(h)) {
         for (const p of [h.hang, h.key, h.fob, h.twist, l]) p.a = p.v = 0
+        h.hang.a = down
         l.a = h.target
       }
       place(h)
@@ -435,13 +488,30 @@ export async function mountCabinet(root: HTMLElement, keys: Map<string, KeySpec>
   }
   root.addEventListener('pointerover', over)
   root.addEventListener('pointermove', move)
+  const offTilt = watchTilt(({ x }) => {
+    const next = Math.round(x * LEAN * 100) / 100
+    if (next === down) return
+    down = next
+    wake()
+  })
 
   const name = (id: string) => `${id} ${JSON.stringify(keys.get(id))}`
   for (const id of keys.keys()) {
     const c = kept.get(name(id))
     if (c) chains.set(id, c)
   }
-  const watch = new ResizeObserver(() => layout())
+  // avisa también nada más empezar a mirar: solo cuenta si de verdad ha cambiado
+  const watch = new ResizeObserver(() => { if (measured() !== made) layout() })
+  /** Las fotos de una llave, a la tarjeta gráfica antes de colgarla, una por fotograma. */
+  const upload = async (o: Object3D) => {
+    const all = new Set<Texture>()
+    o.traverse((m) => { if (m instanceof Mesh) for (const mat of [m.material].flat() as MeshPhysicalMaterial[]) for (const t of [mat.map, mat.bumpMap, mat.normalMap, mat.roughnessMap]) if (t) all.add(t) })
+    for (const t of all) {
+      if (closed) return
+      s.renderer.initTexture(t)
+      await breathe()
+    }
+  }
   /** Monta lo que falta, balda a balda de arriba abajo: la madera ya está a la vista y las llaves van cayendo en su gancho. */
   const fill = async () => {
     for (let n = 0; n < shelves.length && !closed; n++) {
@@ -451,6 +521,8 @@ export async function mountCabinet(root: HTMLElement, keys: Map<string, KeySpec>
         // sin su foto, ese gancho se queda vacío: el resto del armario se ve igual
         const c = await keychain(k).catch(() => undefined)
         await breathe()
+        if (closed) return
+        if (c) await upload(c.root)
         if (closed) return
         if (!c) continue
         chains.set(id, c)
@@ -466,8 +538,7 @@ export async function mountCabinet(root: HTMLElement, keys: Map<string, KeySpec>
   }
   if (!closed) {
     watch.observe(root)
-    layout()
-    void fill()
+    void unfold().then(fill).catch((e) => console.warn('Armario sin 3D:', e))
   }
 
   return {
@@ -486,6 +557,7 @@ export async function mountCabinet(root: HTMLElement, keys: Map<string, KeySpec>
       watch.disconnect()
       root.removeEventListener('pointerover', over)
       root.removeEventListener('pointermove', move)
+      offTilt()
       clear()
       // los de serie se quedan guardados; los de una foto del usuario, no
       for (const [id, c] of chains) if (!kept.has(name(id))) c.root.traverse((m) => {

@@ -1,0 +1,133 @@
+/* Calculadora: arriba lo que cargas y cómo baja; luego las paradas, la carrera con el consumo, y la chuleta. */
+section.fuel-page { container: fuel / inline-size; font-variant-numeric: tabular-nums; }
+.fuel-page > header.bar { margin-bottom: 16px; }
+.fuel-page .which { display: grid; flex: 0 1 620px; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+.fuel-page .which label { min-width: 0; }
+.fuel-page .which select { width: 100%; text-overflow: ellipsis; }
+.fuel-page .panel { min-width: 0; margin: 0; padding: 20px 22px; }
+.fuel-page h2 { margin: 0; }
+.fuel-page .panel p { margin: 0; }
+
+.fuel-page .load { display: grid; gap: 18px; margin-bottom: 14px; }
+.fuel-page .load .big { margin: 2px 0 12px; color: var(--lime); font-size: clamp(5.4rem, 15cqi, 10rem); font-weight: 700; line-height: 0.86; letter-spacing: -0.03em; }
+.fuel-page .load .big small { margin-left: 0.1em; color: var(--muted); font-size: 0.32em; letter-spacing: 0; }
+.fuel-page .load p:not(.big) { max-width: 30em; color: #cfccc2; font-size: 1.1rem; }
+.fuel-page .load p + p:not(.big) { margin-top: 6px; }
+.fuel-page .load p.warn { color: var(--rally); }
+
+.fuel-page .gauge { margin: 0 0 14px !important; }
+.fuel-page .gauge i { display: block; height: 10px; margin-bottom: 7px; border-radius: 5px; background: var(--surface-3); }
+.fuel-page .gauge i::before { content: ''; display: block; height: 100%; background: var(--lime); clip-path: inset(0 calc(100% - var(--v) * 100%) 0 0 round 5px); }
+.fuel-page .gauge span { color: var(--muted); font-size: 1rem; font-weight: 600; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 16px 20px; margin: 0; padding-top: 18px; border-top: 1px solid var(--line); }
+.facts dt { color: var(--muted); font-weight: 600; }
+.facts dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 2px 0 0; }
+.facts b { font-size: 1.55rem; line-height: 1.15; }
+.facts small { color: var(--muted); font-size: 1rem; }
+
+.stint { position: relative; min-width: 0; border-radius: 8px; cursor: crosshair; touch-action: pan-y; }
+:is(.stint, .lap-dots) svg { display: block; overflow: visible; }
+:is(.stint, .lap-dots) text { fill: var(--muted); font-size: 14px; font-weight: 500; }
+:is(.stint, .lap-dots) .rule path { stroke: var(--line); }
+.stint .fill { fill: color-mix(in srgb, var(--lime) 22%, transparent); }
+.stint .spare { fill: color-mix(in srgb, var(--lime) 30%, transparent); }
+.stint .level { fill: none; stroke: var(--lime); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+.stint .window { fill: rgba(255, 255, 255, 0.045); transition: fill 0.16s ease; }
+.stint .window.on { fill: rgba(255, 255, 255, 0.13); }
+.stint .end { fill: var(--lime); stroke: var(--surface); stroke-width: 3; }
+.stint .cross path { stroke: var(--line-strong); }
+.stint .cross circle { fill: var(--text); stroke: var(--surface); stroke-width: 2; }
+/* el tirador de cada parada: el texto arriba y un hilo hasta donde sube la gasolina */
+.grip { position: absolute; top: 0; left: 0; min-width: 44px; min-height: 40px; padding: 0 12px; border-radius: 10px; background: var(--surface-3); color: var(--text); font-size: 1.05rem; font-weight: 700; white-space: nowrap; cursor: grab; touch-action: none; translate: calc(var(--x) - 50%) 0; }
+.grip::after { content: ''; position: absolute; top: 100%; left: 50%; width: 2px; height: var(--drop); margin-left: -1px; background: var(--line-strong); }
+.moving, .moving .grip { cursor: grabbing; }
+.moving .grip:active { background: var(--text); color: var(--surface); }
+@media (prefers-reduced-motion: no-preference) {
+  .stint .run { animation: stint-run 480ms var(--ease-out) backwards; }
+  @keyframes stint-run { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
+  /* al tocar un dato la línea va de una forma a la otra; arrastrando, pegada al dedo */
+  .stint:not(.moving) :is(.fill, .spare, .level) { transition: d 0.32s var(--ease-out); }
+  .stint:not(.moving) :is(.slide, .grip) { transition: translate 0.32s var(--ease-out), background-color 0.16s ease, scale 0.16s var(--ease-out); }
+  :is(.gauge, .rates) i::before { transition: clip-path 0.42s var(--ease-out); }
+  :is(.load .big, .facts, .boxes li) b, .boxes strong { transition: opacity 0.18s ease, translate 0.24s var(--ease-out); }
+  @starting-style {
+    :is(.load .big, .facts, .boxes li) b, .boxes strong { opacity: 0.25; translate: 0 7px; }
+    .gauge i::before { clip-path: inset(0 100% 0 0 round 5px); }
+  }
+}
+.load .big b, .facts b, .boxes li b, .boxes strong { display: inline-block; }
+
+.fuel-page .boxes { display: grid; gap: 14px; margin-bottom: 14px; }
+.fuel-page .panel > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; }
+.boxes ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.boxes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 13px 16px; border-radius: 12px; background: var(--surface-2); font-size: 1.1rem; }
+.boxes li::before { content: none; }
+.boxes li b { font-size: 1.5rem; }
+.boxes strong { color: var(--lime); font-size: 1.5rem; }
+.boxes small { grid-column: 1 / -1; color: var(--muted); font-size: 1rem; }
+.fuel-page .save { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fuel-page .save p { flex: 1 1 340px; max-width: 46em; color: #cfccc2; font-size: 1.08rem; }
+.fuel-page .save b { color: var(--text); }
+
+/* la chuleta, en el papel pegado con cinta de la app: para mirarla en el móvil mientras corres */
+.fuel-page .crib { margin-top: 30px; padding: 28px 24px 20px; color: var(--ink); }
+.crib p { font-weight: 600; }
+.crib ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); margin: 14px 0 0; padding: 0; border-top: 2px solid var(--ink); list-style: none; }
+.crib li { display: grid; align-content: start; gap: 1px; min-height: 84px; padding: 9px 8px 10px 2px; border-bottom: 1px solid rgba(23, 21, 15, 0.26); }
+.crib li::before { content: none; }
+.crib span { font-weight: 600; }
+.crib b { font-size: 1.7rem; line-height: 1.1; }
+.crib mark { justify-self: start; padding: 1px 7px; border-radius: 3px 7px 4px 6px; background: #ffe45c; color: var(--ink); font-weight: 700; }
+.rates { display: grid; gap: 12px; margin: 2px 0 0; padding: 0; list-style: none; }
+.rates li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 5px 12px; font-size: 1.05rem; font-weight: 600; }
+.rates li::before { content: none; }
+.rates small { margin-left: 6px; color: var(--muted); font-size: 0.98rem; font-weight: 500; }
+.rates i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-3); }
+.rates i::before { content: ''; display: block; height: 100%; background: var(--lime); clip-path: inset(0 calc(100% - var(--v) * 100%) 0 0 round 3px); }
+
+.lengths { width: 100%; border-collapse: collapse; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.lengths :is(th, td) { padding: 9px 0; border-bottom: 1px solid var(--line); text-align: right; font-weight: 700; }
+.lengths th:first-child { text-align: left; }
+.lengths thead th { padding-top: 0; color: var(--muted); font-size: 0.95rem; font-weight: 500; }
+.lengths .on { color: var(--lime); }
+
+.fuel-page .pair { display: grid; gap: 14px; }
+.fuel-page .pair .panel { display: grid; align-content: start; gap: 16px; }
+
+.dial { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.dial > span { color: var(--muted); font-size: 1.05rem; font-weight: 600; }
+.dial > div:not(.type-switch) { display: grid; grid-template-columns: 46px 126px 46px; overflow: hidden; border-radius: 12px; background: var(--surface-2); }
+.dial > div:not(.type-switch) button { min-height: 48px; padding: 0; border-radius: 0; background: none; font-size: 1.5rem; }
+.dial label { display: flex; align-items: baseline; justify-content: center; gap: 6px; align-self: center; cursor: text; }
+.dial input { width: 3.1ch; min-height: 48px; padding: 0; border: 0; background: none; font-size: 1.5rem; font-weight: 700; text-align: right; }
+.dial input:focus-visible { outline: 0; }
+.dial > div:not(.type-switch):focus-within { outline: 2px solid var(--lime); outline-offset: 0; }
+.dial small { min-width: 3.4em; color: var(--muted); font-size: 1rem; }
+.fuel-page .chips { justify-content: space-between; }
+
+.fuel-page .typed { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fuel-page .typed label { display: grid; gap: 6px; color: var(--muted); font-size: 1.05rem; font-weight: 600; }
+.fuel-page .typed span { position: relative; display: block; }
+.fuel-page .typed input { width: 100%; min-height: 56px; font-size: 1.6rem; font-weight: 700; }
+.fuel-page .typed small { position: absolute; right: 14px; top: 50%; color: var(--muted); font-size: 1.05rem; transform: translateY(-50%); }
+.paces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.paces button { display: grid; justify-content: start; justify-items: start; gap: 1px; min-height: 0; padding: 10px 14px 11px; border-radius: 12px; background: var(--surface-2); color: var(--text); text-align: left; }
+.paces :is(span, small) { color: var(--muted); font-size: 0.98rem; font-weight: 600; }
+.paces b { font-size: 1.5rem; line-height: 1.1; }
+.paces [aria-pressed='true'] { background: var(--lime); color: var(--on-team); }
+.paces [aria-pressed='true'] :is(span, small) { color: inherit; }
+.lap-dots { position: relative; border-radius: 8px; cursor: pointer; touch-action: pan-y; }
+.lap-dots circle { fill: #77756e; stroke: var(--surface); stroke-width: 2; }
+.lap-dots circle.on { fill: var(--lime); }
+.lap-dots circle.ring { fill: none; stroke: var(--text); stroke-width: 2.5; }
+.lap-dots circle.at { stroke: #c9c7be; stroke-width: 1.5; }
+
+@container fuel (min-width: 760px) {
+  .fuel-page .load { grid-template-columns: minmax(250px, 0.62fr) minmax(0, 1fr); align-items: center; gap: 30px; padding: 26px 28px; }
+  .fuel-page .pair { grid-template-columns: 1fr 1fr; }
+  .facts { grid-column: 1 / -1; }
+  .fuel-page .chips { justify-content: flex-end; }
+  .dial > div:not(.type-switch) { grid-template-columns: 56px 150px 56px; }
+  .dial > div:not(.type-switch) :is(button, input) { min-height: 54px; }
+  .dial > span { font-size: 1.2rem; }
+}

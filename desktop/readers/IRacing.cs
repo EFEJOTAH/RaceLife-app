@@ -64,7 +64,7 @@ sealed class IRacing : Reader
         // la tabla, también desde el garaje; en una repetición no, falsearía los resultados
         if (drivers.Count > 0 && !Bool("IsReplayPlaying") && boardEvery.Due(300)) EmitBoard();
         if (drivers.Count > 0 && !Bool("IsReplayPlaying")) WatchRivals();
-        if (driving && carEvery.Due(500)) EmitCar();
+        if (driving && carEvery.Due(300)) EmitCar();
         if (driving && vars.ContainsKey("LapCompleted") && vars.ContainsKey("LapDist") && D("LapDist") >= 0) EmitSample();
         return 10;
     }
@@ -178,7 +178,7 @@ sealed class IRacing : Reader
             var i = order[k]; var d = drivers[i];
             var c = Out.Obj("id", i, "place", k + 1, "name", i == my ? "RaceLife" : d.Name, // iRacing da el nombre real de la cuenta: el mío no sale del lector
                 "car", d.Car + " #" + d.Number, "model", d.Car, "cls", d.Class, "laps", Math.Max(0, done[i]), "best", Math.Max(0, Num.Ms(best[i])), "last", Math.Max(0, Num.Ms(last[i])),
-                "pit", pit[i] != 0, "tyre", Tyre(compound[i]), "me", i == my, "x", 0, "z", 0, "fin", flagged && done[i] > atFlag[i] ? 1 : 0);
+                "pit", pit[i] != 0, "tyre", Tyre(compound[i]), "me", i == my, "x", 0, "z", 0, "fin", flagged && done[i] > atFlag[i] ? 1 : 0, "on", pct[i] >= 0 ? (object)Num.R(pct[i], 5) : null);
             if (race)
             {
                 int first = order[0], ahead = order[Math.Max(0, k - 1)];
@@ -209,7 +209,7 @@ sealed class IRacing : Reader
         {
             var i = d.Key;
             if (i == my || i >= pct.Length || i >= done.Length || done[i] < 0) continue;
-            var lap = rivalLaps.Add(i, (int)done[i], Num.Ms(last[i]), trackLength, pct[i] * trackLength, now, 0, 0, 0, 0, i < gear.Length ? gear[i] : 0, 0, 0, i < rpm.Length ? rpm[i] : 0);
+            var lap = rivalLaps.Add(i, (int)done[i], Num.Ms(last[i]), trackLength, 0, pct[i] * trackLength, now, 0, 0, 0, 0, i < gear.Length ? gear[i] : 0, 0, 0, i < rpm.Length ? rpm[i] : 0);
             if (lap == null) continue;
             lap["game"] = Game; lap["track"] = track; lap["driver"] = d.Value.Name; lap["car"] = d.Value.Car; lap["cls"] = d.Value.Class; lap["mine"] = me == null ? "" : me.Class;
             Out.Emit(lap);
@@ -270,7 +270,7 @@ sealed class IRacing : Reader
         // el tiempo de la vuelta puede escribirse un poco después de cruzar la meta: se espera a que cambie (3 s como mucho)
         if (finish != null && (lapTime != finish.Was || now - finish.At >= 3000))
         {
-            if (Num.Ms(lapTime) > 0) Out.Emit("type", "lap", "game", Game, "lap", finish.Lap, "ms", Num.Ms(lapTime), "car", car, "track", track, "at", finish.At);
+            Out.Emit("type", "lap", "game", Game, "lap", finish.Lap, "ms", Math.Max(0, Num.Ms(lapTime)), "car", car, "track", track, "at", finish.At);
             finish = null;
         }
         lapWas = lapTime;

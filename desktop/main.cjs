@@ -36,11 +36,11 @@ app.on('second-instance', () => {
 })
 
 /** El iPhone manda su copia, la página de esta ventana la combina y devuelve la suya. */
-function phoneSync(send) {
+function askPage(send) {
   let last = 0
   const waiting = new Map()
   ipcMain.on('sync:reply', (_e, id, out) => waiting.get(id)?.(out))
-  return (bytes) => new Promise((resolve, reject) => {
+  return (channel, bytes, ms = SYNC_MS) => new Promise((resolve, reject) => {
     const id = ++last
     const finish = (out) => {
       clearTimeout(timer)
@@ -48,9 +48,9 @@ function phoneSync(send) {
       if (out) resolve(out)
       else reject(new Error('La app no pudo combinar los datos'))
     }
-    const timer = setTimeout(finish, SYNC_MS)
+    const timer = setTimeout(finish, ms)
     waiting.set(id, finish)
-    send('sync:incoming', { id, bytes })
+    send(channel, { id, bytes })
   })
 }
 
@@ -70,7 +70,8 @@ app.whenReady().then(() => {
   // Gran Turismo 7 necesita la IP de la consola: la página la manda al arrancar y cuando se cambia en Ajustes
   const gt7 = startGt7((e) => send('telemetry:event', e))
   ipcMain.on('gt7:ip', (_e, ip) => gt7.setIp(ip))
-  const lan = startLan({ find, dataDir: app.getPath('userData'), sync: phoneSync(send) })
+  const ask = askPage(send)
+  const lan = startLan({ find, dataDir: app.getPath('userData'), sync: (bytes) => ask('sync:incoming', bytes), live: () => ask('live:ask', undefined, 3000) })
   ipcMain.handle('lan:info', () => lan.info())
   const truck = startTruckExtras({ app, BrowserWindow, screen, shell, ipcMain })
   const coach = startCoach()

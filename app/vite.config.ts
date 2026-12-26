@@ -80,7 +80,7 @@ export default defineConfig({
           VitePWA({
             registerType: 'autoUpdate',
             includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
-            workbox: { globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp}'], globIgnores: ['cars/**', 'stages/evo/**'] }, // las fotos de los juegos las usa el PC; al móvil le llegan al sincronizar
+            workbox: { globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2,hdr}', 'traces/*.json'], globIgnores: ['cars/**', 'stages/evo/**'] }, // las fotos de los juegos las usa el PC; al móvil le llegan al sincronizar
             manifest: {
               name: 'RaceLife',
               short_name: 'RaceLife',

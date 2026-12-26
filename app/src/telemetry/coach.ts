@@ -50,6 +50,9 @@ export function speak(text: string, who: Extract<Speaker, 'radio' | 'coach'>): v
   if (store.get().enabled) voice.say(text, who)
 }
 export const micOpen = voice.mic
+/** Lo que le pides con un botón se dice aunque el ingeniero esté apagado en carrera. */
+export const tell = (text: string, done: () => void): void => voice.say(text, 'radio', done)
+export const hush = voice.hush
 
 // ---- La sesión: se olvida al cambiar de coche o de circuito
 
@@ -158,6 +161,9 @@ export async function coachSaved(a: Activity): Promise<void> {
   follow(bestRef(traces, circuit?.kind === 'stage'))
 }
 
+/** La vuelta en curso contra la de referencia, y las que llevas en esta sesión. */
+export const liveDelta = (): { ref?: number; ms?: number; laps: number[] } => ({ ref: ref?.ms, ms: last && performance.now() - last.at < 3000 ? deltaMs : undefined, laps: session.laps })
+
 // ---- Lo que sabe, para la radio
 
 export function coachContext() {
@@ -206,15 +212,18 @@ export function runCommand(cmd: Command): string {
 let start: { dist: number; t: number } | undefined
 let armed = false // se cruzó meta: la siguiente muestra es la salida
 let lastClock = 0
+let sampleAt: number | undefined, lineAt: number | undefined // reloj de la última muestra y de la última vez que se cruzó la meta
 
 function lapDone(ms?: number): void {
   armed = true
   rivals.lap(ms ?? 0)
   onboardLap(ms)
   if (combo) saveMemory(combo, memory)
-  if (!ms) return
-  session.laps = [...session.laps.slice(-7), ms]
+  const took = sampleAt !== undefined && lineAt !== undefined && sampleAt > lineAt ? sampleAt - lineAt : undefined
+  lineAt = sampleAt
   session.lapsDone++
+  if (!ms) return session.engineer.spoiled(took)
+  session.laps = [...session.laps.slice(-7), ms]
   session.engineer.lap(ms, fuel)
 }
 
@@ -223,6 +232,7 @@ export function coachDrive(e: DriveEvent): void {
   if (e.type === 'lap') return lapDone(e.ms)
   const now = performance.now()
   const t = e.ts ?? now
+  sampleAt = t
   if (e.fuel !== undefined) {
     fuel = e.fuel
     session.engineer.fuel(e.fuel)

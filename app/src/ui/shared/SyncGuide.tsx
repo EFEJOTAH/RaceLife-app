@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { gone } from '../../lib/morph'
 import { GUIDES, syncGame, type SyncGame, type SyncResult } from '../../telemetry/sync'
 
 /** Sincroniza y, si no sale solo, abre la guía de ese simulador. */
@@ -23,7 +24,7 @@ function SyncGuide({ game, busy, problem, retry, close }: { game: SyncGame; busy
   useEffect(() => { ref.current?.showModal() }, [])
   const g = GUIDES[game.name]
   return (
-    <dialog ref={ref} class="sync-guide" aria-labelledby="sync-guide-title" onClose={close}>
+    <dialog ref={ref} class="sync-guide" aria-labelledby="sync-guide-title" onClose={(e) => void gone(e.currentTarget, close)}>
       <h2 id="sync-guide-title">Cómo conectar {game.name}</h2>
       <p class="sync-guide-problem" role="status">{busy ? 'Probando…' : problem}</p>
       <ol>{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>

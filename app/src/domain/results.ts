@@ -104,16 +104,22 @@ export function weekends(all: Result[]): Weekend[] {
   return out.sort((a, b) => (b.race ?? b.quali)!.at - (a.race ?? a.quali)!.at)
 }
 
-export interface Cup { id: string; pos: number; track: string; at: number; cls: string }
+/** Dónde salí en la carrera, en mi categoría: lo que se apuntó antes del verde o, si no, el puesto de la qualy. */
+function gridOf(w: Weekend): number | undefined {
+  const q = me(w.quali)
+  return w.race?.grid ?? (q ? classPlace(w.quali!.rows, q) : undefined)
+}
 
-/** Una copa por cada podio en carrera, la más reciente primero. */
-export function cups(all: Result[]): Cup[] {
-  return all.flatMap((r) => {
-    const m = r.kind === 'race' && r.done ? me(r) : undefined
-    if (!m || (m.fin ?? 0) >= 2) return []
-    const pos = classPlace(r.rows, m)
-    return pos <= 3 ? [{ id: r.id, pos, track: r.track, at: r.at, cls: m.cls }] : []
-  }).sort((a, b) => b.at - a.at)
+/** Una carrera acabada, de la salida a la meta; sin `finish`, abandono o descalificación. */
+export interface Trip { id: string; at: number; track: string; grid?: number; finish?: number }
+
+/** Mis carreras de la más antigua a la más reciente. */
+export function journey(all: Result[]): Trip[] {
+  return weekends(all).reverse().flatMap((w) => {
+    const m = me(w.race), fin = m?.fin ?? 0
+    if (!w.race || !m || (fin === 0 && !w.race.done)) return [] // la dejé antes del final: no cuenta
+    return [{ id: w.race.id, at: w.race.at, track: w.race.track, grid: gridOf(w), finish: fin >= 2 ? undefined : classPlace(w.race.rows, m) }]
+  })
 }
 
 export interface Career {
@@ -149,7 +155,7 @@ export function career(all: Result[]): Career {
     if (pos === 2) c.seconds++
     if (pos === 3) c.thirds++
     if (!c.best || pos < c.best) c.best = pos
-    const from = w.race.grid ?? (q ? classPlace(w.quali!.rows, q) : undefined)
+    const from = gridOf(w)
     if (from !== undefined) c.gained += from - pos
   }
   c.podiums = c.wins + c.seconds + c.thirds

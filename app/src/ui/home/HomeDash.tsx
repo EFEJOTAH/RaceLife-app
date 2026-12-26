@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact'
+import { lastDriven } from '../../domain/places'
 import { byMake } from '../../domain/stats'
 import { fmtLapTime } from '../../domain/lapTime'
 import type { Activity, Circuit, Vehicle } from '../../domain/types'
@@ -40,16 +41,15 @@ export function Fortnight({ activities }: { activities: Activity[] }) {
 export function HomeDash({ vehicles, activities, circuits, children }: { vehicles: Vehicle[]; activities: Activity[]; circuits: Circuit[]; children: ComponentChildren }) {
   const carName = vehicleNamer(vehicles)
   const brands = byMake(activities, vehicles).slice(0, 5)
-  const maxCount = Math.max(1, ...brands.map((b) => b.count))
+  const use = (b: { km: number; count: number }) => (brands[0].km ? b.km / brands[0].km : b.count / brands[0].count) // la barra dice lo mismo que la cifra
 
   const best = new Map<string, { ms: number; vehicleId: string }>()
   for (const a of activities) {
     if (!a.circuitId) continue
     for (const ms of a.lapTimes ?? []) if (ms < (best.get(a.circuitId)?.ms ?? Infinity)) best.set(a.circuitId, { ms, vehicleId: a.vehicleId })
   }
-  const records = circuits.flatMap((c) => { const b = best.get(c.id); return b ? [{ circuit: c, ...b }] : [] })
-    .sort((a, b) => a.circuit.name.localeCompare(b.circuit.name))
-    .slice(0, 5)
+  // los últimos en los que has rodado: por orden alfabético, con más de cinco circuitos el de hoy podía no salir
+  const records = lastDriven(activities).flatMap((id) => { const circuit = circuits.find((c) => c.id === id); return circuit ? [{ circuit, ...best.get(id)! }] : [] }).slice(0, 5)
 
   return (
     <div class="hd">
@@ -63,7 +63,7 @@ export function HomeDash({ vehicles, activities, circuits, children }: { vehicle
               <li key={b.make}>
                 <span class="pos">{i + 1}</span>
                 <span class="car"><BrandLogo make={b.make} />{b.make}</span>
-                <span class="tw-bar"><i style={{ width: `${(b.count / maxCount) * 100}%` }} /></span>
+                <span class="tw-bar"><i style={{ '--v': use(b) }} /></span>
                 <span class="km">{fmtKm(b.km)}</span>
               </li>
             ))}

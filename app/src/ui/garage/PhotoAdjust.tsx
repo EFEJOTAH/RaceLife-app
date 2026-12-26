@@ -1,14 +1,15 @@
-import { useRef, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import { cropGeometry, MAX_ZOOM, type Adjust } from '../../lib/crop'
+import { createTouches } from '../../lib/touches'
 
 /** Lado del marco en px: el recorte final se calcula con este mismo tamaño (ver cropSquare). */
 export const FRAME = 168
 const STEP = 8 // píxeles por pulsación de flecha
 
-/** Marco redondo para encuadrar una foto: se arrastra, se amplía con el deslizador o la rueda y se mueve con las flechas. */
+/** Marco redondo para encuadrar una foto: se arrastra, se amplía con el deslizador, la rueda o dos dedos y se mueve con las flechas. */
 export function PhotoAdjust({ src, adjust, onChange }: { src: string; adjust: Adjust; onChange: (a: Adjust) => void }) {
   const [nat, setNat] = useState<{ w: number; h: number }>()
-  const drag = useRef<{ x: number; y: number; dx: number; dy: number } | undefined>(undefined)
+  const [touches] = useState(createTouches)
   const g = nat ? cropGeometry(nat.w, nat.h, FRAME, adjust) : undefined
 
   // todo cambio pasa por la geometría: el desplazamiento queda siempre dentro de lo que cubre la imagen
@@ -29,14 +30,14 @@ export function PhotoAdjust({ src, adjust, onChange }: { src: string; adjust: Ad
         onPointerDown={(e) => {
           if (!g) return
           ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-          drag.current = { x: e.clientX, y: e.clientY, dx: g.dx, dy: g.dy }
+          touches.down(e)
         }}
         onPointerMove={(e) => {
-          const d = drag.current
-          if (d) set({ dx: d.dx + e.clientX - d.x, dy: d.dy + e.clientY - d.y })
+          const m = touches.move(e)
+          if (m && g) set({ dx: g.dx + m.dx, dy: g.dy + m.dy, zoom: g.zoom * m.scale })
         }}
-        onPointerUp={() => (drag.current = undefined)}
-        onPointerCancel={() => (drag.current = undefined)}
+        onPointerUp={touches.up}
+        onPointerCancel={touches.up}
         onWheel={(e) => {
           e.preventDefault()
           set({ zoom: (g?.zoom ?? 1) - e.deltaY * 0.002 })

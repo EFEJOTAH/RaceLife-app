@@ -24,8 +24,8 @@ main:has(.gx) { max-width: 1960px; }
 
 /* ── el armario ── lo pinta cabinet3d.ts en un lienzo por balda; aquí solo va el sitio de cada cosa y, hasta que carga, la madera lisa */
 .cabinet { position: relative; display: grid; grid-auto-flow: dense; margin: 14px 0 28px; padding: 18px; background: linear-gradient(rgba(60, 40, 26, 0.5), rgba(40, 26, 16, 0.65)), url('/art/garage/walnut.webp') 0 0 / 1300px; border-radius: 3px; box-shadow: 0 26px 44px -4px rgba(0, 0, 0, 0.7), 0 0 0 1px #1d0e06; }
-.shelf-view { position: absolute; display: block; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; }
-.cabinet.ready .shelf-view { opacity: 1; }
+.shelf-view { position: absolute; display: block; pointer-events: none; transition: opacity 0.3s ease; }
+@starting-style { .shelf-view { opacity: 0; } }
 
 .shelf { --post: 64px; --hang: 164px; display: grid; grid-template-columns: var(--post) minmax(0, 1fr); grid-template-rows: auto 30px; position: relative; min-width: 0; }
 .shelf-plaque { grid-column: 1; grid-row: 1; place-self: center; display: flex; align-items: center; justify-content: center; width: 40px; max-height: calc(100% - 28px); margin: 0; padding: 26px 0; writing-mode: vertical-rl; transform: rotate(180deg); color: transparent; }
@@ -69,14 +69,13 @@ dialog.car-sheet {
 }
 @media (min-width: 900px) { dialog.car-sheet { margin: auto 32px 28px auto; } }
 dialog.car-sheet::backdrop { background: rgba(10, 6, 3, 0.55); }
-dialog.car-sheet[open] { animation: sheet-up 0.3s var(--ease-out); }
 .car-sheet > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .car-sheet h2 { margin: 0; color: inherit; font: 400 clamp(1.7rem, 4vw, 2.5rem) / 0.98 var(--stencil); text-transform: uppercase; overflow-wrap: anywhere; }
 .car-sheet h2 small { display: block; margin-bottom: 4px; font: 600 1.05rem/1.2 var(--font); text-transform: none; }
 .car-stage { position: relative; display: grid; place-items: center; height: min(340px, 38dvh); margin: 20px 0 14px; border: 9px solid #fbf9f3; border-bottom-width: 24px; background: radial-gradient(60% 34% at 50% 88%, #6a665f, transparent), linear-gradient(#26262a, #3a3835 68%, #4a4742 69%, #2c2a27); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 8px 14px -2px rgba(0, 0, 0, 0.42); transform: rotate(-0.7deg); }
 .car-stage::before { content: ''; position: absolute; z-index: 3; top: -24px; left: 50%; width: 120px; height: 32px; margin-left: -60px; background: url('/art/welcome/tape.webp') center / cover; opacity: 0.94; transform: rotate(-2.4deg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
 .car-stage .brand-mark { position: absolute; inset: 14% 0 auto; width: 100%; height: 58%; object-fit: contain; transform: none; opacity: 0.13; }
-.car-stage .thumb { position: relative; z-index: 1; width: 100%; height: 100%; border-radius: 0; background: none; object-fit: contain; animation: car-in 0.6s var(--ease-out) 0.08s both; }
+.car-stage .thumb { position: relative; z-index: 1; width: 100%; height: 100%; border-radius: 0; background: none; object-fit: contain; animation: car-in 0.5s var(--ease-out) 0.06s both; }
 .car-stage .thumb.cut { padding: 0 3% 2%; filter: drop-shadow(0 14px 9px rgba(0, 0, 0, 0.55)); }
 .car-stage .thumb.empty { display: grid; place-content: center; justify-items: center; color: #dcd8cd; font-size: 1rem; }
 .car-stage .thumb.empty::before { width: 34%; height: 42%; background: #cfcabd; }
@@ -99,9 +98,7 @@ dialog.car-sheet[open] { animation: sheet-up 0.3s var(--ease-out); }
 .key-chooser li button:not(.primary) { width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; background: #fff; }
 .key-chooser img { display: block; width: 100%; height: 100%; object-fit: contain; }
 @media (max-width: 560px) { dialog.car-sheet { padding: 16px; } .car-stats { grid-template-columns: 1fr 1fr; } .car-stats > div:nth-child(odd) { padding-left: 0; border-left: 0; } }
-@keyframes sheet-up { from { opacity: 0; transform: translateY(46px); } }
 @keyframes car-in { from { opacity: 0; transform: translateX(26%); } }
 @media (prefers-reduced-motion: reduce) {
-  @keyframes sheet-up { from { opacity: 0; } }
   @keyframes car-in { from { opacity: 0; } }
 }

@@ -1,45 +1,181 @@
-/* Estadísticas: pulsas un total y la gráfica cambia; debajo, los coches en torre como en Sesión. */
-main:has(> section.stats) { max-width: 1240px; }
-section.stats { font-variant-numeric: tabular-nums; }
-.stats .filters { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 20px; }
+/* Estadísticas: tú contra tu fantasma arriba; debajo, con qué ruedas, dónde mejoras y qué días. */
+main:has(> section.stats) { max-width: 1760px; }
+section.stats { container: stats / inline-size; font-variant-numeric: tabular-nums; }
+.stats > header.bar { margin-bottom: 14px; }
+.stats .panel { min-width: 0; margin: 0 0 14px; padding: 20px 22px; }
+.stats .panel > h2 { margin: 0 0 14px; }
+.stats .muted { margin: 0; }
+.stats .missing { padding: 0 4px; }
 
-.evo { padding: 12px 22px 20px 12px; }
-.evo-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 28px; margin-bottom: 16px; }
-.evo-pick { display: flex; flex-wrap: wrap; gap: 4px; }
-.evo-pick button { flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 22px 11px 14px; background: none; color: var(--muted); font-size: 0.95rem; }
-.evo-pick b { color: var(--text); font-size: 2rem; line-height: 1; }
-.evo-pick button[aria-pressed='true'] { background: var(--surface-3); color: var(--text); }
-.evo-pick button[aria-pressed='true'] b { color: var(--lime); }
-.evo-pick b { white-space: nowrap; }
-@media (hover: hover) and (pointer: fine) { .evo-pick button[aria-pressed='false']:hover { background: var(--surface-2); } }
-.evo dl { display: flex; flex-wrap: wrap; gap: 8px 34px; margin: 0; }
-.evo dt { color: var(--muted); font-size: 0.95rem; }
-.evo dd { margin: 2px 0 0; font-size: 1.45rem; font-weight: 700; line-height: 1; }
-.evo .chart { height: clamp(220px, 32vh, 380px); margin: 0 0 14px; padding: 0; background: none; }
-.evo > .type-switch { margin-left: 10px; }
+/* ── periodo y filtros ── */
+.stats-tools { position: relative; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.stepper { display: flex; align-items: center; }
+.stepper button { width: 44px; min-height: 44px; padding: 0 0 4px; background: none; color: var(--text); font-size: 1.9rem; line-height: 1; }
+.stepper button:disabled { opacity: 0.25; }
+.stepper strong { min-width: 9.5em; font-size: 1.2rem; text-align: center; }
+.stats-tools > .only { min-height: 44px; padding: 0 14px; background: var(--surface-2); color: var(--text); }
+.stats summary { list-style: none; }
+.stats summary::-webkit-details-marker { display: none; }
+.more-filters { margin-left: auto; }
+.more-filters > summary { gap: 10px; padding: 4px 18px; border-radius: 12px; background: var(--surface-2); }
+.more-filters summary b { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: var(--lime); color: var(--on-team); font-size: 0.95rem; }
+.more-filters > .filters { position: absolute; inset: calc(100% + 6px) 0 auto auto; grid-template-columns: 1fr 1fr; width: min(440px, 100%); margin: 0; padding: 18px; border-radius: var(--radius); background: var(--surface-2); box-shadow: 0 24px 50px -12px #000; }
+.more-filters > .filters :is(label:nth-child(3), button) { grid-column: 1 / -1; }
 
-.by-car { padding: 6px 10px 10px; }
-.by-car table { border-collapse: separate; border-spacing: 0 3px; }
-.by-car th { padding: 8px 14px 4px; border: 0; }
-.by-car td { height: 54px; padding: 0 14px; border: 0; background: var(--surface-2); font-size: 1.12rem; font-weight: 600; }
-.by-car td:first-child { width: 46%; padding-left: 6px; border-radius: 7px 0 0 7px; }
-.by-car td:last-child { border-radius: 0 7px 7px 0; }
-.by-id { display: grid; grid-template-columns: 38px 34px minmax(0, 1fr); align-items: center; gap: 12px; }
-.by-pos { display: grid; place-items: center; height: 42px; border-radius: 5px; background: #fff; color: #0b0c0e; font-size: 1.35rem; }
-.by-logo img { display: block; width: 34px; height: 34px; object-fit: contain; }
-.by-name { font-weight: 700; white-space: normal; line-height: 1.15; }
-.by-name i { display: block; height: 4px; min-width: 4px; margin-top: 6px; border-radius: 2px; background: var(--lime); }
-@media (max-width: 760px) {
-  .evo { padding-right: 12px; }
-  .evo-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
-  .evo-pick button { padding: 9px 8px; }
-  .evo-pick b { font-size: 1.35rem; }
-  .evo dl { padding-left: 8px; }
-  /* en el móvil caben los km y las horas; lo demás está arriba, en los totales */
-  .by-car :is(th, td):nth-child(n + 4) { display: none; }
-  .by-car :is(th, td) { padding-inline: 8px; }
-  .by-car td:nth-child(3) { border-radius: 0 7px 7px 0; }
-  .by-car td:first-child { width: 58%; }
-  .by-id { grid-template-columns: 30px 26px minmax(0, 1fr); gap: 8px; }
-  .by-logo img { width: 26px; height: 26px; }
+.stats > .panel:last-of-type { content-visibility: auto; contain-intrinsic-block-size: auto 420px; }
+
+/* ── lo que llevas: las cuatro cifras eligen qué se dibuja ── */
+.stats .pace { padding: 8px 0 12px; }
+.figures { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; padding: 0 8px; }
+.figures button { display: grid; grid-template-columns: auto 1fr; align-items: baseline; justify-items: start; column-gap: 10px; min-height: 0; padding: 12px 16px 13px; border-radius: 10px; background: none; color: var(--muted); text-align: left; }
+.figures span { grid-column: 1 / -1; font-size: 1rem; font-weight: 600; }
+.figures b { color: inherit; font-size: clamp(1.7rem, 4.2cqw, 3.4rem); font-weight: 700; line-height: 1; letter-spacing: -0.015em; }
+.figures small { font-size: clamp(0.95rem, 1.5cqw, 1.2rem); font-weight: 700; }
+.figures [aria-pressed='true'] { background: var(--surface-2); color: var(--text); }
+.stats .up { color: var(--lime); }
+.stats .down { color: var(--rally); }
+@media (hover: hover) and (pointer: fine) { .figures button:hover { background: var(--surface-2); color: var(--text); } }
+.stats .pace > h2 { margin: 18px 24px 4px; font-size: clamp(1.25rem, 2.3cqw, 1.8rem); text-wrap: balance; }
+
+.versus { position: relative; margin: 0 22px; border-radius: 8px; cursor: crosshair; touch-action: pan-y; }
+.versus svg { display: block; overflow: visible; }
+.stats svg text { fill: var(--muted); font-size: 14px; font-weight: 500; }
+.versus .rule path { stroke: var(--line); }
+.versus :is(.me, .ghost) { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.versus path.me { stroke: var(--lime); stroke-width: 3.5; }
+.versus path.ghost { stroke: #8f8d86; stroke-width: 2; stroke-dasharray: 2 6; }
+.versus .ahead { fill: color-mix(in srgb, var(--lime) 26%, transparent); }
+.versus .behind { fill: color-mix(in srgb, var(--rally) 26%, transparent); }
+.versus .now { fill: var(--lime); stroke: var(--surface); stroke-width: 3; }
+.versus .tag { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.versus .tag tspan:first-child { fill: #c9c7be; font-size: 15px; font-weight: 700; }
+.versus .tag.mine tspan { fill: var(--text); font-size: 19px; font-weight: 700; }
+.versus .cross path { stroke: var(--line-strong); }
+.versus .cross circle { fill: #c9c7be; stroke: var(--surface); stroke-width: 2; }
+.versus .cross .me { fill: var(--lime); }
+@media (prefers-reduced-motion: no-preference) {
+  .versus .run { animation: lap-run 560ms var(--ease-out) backwards; }
+  .versus :is(.now, .mine) { animation: lap-end 180ms ease 300ms backwards; }
+}
+@keyframes lap-end { from { opacity: 0; } }
+@keyframes lap-run { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
+
+/* ── listas: coches y circuitos ── */
+.stats-pair { display: grid; gap: 14px; margin-bottom: 14px; }
+.stats-pair > .panel { margin: 0; }
+@container stats (min-width: 820px) { .stats-pair { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); } }
+.rank { display: grid; gap: 2px; margin: 0 -10px; padding: 0; list-style: none; }
+.rank li::before { content: none; }
+.rank button { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; width: 100%; min-height: 58px; padding: 6px 10px; border-radius: 10px; background: none; color: var(--text); text-align: left; }
+.rank :is(span, em) { font-size: 1.12rem; font-style: normal; font-weight: 700; line-height: 1.15; }
+.rank em { text-align: right; white-space: nowrap; }
+.rank small { display: block; margin-top: 2px; color: var(--muted); font-size: 0.93rem; font-weight: 500; }
+@media (hover: hover) and (pointer: fine) { .rank button:hover { background: var(--surface-2); } }
+.rank [aria-pressed='true'] { background: var(--surface-2); }
+.stats .more { min-height: 44px; margin-top: 8px; background: var(--surface-2); color: var(--text); }
+.shot { display: grid; place-items: center; height: 46px; }
+.shot img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.shot.full img { width: 100%; height: 100%; border-radius: 6px; object-fit: cover; }
+.cars i { grid-column: 2 / -1; height: 5px; border-radius: 0 4px 4px 0; background: var(--surface-3); }
+.cars i::before { content: ''; display: block; height: 100%; border-radius: inherit; background: var(--lime); clip-path: inset(0 calc(100% - var(--v) * 100%) 0 0 round 0 4px 4px 0); }
+/* el que más usas, en grande */
+.cars .first button { grid-template-columns: minmax(0, 1fr) auto; padding: 0 10px 12px; }
+.cars .first .shot { grid-column: 1 / -1; height: clamp(170px, 21cqw, 300px); }
+.cars .first :is(span:not(.shot), em) { font-size: 1.5rem; }
+.cars .first i { grid-column: 1 / -1; height: 8px; margin-top: 4px; }
+
+.outline path { fill: none; stroke: var(--lime); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.rank .outline { width: 64px; justify-self: center; }
+.rank .outline path { stroke: #c9c7be; stroke-width: 2.4; }
+.gain { display: block; color: var(--muted); font-size: 0.98rem; font-weight: 600; }
+.gain.up { color: var(--lime); font-weight: 700; }
+.lead-track { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 18px; }
+.lead-track .outline { width: 100%; max-height: 190px; }
+.lead-track h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.3rem; line-height: 1.15; }
+.lead-track p { margin: 3px 0 10px; color: var(--muted); }
+.lead-track strong { display: block; font-size: clamp(1.9rem, 3.6cqw, 2.9rem); line-height: 1; letter-spacing: -0.01em; }
+.lead-track .gain { margin-top: 5px; font-size: 1.3rem; }
+.falling { margin: 6px 0 10px; touch-action: pan-y; }
+.falling svg { display: block; overflow: visible; }
+.falling .record { fill: none; stroke: var(--lime); stroke-width: 3; stroke-linejoin: round; }
+.falling .under { fill: color-mix(in srgb, var(--lime) 9%, transparent); }
+.falling circle { fill: #c9c7be; stroke: var(--surface); stroke-width: 2; }
+.falling circle.on { fill: var(--lime); }
+.falling text { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; }
+.falling tspan:first-child { fill: var(--text); font-size: 16px; font-weight: 700; }
+
+/* ── días ── */
+.year-map .readout { min-height: 1.5em; margin: -8px 0 10px; color: var(--muted); }
+.year-map .readout b { margin-right: 10px; color: var(--text); }
+.year-map .scroll { min-height: 125px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.year-map svg { display: block; }
+.year-map rect { fill: var(--surface-2); cursor: pointer; }
+.year-map rect[style] { fill: color-mix(in srgb, var(--lime) var(--heat), var(--surface)); }
+.year-map rect.on { stroke: var(--line-strong); stroke-width: 1.5; }
+@media (hover: hover) and (pointer: fine) { .year-map rect:hover { stroke: var(--text); stroke-width: 2; } }
+.marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 14px 24px; margin: 20px 0 0; }
+.marks dt { color: var(--muted); }
+.marks dd { margin: 0; font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.marks small { display: block; margin-top: 2px; color: var(--muted); font-size: 0.95rem; font-weight: 500; }
+
+@media (max-width: 700px) {
+  .stats .panel { padding: 16px; }
+  .stats .pace { padding: 6px 0 10px; }
+  .stats-tools > .type-switch { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }
+  .stats-tools .type-switch button { padding-inline: 8px; }
+  .stepper { flex: 1; justify-content: space-between; }
+  .stepper strong { min-width: 0; }
+  .more-filters { margin-left: 0; }
+  .figures { grid-auto-flow: row; grid-template-columns: 1fr 1fr; padding: 0 6px; }
+  .figures button { padding: 9px 12px 10px; }
+  .figures b { font-size: 1.9rem; }
+  .stats .pace > h2 { margin: 14px 16px 4px; }
+  .versus { margin: 0 12px; }
+  .lead-track { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); gap: 12px; }
+  .lead-track h3 { font-size: 1.15rem; }
+  .rank button { grid-template-columns: 70px minmax(0, 1fr) auto; column-gap: 10px; }
+}
+
+/* ── Piloto ── el nivel, la escalera de licencias y una medalla por especialidad, del metal que toque */
+.lv-top { --tx: 0; --ty: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px 24px; align-items: center; }
+.lv-top .pass-seal { position: relative; inset: auto; width: 132px; }
+.lv-now h2 { margin: 0; font: 400 clamp(1.5rem, 4cqw, 2.4rem) / 1.05 var(--stencil); text-transform: uppercase; }
+.lv-now p { margin: 8px 0 14px; color: var(--muted); }
+.lv-now p b { color: var(--text); }
+.lv-bar { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: rgba(255, 252, 240, 0.11); }
+.lv-bar u { display: block; height: 100%; border-radius: 4px; background: var(--metal, var(--lime)); transform-origin: 0 50%; }
+.lv-now .lv-bar { height: 14px; border-radius: 7px; }
+.lv-now .lv-bar u { border-radius: 7px; }
+.lv-ladder { grid-column: 1 / -1; display: flex; gap: 6px; margin: 0; padding: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; list-style: none; }
+.lv-ladder li { flex: 1 0 auto; display: grid; gap: 3px; min-width: 104px; padding: 11px 12px 10px; border-top: 4px solid var(--surface-3); color: var(--muted); white-space: nowrap; }
+.lv-ladder small { font-size: 0.86rem; }
+/* doce en una fila no caben: con sitio van en dos y se ven todas; en el móvil se desliza */
+@media (min-width: 1200px) { .lv-ladder { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; overflow: visible; } .lv-ladder li { min-width: 0; } }
+.lv-ladder .done { border-color: color-mix(in srgb, var(--lime) 45%, var(--surface)); color: #d5d2c8; }
+.lv-ladder .on { border-color: var(--lime); border-radius: 0 0 9px 9px; background: var(--surface-2); color: var(--text); }
+.lv-title { margin: 22px 4px 12px; }
+.lv-skills { display: grid; gap: 10px; margin: 0 0 14px; padding: 0; list-style: none; }
+.lv-skills li { --metal: #6d6c68; display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: var(--radius); background: var(--surface); }
+.lv-skills li > div { flex: 1; min-width: 0; }
+.lv-skills .bronce { --metal: #d08a52; } .lv-skills .plata { --metal: #c3cad4; } .lv-skills .oro { --metal: #f2c33c; } .lv-skills .platino { --metal: #7fe3d4; } .lv-skills .diamante { --metal: #9fb8ff; }
+.lv-medal { flex: none; display: grid; place-items: center; width: 62px; height: 70px; background: var(--metal); clip-path: polygon(50% 0, 100% 18%, 100% 72%, 50% 100%, 0 72%, 0 18%); }
+.lv-medal b { display: grid; place-items: center; width: 54px; height: 61px; padding-bottom: 3px; background: #151517; clip-path: inherit; color: var(--metal); font-size: 1.75rem; font-weight: 700; line-height: 1; }
+.lv-skills h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.15rem; }
+.lv-skills h3 svg { flex: none; width: 21px; height: 21px; color: var(--metal); }
+.lv-skills h3 em { margin-left: auto; color: var(--metal); font-size: 0.92rem; font-style: normal; font-weight: 600; }
+.lv-skills p { margin: 2px 0 9px; color: var(--muted); font-size: 0.95rem; line-height: 1.25; }
+.lv-skills small { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-top: 7px; color: var(--muted); font-size: 0.92rem; }
+.lv-skills small b { color: var(--text); }
+.lv-skills .off { opacity: 0.62; }
+.lv-xp { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.lv-xp li { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr) 5.2em; align-items: center; gap: 16px; }
+.lv-xp span small { display: block; color: var(--muted); font-size: 0.88rem; }
+.lv-xp b { text-align: right; }
+@container stats (min-width: 700px) { .lv-skills { grid-template-columns: 1fr 1fr; } }
+@container stats (min-width: 1300px) { .lv-skills { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container stats (max-width: 560px) {
+  .lv-top { gap: 16px; }
+  .lv-top .pass-seal { width: 96px; }
+  .lv-xp li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .lv-xp .lv-bar { grid-column: 1 / -1; grid-row: 2; }
 }

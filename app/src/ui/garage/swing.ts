@@ -4,9 +4,9 @@ export interface Pendulum {
   v: number
 }
 
-/** Avanza el péndulo y devuelve su aceleración; `drive` es el empujón de quien lo sostiene. */
-export function swing(p: Pendulum, dt: number, stiffness: number, damping: number, drive = 0): number {
-  const accel = -stiffness * Math.sin(p.a) - damping * p.v + drive
+/** Avanza el péndulo y devuelve su aceleración; `drive` es el empujón de quien lo sostiene y `down`, hacia dónde cae la gravedad. */
+export function swing(p: Pendulum, dt: number, stiffness: number, damping: number, drive = 0, down = 0): number {
+  const accel = -stiffness * Math.sin(p.a - down) - damping * p.v + drive
   p.v += accel * dt
   p.a = Math.max(-0.55, Math.min(0.55, p.a + p.v * dt))
   return accel
@@ -24,8 +24,8 @@ export function nudge(h: Sway, v: number) {
 }
 
 /** Cada pieza es un péndulo colgado del anterior. Muy frenados: en torno a un segundo ya cuelgan rectos. */
-export function sway(h: Sway, dt: number) {
-  const pull = swing(h.hang, dt, 34, 5)
+export function sway(h: Sway, dt: number, down = 0) {
+  const pull = swing(h.hang, dt, 34, 5, 0, down)
   swing(h.key, dt, 58, 7, -pull * 0.5)
   swing(h.fob, dt, 44, 6, -pull * 0.6)
   swing(h.twist, dt, 16, 6)

@@ -18,7 +18,7 @@
 @media (min-width: 1100px) {
   body { --rail-w: 64px; } /* cerrada: el hueco justo del botón, para que no tape nada ni al bajar por la página */
   body[data-rail='open'] { --rail-w: 232px; }
-  body { padding-left: var(--rail-w); transition: padding-left 260ms var(--ease-out); }
+  body { padding-left: var(--rail-w); }
   /* Inicio ya es el menú: ahí no hace falta la barra */
   body:has(.gh-menu) { --rail-w: 0px; }
   body:has(.gh-menu) .rail { display: none; }
@@ -48,7 +48,7 @@
   }
   .rail a:active { scale: 0.985; transform-origin: 0 50%; }
   @media (prefers-reduced-motion: no-preference) {
-    .rail a { animation: menu-paint 380ms var(--ease-out) calc(var(--row) * 30ms) backwards; }
+    .rail a { animation: menu-paint 260ms var(--ease-out) calc(var(--row) * 12ms) backwards; }
   }
   /* cerrada: solo queda el botón que la abre */
   .rail:not(.open) { width: 0; padding: 0; border: 0; overflow: visible; }
@@ -56,33 +56,51 @@
   .rail:not(.open) .rail-toggle { position: fixed; z-index: 13; top: 10px; left: 10px; width: 44px; margin: 0; padding: 0; justify-content: center; background: var(--surface-2); }
 }
 
-/* ── móvil: barra de arriba, barra inferior y hoja con el resto ── */
-.topbar { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; height: calc(var(--top-h) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 16px 0; background: #111112; border-bottom: 1px solid var(--line); }
-.topbar .brand { font-size: 1.35rem; }
-.tabbar { position: fixed; inset: auto 0 0; z-index: 22; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--tab-h) + env(safe-area-inset-bottom)); padding: 0 4px env(safe-area-inset-bottom); background: #111112; border-top: 1px solid var(--line); }
-.tabbar :is(a, button) { position: relative; isolation: isolate; display: grid; place-content: center; justify-items: center; gap: 3px; min-height: 0; padding: 0; border-radius: 0; background: none; color: var(--muted); font: 600 0.84rem/1 var(--font); text-decoration: none; }
-.tabbar svg { width: 23px; height: 23px; }
-.tabbar button > span:first-child { font-size: 1.3rem; line-height: 23px; }
-.tabbar .on { color: var(--on-team); }
-.tabbar .on::before { content: ''; position: absolute; z-index: -1; inset: 5px 2px; border-radius: 10px; background: var(--lime); }
+/* ── móvil: barra inferior y hoja con el resto ── */
+.tabbar { position: fixed; inset: auto 0 0; z-index: 22; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: calc(var(--tab-h) + env(safe-area-inset-bottom)); padding: 0 6px env(safe-area-inset-bottom); background: #111112; border-top: 1px solid var(--line); }
+.tabbar :is(a, button) { display: grid; align-content: center; justify-items: center; gap: 4px; min-width: 0; min-height: 0; padding: 0; border-radius: 0; background: none; color: var(--muted); font: 600 0.84rem/1 var(--font); text-decoration: none; }
+.tabbar i { position: relative; isolation: isolate; display: grid; place-content: center; width: 60px; height: 32px; }
+.tabbar svg { width: 25px; height: 25px; }
+.tabbar i::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 16px; background: var(--lime); opacity: 0; scale: 0.6 1; transition: scale 220ms var(--ease-out), opacity 120ms ease; }
+.tabbar .on { color: var(--lime); }
+.tabbar .on i { color: var(--on-team); }
+.tabbar .on i::before { opacity: 1; scale: 1; }
+/* la del centro, la de conducir, sobresale de la barra */
+.tabbar > :nth-child(3) i { width: 58px; height: 58px; margin-top: -27px; border: 5px solid #111112; border-radius: 50%; background: var(--surface-3); color: var(--lime); }
+.tabbar > :nth-child(3) i::before { content: none; }
+.tabbar > :nth-child(3).on i { background: var(--lime); color: var(--on-team); }
 .scrim { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, 0.6); opacity: 0; visibility: hidden; transition: opacity 200ms ease, visibility 200ms; }
 .scrim.on { opacity: 1; visibility: visible; }
 .drawer {
-  position: fixed; inset: auto 0 calc(var(--tab-h) + env(safe-area-inset-bottom)); z-index: 21; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-height: calc(100dvh - var(--tab-h) - 70px); padding: 0 14px 16px; overflow-y: auto; overscroll-behavior: contain;
-  background: #151517; border-radius: 18px 18px 0 0; visibility: hidden; transform: translateY(100%); transition: transform 280ms var(--ease-drawer), visibility 280ms;
+  position: fixed; inset: auto 0 calc(var(--tab-h) + env(safe-area-inset-bottom)); z-index: 21; max-height: calc(100dvh - var(--tab-h) - env(safe-area-inset-top) - 24px); padding: 0 max(14px, env(safe-area-inset-right)) 30px max(14px, env(safe-area-inset-left)); overflow-y: auto; overscroll-behavior: contain;
+  background: #161618; border-radius: 22px 22px 0 0; visibility: hidden; transform: translateY(100%); transition: transform 280ms var(--ease-drawer), visibility 280ms;
 }
 .drawer.on { visibility: visible; transform: none; }
-.drawer > * { grid-column: 1 / -1; }
-.drawer-head { position: relative; min-height: 26px; touch-action: none; cursor: grab; }
+.drawer-head { position: relative; height: 30px; touch-action: none; cursor: grab; }
 .drawer-head::before { content: ''; position: absolute; top: 10px; left: 50%; width: 42px; height: 5px; margin-left: -21px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); }
-.drawer > .brand { font-size: 1.6rem; }
-.drawer > .mode-switch { margin-bottom: 6px; }
-.drawer .nav-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; }
-.drawer .nav-set p { grid-column: 1 / -1; margin: 6px 0 0; font: 400 1.05rem/1.3 var(--hand); color: var(--muted); }
-.drawer a { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font: 600 1.05rem/1.15 var(--font); text-decoration: none; }
-.drawer a svg { flex: none; width: 24px; height: 24px; color: var(--lime); }
+.drawer-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.drawer .brand { font-size: 1.6rem; }
+.drawer .mode-switch { flex: 0 1 190px; }
+.drawer-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.drawer a { grid-column: span 2; display: grid; align-content: center; justify-items: center; gap: 10px; min-height: 98px; padding: 10px 4px; border-radius: var(--radius); background: var(--surface-2); color: var(--text); font: 600 1rem/1.1 var(--font); text-align: center; text-decoration: none; }
+/* si la última fila se queda en dos, se reparten el ancho */
+.drawer a:is(:nth-child(3n + 1):nth-last-child(2), :nth-child(3n + 2):last-child) { grid-column: span 3; }
+.drawer a svg { width: 30px; height: 30px; color: var(--lime); }
 .drawer a.on { background: var(--lime); color: var(--on-team); }
 .drawer a.on svg { color: inherit; }
-@media (min-width: 1100px) { .tabbar, .topbar { display: none; } }
-@media (prefers-reduced-motion: reduce) { .drawer, .scrim, body { transition: none; } }
+/* lo que pasa por debajo de la hora y la cobertura del móvil no se mezcla con ellas */
+body::before { content: ''; position: fixed; z-index: 10; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--bg); }
+@media (min-width: 1100px) { .tabbar, body::before { display: none; } }
+@media (prefers-reduced-motion: reduce) { .drawer, .scrim, body, .tabbar i::before { transition: none; } }
+@media (prefers-reduced-motion: no-preference) { .drawer.on a { animation: drawer-in 260ms var(--ease-out) calc(var(--row) * 14ms) backwards; } }
+@keyframes drawer-in { from { opacity: 0; transform: translateY(14px); } }
 @keyframes menu-paint { from { clip-path: inset(-40% 112% -40% -10%); } to { clip-path: inset(-40% -10% -40% -10%); } }
+/* móvil apaisado: hay poca altura, así que los botones van en una sola línea */
+@media (max-width: 1099px) and (max-height: 480px) {
+  .tabbar { padding-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right)); }
+  .tabbar :is(a, button) { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .tabbar i { width: 48px; }
+  .tabbar > :nth-child(3) i { width: 44px; height: 38px; margin-top: 0; border: 0; border-radius: 10px; }
+  .drawer a { grid-column: span 1; min-height: 78px; }
+  .drawer a:is(:nth-child(3n + 1):nth-last-child(2), :nth-child(3n + 2):last-child) { grid-column: span 1; }
+}

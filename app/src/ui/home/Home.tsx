@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks'
 import { backupDue } from '../../backup/due'
-import { getMeta, listActivities, listAllLapTraces, listCircuits, listVehicles } from '../../db/repo'
+import { getMeta, listActivities, listAllLapTraces, listCircuits, listResults, listVehicles } from '../../db/repo'
 import { bestLap, fmtLapTime } from '../../domain/lapTime'
 import { byMode } from '../../domain/mode'
 import { missingNote, mostUsedVehicle, totals } from '../../domain/stats'
@@ -8,6 +8,7 @@ import { topSpeedKmh } from '../../domain/speed'
 import { isRallyCar, stageCircuitIds, stageCount } from '../../domain/stages'
 import { vehicleNamer } from '../../domain/vehicleName'
 import { fmtDate, fmtDuration, fmtKm } from '../../lib/format'
+import { enter, leave } from '../../lib/morph'
 import { ActivityForm } from '../activities/ActivityForm'
 import { Career } from './Career'
 import { Fortnight, HomeDash } from './HomeDash'
@@ -22,6 +23,7 @@ export function Home() {
   const allActivities = useLive(listActivities)
   const allCircuits = useLive(listCircuits)
   const traces = useLive(listAllLapTraces)
+  const results = useLive(listResults)
   const meta = useLive(async () => ({ at: await getMeta<number>('lastBackupAt') }))
   const [logging, setLogging] = useState(false)
   // tras cambiar de modo las tiras ya no repiten su entrada (solo lo harían las nuevas o las que se mueven)
@@ -29,9 +31,9 @@ export function Home() {
   const swapped = useRef(false)
   swapped.current ||= getMode() !== startMode
 
-  if (!allVehicles || !allActivities || !meta || !allCircuits || !traces) return null
+  if (!allVehicles || !allActivities || !meta || !allCircuits || !traces || !results) return null
   if (logging) {
-    const done = () => setLogging(false)
+    const done = () => void leave(() => setLogging(false))
     return <ActivityForm onSaved={done} onCancel={done} />
   }
 
@@ -42,11 +44,11 @@ export function Home() {
   const note = missingNote(all)
 
   const sorted = [...activities].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt)
-  const recent = sorted.slice(0, 4)
+  const recent = sorted.slice(0, 5)
   const last = sorted[0]
   const name = vehicleNamer(vehicles)
 
-  // coche principal: el de más actividades (a igualdad, más kilómetros), como en tu tarjeta de piloto; sin ninguna, el primero del garaje
+  // coche principal: el que más has rodado, como en tu tarjeta de piloto; sin ninguna, el primero del garaje
   const used = mostUsedVehicle(activities, vehicles)
   const main = used?.vehicle ?? vehicles[0]
   const mainKm = used?.km ?? 0
@@ -83,6 +85,7 @@ export function Home() {
           activities={activities}
           circuits={circuits}
           traces={traces}
+          results={type === 'virtual' ? results : []}
           type={type}
           car={main && {
             vehicle: main,
@@ -120,7 +123,7 @@ export function Home() {
               </div>
             </div>
             <div class="gh-do">
-              <button type="button" class="primary" onClick={() => setLogging(true)}>Registrar actividad</button>
+              <button type="button" class="primary" onClick={() => void enter(() => setLogging(true))}>Registrar actividad</button>
               {last && <a class="button" href="#/telemetria">Analizar mis vueltas</a>}
             </div>
           </div>

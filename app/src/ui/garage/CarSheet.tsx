@@ -11,6 +11,7 @@ import type { Activity, Vehicle } from '../../domain/types'
 import { cutoutToPng } from '../../lib/cutout'
 import { fmtHours, fmtKm } from '../../lib/format'
 import { resizePhoto } from '../../lib/image'
+import { gone } from '../../lib/morph'
 import { canUseGamePhoto, putGamePhoto } from '../../telemetry/gamePhotos'
 import { findKeys, hangKey } from '../../vehicles/keyPhoto'
 import { Flag } from '../shared/Flag'
@@ -157,10 +158,10 @@ export function CarSheet({ car, activities, stageIds, topKmh, filler, overwrite,
   }
   const tags = [car.year, car.powerHp && `${car.powerHp} CV`, categoryLabel(car.category), car.subcategory, extraVersion(car)].filter(Boolean)
   return (
-    <dialog ref={ref} class="car-sheet" aria-label={vehicleName(car)} onClose={onClose} onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <dialog ref={ref} class="car-sheet" aria-label={vehicleName(car)} onClose={(e) => void gone(e.currentTarget, onClose)} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
       <header>
         <h2><small>{car.make}</small>{car.model}</h2>
-        <button onClick={onClose}>Cerrar</button>
+        <button onClick={() => ref.current?.close()}>Cerrar</button>
       </header>
       <div class="car-stage">
         <BrandLogo make={car.make} mark />

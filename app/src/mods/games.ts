@@ -1,6 +1,6 @@
 import type { Game } from './types'
 
-const SAFETY = 'Descarga solo desde estos sitios y evita instaladores .exe que se hagan pasar por mods.'
+const SAFETY = 'Descarga solo desde webs de confianza y evita instaladores .exe que se hagan pasar por mods.'
 
 // Las guías solo dicen lo que está comprobado en las páginas oficiales o en varias fuentes (2026-11-17).
 // Lo que no se pudo confirmar va marcado «por confirmar».
@@ -11,7 +11,7 @@ export const GAMES: readonly Game[] = [
     supportNote: 'Admite mods completos: coches, circuitos, aplicaciones y más.',
     steps: [
       'Instala Content Manager, el gestor de la comunidad (assettocorsa.club; la versión Lite es gratuita), si aún no lo tienes.',
-      'Abre un sitio de la lista con «Abrir sitio», elige un mod y descarga el archivo (ZIP, RAR o 7z).',
+      'Añade tu web de mods de confianza en «Tus webs de mods», ábrela con «Abrir web», elige un mod y descarga el archivo (ZIP, RAR o 7z).',
       'Arrastra el archivo a la ventana de Content Manager, mira lo que detecta y pulsa «Instalar».',
       'Abre el juego desde Content Manager y comprueba que el mod aparece.',
     ],
@@ -22,7 +22,7 @@ export const GAMES: readonly Game[] = [
     name: 'Assetto Corsa Evo',
     supportNote: 'Mods de la comunidad en desarrollo: sobre todo coches, aplicaciones y ajustes gráficos.',
     steps: [
-      'Abre el foro de mods de Evo con «Abrir sitio» y elige un mod: cada autor explica cómo instalarlo.',
+      'Entra en el foro de mods de Evo que uses y elige un mod: cada autor explica cómo instalarlo.',
       'Los coches suelen venir en archivos .kspkg que van a la carpeta Saved Games\\ACE (por confirmar con la web oficial de Kunos).',
       'Abre el juego y busca el mod; si no aparece, relee las instrucciones del autor y la versión del juego que pide.',
     ],
@@ -44,7 +44,7 @@ export const GAMES: readonly Game[] = [
     name: 'Automobilista 2',
     supportNote: 'Sin soporte oficial de mods: los de la comunidad (coches y circuitos) se instalan a mano en la carpeta del juego.',
     steps: [
-      'Añade abajo tu sitio de mods de confianza, ábrelo con «Abrir sitio» y elige un mod.',
+      'Añade tu web de mods de confianza en «Tus webs de mods», ábrela con «Abrir web» y elige un mod.',
       'Sigue al pie de la letra las instrucciones del autor: suelen pedir copiar carpetas dentro de la del juego.',
       'Guarda antes una copia de los archivos que vayas a sustituir.',
       'Abre el juego y comprueba que el mod aparece; tras una actualización del juego puede dejar de funcionar.',
@@ -56,7 +56,7 @@ export const GAMES: readonly Game[] = [
     name: 'BeamNG.drive',
     supportNote: 'Admite mods completos desde su repositorio oficial.',
     steps: [
-      'Abre el repositorio oficial con «Abrir sitio» y elige un mod.',
+      'Abre el repositorio oficial de BeamNG y elige un mod.',
       'Con el juego instalado en ese PC, pulsa «Subscribe»: se abre el juego y el mod se descarga allí. También puedes descargar el ZIP.',
       'Si descargas el ZIP, no lo descomprimas: copia el ZIP tal cual a la carpeta «mods» de tu carpeta de usuario de BeamNG (la ruta exacta, por confirmar).',
       'Comprueba el mod en el gestor de mods del juego. No acumules demasiados a la vez: pueden chocar entre sí.',
@@ -68,7 +68,7 @@ export const GAMES: readonly Game[] = [
     name: 'Euro Truck Simulator 2',
     supportNote: 'Admite mods completos, sobre todo desde Steam Workshop.',
     steps: [
-      'Abre el Steam Workshop con «Abrir sitio», elige un mod y pulsa «Suscribirse».',
+      'Abre el Steam Workshop del juego, elige un mod y pulsa «Suscribirse».',
       'Si es un archivo .scs o .zip, cópialo a la carpeta «mod» de Documentos\\Euro Truck Simulator 2 (por confirmar).',
       'Activa el mod en el gestor de mods del juego antes de cargar el perfil.',
       'Los mods no se actualizan solos: tras actualizar el juego, mira si el autor publicó una versión nueva.',
@@ -80,7 +80,7 @@ export const GAMES: readonly Game[] = [
     name: 'iRacing',
     supportNote: 'Los coches y circuitos son oficiales y se compran dentro de iRacing: la comunidad hace pinturas y reglajes.',
     steps: [
-      'Añade abajo tu sitio de confianza de pinturas (por ejemplo, Trading Paints) y ábrelo con «Abrir sitio».',
+      'Añade tu web de pinturas (por ejemplo, Trading Paints) en «Tus webs de mods» y ábrela con «Abrir web».',
       'Las pinturas van en Documentos\\iRacing\\paint, en la carpeta de cada coche; Trading Paints las pone solo mientras está abierto.',
       'Los reglajes van en Documentos\\iRacing\\setups, también en la carpeta de cada coche.',
       'Entra en una sesión con ese coche y comprueba que aparece.',
@@ -92,7 +92,7 @@ export const GAMES: readonly Game[] = [
     name: 'Le Mans Ultimate',
     supportNote: 'El juego no admite mods de coches ni de circuitos: la comunidad hace sobre todo pinturas y reglajes (por confirmar).',
     steps: [
-      'Añade abajo tu sitio de confianza de pinturas o reglajes y ábrelo con «Abrir sitio».',
+      'Añade tu web de pinturas o reglajes en «Tus webs de mods» y ábrela con «Abrir web».',
       'Sigue las instrucciones del autor para saber en qué carpeta del juego va cada archivo.',
       'Abre el juego y comprueba que aparece; una actualización puede obligar a ponerlo de nuevo.',
     ],

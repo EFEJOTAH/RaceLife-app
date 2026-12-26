@@ -5,11 +5,12 @@ import { circuitReport } from '../../domain/circuitStats'
 import { countryCodeFromName } from '../../domain/countries'
 import { bestLap, fmtLapTime } from '../../domain/lapTime'
 import { vehicleNamer } from '../../domain/vehicleName'
-import { CIRCUIT_KIND_LABEL, type Activity, type Circuit } from '../../domain/types'
+import { CIRCUIT_KIND_LABEL, ownNote, type Activity, type Circuit } from '../../domain/types'
 import { fmtDuration, fmtKm, fmtLength } from '../../lib/format'
 import { Flag } from '../shared/Flag'
 import { getMode } from '../shared/mode'
 import { useLive } from '../session/useLive'
+import { BeforeRace } from './BeforeRace'
 import { CircuitPicture } from './CircuitPicture'
 import { CircuitTimes } from './CircuitTimes'
 import { MapFinder } from './MapFinder'
@@ -30,7 +31,7 @@ function Sessions({ sessions, name }: { sessions: Activity[]; name: (vehicleId: 
                 <time dateTime={a.date}><b>{Number(d)}</b>{MONTHS[Number(m) - 1]} {y}</time>
                 <h3>{name(a.vehicleId)}</h3>
                 <span class="best">{best === undefined ? '' : fmtLapTime(best)}</span>
-                <p>{[a.laps !== undefined && `${a.laps} ${a.laps === 1 ? 'vuelta' : 'vueltas'}`, a.distanceKm !== undefined && fmtKm(a.distanceKm), fmtDuration(a.durationMin), a.notes].filter(Boolean).join(', ')}</p>
+                <p>{[a.laps !== undefined && `${a.laps} ${a.laps === 1 ? 'vuelta' : 'vueltas'}`, a.distanceKm !== undefined && fmtKm(a.distanceKm), fmtDuration(a.durationMin), ownNote(a)].filter(Boolean).join(', ')}</p>
               </li>
             )
           })}
@@ -107,6 +108,7 @@ export function CircuitSheet({ circuit, onBack, onEdit, onLog }: Props) {
           <button class="primary" onClick={onLog}>Registrar sesión</button>
         </div>
       </header>
+      {live.kind === 'circuit' && <BeforeRace sessions={sessions} name={name} />}
       <div class="track-cols">
         <div class="track-shot"><CircuitPicture circuit={live} onFindMap={() => setFinding(true)} /></div>
         <Sessions sessions={sessions} name={name} />

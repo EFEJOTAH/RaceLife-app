@@ -5,6 +5,7 @@ main:has(> .acts) { max-width: 1240px; }
 .acts mark[data-time='purple'] { background: #cfa8ff; }
 .acts mark[data-time='green'] { background: #83e8a3; }
 .acts mark[data-time='yellow'] { background: #ffe45c; }
+.acts .search-box { min-height: 46px; margin-bottom: 14px; }
 .act-key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 30px; padding: 0; list-style: none; color: var(--muted); font-size: 0.95rem; }
 .act-key mark { margin-right: 8px; font-weight: 700; }
 
@@ -17,6 +18,9 @@ main:has(> .acts) { max-width: 1240px; }
 .act-heads { display: grid; grid-template-columns: var(--cols); justify-content: end; gap: 10px; padding: 0 92px 5px 0; color: #55514a; font-size: 0.88rem; font-weight: 600; text-align: right; }
 .acts ol { margin: 0; padding: 0; border-top: 2px solid var(--ink); list-style: none; }
 
+/* con cientos de salidas solo se colocan y se pintan las que se ven */
+.act { content-visibility: auto; contain-intrinsic-block-size: auto 104px; }
+@media (max-width: 700px) { .act { contain-intrinsic-block-size: auto 190px; } }
 .act { display: grid; grid-template-columns: 2.8rem 42px minmax(0, 1fr) auto 82px; align-items: center; gap: 0 12px; min-height: 66px; padding: 7px 0; border-top: 1px solid rgba(23, 21, 15, 0.26); }
 .act:first-child { border-top: 0; }
 .act time { font-size: 0.88rem; font-weight: 600; line-height: 1.05; text-align: center; }

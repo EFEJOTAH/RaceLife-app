@@ -52,8 +52,7 @@ sealed class RaceRoom : Reader
 
     void EmitLap(int done, string car)
     {
-        var ms = Num.Ms(v.F32(1084)); // tiempo de la vuelta anterior; negativo si no es válido
-        if (ms <= 0) return;
+        var ms = Math.Max(0, Num.Ms(v.F32(1084))); // tiempo de la vuelta anterior; negativo si no es válido: se dice con 0
         var lap = Out.Obj("type", "lap", "game", Game, "lap", done, "ms", ms, "car", car, "track", Track());
         // r3e.h no aclara si los sectores vienen sueltos o acumulados desde la salida: se reconoce por cuál cuadra con el tiempo
         long a = Num.Ms(v.F32(1088)), b = Num.Ms(v.F32(1092)), c = Num.Ms(v.F32(1096));
@@ -77,7 +76,7 @@ sealed class RaceRoom : Reader
         {
             var o = at + 4 + i * size;
             if (Mine(o, mx, mz)) continue;
-            var lap = rivalLaps.Add(v.I32(o + 92), v.I32(o + 164), Num.Ms(v.F32(o + 196)), length, v.F32(o + 140), now, v.F32(o + 252) * 3.6, 0, 0, 0, 0, v.F32(o + 148), v.F32(o + 156), 0);
+            var lap = rivalLaps.Add(v.I32(o + 92), v.I32(o + 164), Num.Ms(v.F32(o + 196)), length, 0, v.F32(o + 140), now, v.F32(o + 252) * 3.6, 0, 0, 0, 0, v.F32(o + 148), v.F32(o + 156), 0);
             if (lap == null) continue;
             lap["game"] = Game; lap["track"] = Track(); lap["driver"] = v.Utf8(o, 64); lap["car"] = "RaceRoom modelo " + v.I32(o + 72); lap["cls"] = v.I32(o + 68).ToString(); lap["mine"] = mine;
             Out.Emit(lap);
@@ -94,7 +93,7 @@ sealed class RaceRoom : Reader
         var n = v.I32(at);
         if (n <= 0 || n > 128 || at + 4L + (long)n * size > v.Size) return;
         var cars = new List<object>();
-        double mx = v.F64(56), mz = v.F64(72);
+        double mx = v.F64(56), mz = v.F64(72), length = v.F32(736);
         for (var i = 0; i < n; i++)
         {
             var o = at + 4 + i * size;
@@ -104,7 +103,8 @@ sealed class RaceRoom : Reader
             var me = Math.Abs(x - mx) < 3 && Math.Abs(z - mz) < 3;
             cars.Add(Out.Obj("id", v.I32(o + 92), "place", v.I32(o + 132), "name", me ? "RaceLife" : v.Utf8(o, 64), "car", "modelo " + v.I32(o + 72), "cls", "", "laps", v.I32(o + 164),
                 "best", Num.Ms(v.F32(o + 208)), "last", Num.Ms(v.F32(o + 196)), "pit", v.I32(o + 224) == 1, "tyre", front == rear || rear == "" || front == "" ? front : front + " / " + rear,
-                "me", me, "x", Num.R(x, 1), "z", Num.R(z, 1), "fin", status == 1 ? 1 : status == 2 || status == 4 ? 2 : status == 5 ? 3 : 0));
+                "me", me, "x", Num.R(x, 1), "z", Num.R(z, 1), "fin", status == 1 ? 1 : status == 2 || status == 4 ? 2 : status == 5 ? 3 : 0,
+                "on", length > 0 ? (object)Num.R(v.F32(o + 140) / length, 5) : null));
         }
         Func<int, bool> waving = o => v.I32(o) == 1; // las banderas de r3e.h, desde el byte 932
         var flag = waving(968) ? "black" : waving(976) ? "chequered" : waving(932) ? "yellow" : waving(964) ? "blue" : waving(980) ? "white" : waving(972) ? "green" : "";

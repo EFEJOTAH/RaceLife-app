@@ -1,0 +1,64 @@
+/* ── la pegatina ── */
+.stk { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+
+/* ── el álbum ── tapa dura con las páginas de papel dentro */
+.album { container: album / inline-size; }
+.album-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-bottom: 16px; }
+.album-top p { margin: 0; font-size: 1.25rem; font-weight: 600; }
+.album-top p b { color: var(--lime); font-size: 1.7rem; }
+.album-top small { display: block; color: var(--muted); font-size: 1rem; font-weight: 500; }
+.album-turn { display: flex; gap: 6px; }
+.album-turn button { flex: none; width: 48px; padding: 0 0 4px; font-size: 1.8rem; line-height: 1; }
+.album-turn select { min-width: 0; width: 25em; max-width: 100%; }
+.book { position: relative; display: grid; max-width: 1320px; margin: 0 auto; padding: 12px; border-radius: 12px 16px 16px 12px; background: linear-gradient(90deg, #10110f, #23251f 3%, #1a1b18 6%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 26px 50px -18px #000; perspective: 2400px; touch-action: pan-y pinch-zoom; }
+.book.wide { grid-template-columns: 1fr 1fr; border-radius: 16px; background: linear-gradient(90deg, #1c1e19, #23251f 48%, #0d0e0c 50%, #23251f 52%, #1c1e19); }
+.leaf { position: relative; min-width: 0; min-height: 156cqi; padding: 22px clamp(12px, 1.9cqi, 28px) 20px; color: var(--ink); background: linear-gradient(90deg, rgba(60, 45, 20, 0.34), rgba(60, 45, 20, 0.08) 5%, transparent 14%, transparent 90%, rgba(60, 45, 20, 0.1)), url('/art/welcome/paper.webp') center / 700px, #f1ece0; background-blend-mode: normal, multiply; border-radius: 2px 8px 8px 2px; }
+.leaf.l { background-image: linear-gradient(270deg, rgba(60, 45, 20, 0.34), rgba(60, 45, 20, 0.08) 5%, transparent 14%, transparent 90%, rgba(60, 45, 20, 0.1)), url('/art/welcome/paper.webp'); border-radius: 8px 2px 2px 8px; }
+.leaf h3 { margin: 0 0 14px; font: 400 clamp(1.3rem, 2.4cqi, 1.8rem) / 1 var(--stencil); text-transform: uppercase; }
+.leaf ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px clamp(6px, 0.9cqi, 14px); margin: 0; padding: 0; list-style: none; }
+.slot { display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 0; text-align: center; }
+.slot > :is(button, .hole) { position: relative; display: block; width: min(100%, 270px); min-height: 0; padding: 0; background: none; }
+.slot.won > button { filter: drop-shadow(0 1px 1px rgba(40, 25, 5, 0.55)) drop-shadow(0 5px 7px rgba(40, 25, 5, 0.26)); rotate: -1.6deg; transition: transform 180ms var(--ease-out); }
+.slot.won:nth-child(even) > button { rotate: 1.9deg; }
+.slot.won:nth-child(3n) > button { rotate: 0.7deg; }
+.slot.won > button:active { transform: scale(0.97); }
+.slot time { font: 400 clamp(0.86rem, 1.7cqi, 1.12rem) / 1.25 var(--hand); color: #26335c; rotate: -0.8deg; }
+.slot small { min-height: 1.4em; color: #6b5f45; font-size: 0.94rem; font-weight: 600; }
+.hole svg { width: 100%; fill: rgba(80, 60, 25, 0.07); stroke: rgba(80, 60, 25, 0.42); stroke-width: 2; stroke-dasharray: 7 6; }
+.hole > :is(i, b) { position: absolute; inset-inline: 12%; }
+.hole > i { top: 22%; color: rgba(80, 60, 25, 0.3); font: 400 clamp(2rem, 6cqi, 3.7rem) / 1 var(--stencil); }
+.hole > b { top: 58%; color: #5d5034; font-size: clamp(0.95rem, 1.9cqi, 1.15rem); line-height: 1.1; }
+@media (hover: hover) and (pointer: fine) { .slot.won > button:hover { background: none; transform: translateY(-3px) scale(1.03); } }
+
+/* la hoja que se pasa: dos caras, y gira por el lomo */
+.turning { position: absolute; z-index: 3; inset: 12px; transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; }
+.wide > .turning { left: 50%; }
+.wide > .turning.from-left { left: 12px; right: 50%; transform-origin: 100% 50%; }
+.turning .leaf { height: 100%; backface-visibility: hidden; box-shadow: 0 0 26px rgba(0, 0, 0, 0.36); }
+.turning > .back { position: absolute; inset: 0; transform: rotateY(180deg); backface-visibility: hidden; }
+
+/* recién ganada: baja a la página y se aprieta */
+.slot > .fresh { animation: stick 620ms var(--settle) var(--wait) backwards; }
+@keyframes stick { from { opacity: 0; transform: translateY(-46px) rotate(-13deg) scale(1.45); } 30% { opacity: 1; } }
+
+/* ── en la mano ── */
+dialog.in-hand { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 20px); padding: 26px 26px 22px; overflow: hidden auto; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); text-align: center; box-shadow: 0 0 0 1px var(--line-strong), 0 30px 60px #000; }
+dialog.in-hand::backdrop { background: rgba(0, 0, 0, 0.76); }
+.held { width: min(100%, 56dvh); margin: 0 auto; perspective: 900px; filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.55)); }
+.held .stk { touch-action: none; }
+.in-hand .when { margin: 12px 0 2px; color: var(--lime); font: 400 1.35rem/1.2 var(--hand); }
+.in-hand h2 { margin: 0 0 14px; }
+.in-hand dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; margin: 0 0 18px; }
+.in-hand dt { color: var(--muted); font-size: 0.94rem; }
+.in-hand dd { margin: 0; font-size: 1.06rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.in-hand .actions { justify-content: center; }
+.in-hand .photo-by { display: block; margin-top: 14px; color: var(--muted); font-size: 0.94rem; overflow-wrap: anywhere; }
+.in-hand .photo-by a { color: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog.in-hand { transition: opacity 180ms var(--ease-out), transform 260ms var(--ease-out); }
+  @starting-style { dialog.in-hand[open] { opacity: 0; transform: scale(0.95); } }
+}
+@container album (min-width: 860px) { .leaf { min-height: 47cqi; } }
+@container album (min-width: 1700px) { .leaf ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container album (max-width: 640px) { .album-turn { width: 100%; } .album-turn select { flex: 1; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .slot > .fresh { animation: none; } }

@@ -17,7 +17,7 @@ function cornerFacts(p: LapProfile, c: Corner): string {
 }
 
 /** Cuántos metros va la vuelta por dentro (+) o por fuera (−) de la referencia en tres puntos de una curva. */
-function lineOffsets(lap: LapProfile, ref: LapProfile, c: Corner): [number, number, number] | undefined {
+export function lineOffsets(lap: LapProfile, ref: LapProfile, c: Corner): [number, number, number] | undefined {
   const n = Math.min(lap.x.length, ref.x.length)
   const k = Math.max(2, Math.round(15 / lap.step))
   if (c.apex - k < 0 || c.apex + k >= n) return undefined

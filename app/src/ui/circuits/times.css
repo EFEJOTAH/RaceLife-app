@@ -38,6 +38,14 @@ main:has(> :is(.challenge, .locs)) { max-width: 1720px; }
 .p3 { --h: 58px; --metal: #c8824a; }
 .p1 > .pod-step { background: linear-gradient(#36363b, #202024); font-size: 3.4rem; }
 
+/* sube como en la entrega: tercero, segundo y ganador */
+@media (prefers-reduced-motion: no-preference) {
+  .gt-podium { overflow-y: clip; }
+  .gt-podium li { transition: opacity 0.18s ease var(--wait), translate 0.3s var(--ease-out) var(--wait); }
+  .p3 { --wait: 0s; } .p2 { --wait: 0.07s; } .p1 { --wait: 0.16s; }
+  @starting-style { .gt-podium li { opacity: 0; translate: 0 34px; } }
+}
+
 /* ── clasificación ── */
 .gt-board { container-type: inline-size; }
 .gt-head, .gt-row { display: grid; grid-template-columns: var(--cols); align-items: center; column-gap: 8px; }
@@ -60,12 +68,13 @@ main:has(> :is(.challenge, .locs)) { max-width: 1720px; }
 .gt-time.best { justify-self: center; padding: 2px 10px; border-radius: 6px; background: var(--t-purple); color: #14091f; }
 .gt-gap { font-weight: 600; }
 .gt-gap.lead { color: var(--muted); font-weight: 500; }
-.gt-del { width: 2.4rem; min-height: 2.4rem; padding: 0; background: none; color: var(--muted); font-size: 0.9rem; opacity: 0; transition: opacity 0.15s; }
-.gt-row:hover .gt-del, .gt-del:focus-visible { opacity: 1; }
+.gt-del { width: 2.4rem; min-height: 2.4rem; padding: 0; background: none; color: var(--muted); font-size: 0.9rem; transition: opacity 0.15s; }
+@media (hover: hover) and (pointer: fine) { .gt-row:not(:hover) .gt-del:not(:focus-visible) { opacity: 0; } }
 .gt-none { padding: 18px; text-align: center; }
 .lb-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; color: var(--muted); font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { .gt-row:hover { background: var(--surface-2); } .gt-del:hover { background: var(--danger); color: #fff; } }
 @media (hover: none) { .gt-del { opacity: 1; } }
+@media (pointer: coarse) { .gt-del { width: 44px; min-height: 44px; } }
 
 /* media ventana con el menú abierto: la misma fila, sin las columnas de vueltas y con las cifras más juntas */
 @container (min-width: 701px) and (max-width: 940px) {
@@ -90,7 +99,7 @@ main:has(> :is(.challenge, .locs)) { max-width: 1720px; }
   .gt-del { grid-column: 7; grid-row: 1; justify-self: end; }
 }
 @media (max-width: 760px) {
-  .challenge .filters { grid-template-columns: minmax(0, 1fr); }
+  .challenge .filters { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
   .gt-slate, .gt-slate.traced { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px; }
   .gt-slate svg { max-width: 190px; }
   .gt-record { justify-items: start; }

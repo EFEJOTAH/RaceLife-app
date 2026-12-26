@@ -1,5 +1,155 @@
 # Cambios
 
+## 0.8.1 — 26 de diciembre de 2026
+
+### Mejoras
+
+- Piloto: subir de nivel cuesta cuatro veces más experiencia. Tu nivel se recalcula; la experiencia y las especialidades no cambian.
+- Piloto: las licencias piden muchos más kilómetros, de 500 para «Aprendiz» a 250.000 para «Mito», y en el PC se ven las doce a la vez.
+
+## 0.8.0 — 26 de diciembre de 2026
+
+Telemetría te explica dónde pierdes, por qué y cómo mejorarlo. El móvil estrena menú, gestos y giroscopio, y el piloto tiene más niveles.
+
+### Mejoras
+
+- Telemetría: «Dónde ganar tiempo» incluye también las rectas, y cada curva explica qué pasa, por qué cuesta tiempo y cómo mejorarlo. Reconoce frenadas, trazada, marchas, gas, ruedas que bloquean o patinan, salidas de pista y trompos. Donde ganas, te dice qué repetir.
+- Estadísticas: álbum de pegatinas holográficas. Tu primera victoria en cada circuito da la suya, con la fecha debajo. Hay 48 dibujos grabados a tinta a partir de fotos de cada circuito, con 19 siluetas distintas, y seis más para el resto de pistas. La luz se mueve con el ratón, el dedo o el giroscopio.
+- Álbum: cada pegatina se puede compartir como imagen, con el circuito, el coche y la fecha.
+- Actividades: buscador por coche, circuito, categoría o nota.
+- Calculadora: sin vueltas medidas, una tabla dice cuánta gasolina pide cada duración de carrera.
+- Localizaciones: al cambiar el orden o la vista, cada tarjeta viaja a su sitio. El podio de Tabla de tiempos sube como en la entrega.
+- Localizaciones: «Antes de correr» resume en la ficha del circuito lo que te hace falta para la próxima carrera allí.
+- Telemetría: «Explícame cómo mejorar» te cuenta de viva voz qué hacer distinto en la vuelta, curva a curva.
+- Telemetría: «Plan de entreno» convierte una vuelta en hasta tres objetivos y comprueba solo, vuelta a vuelta, si los consigues.
+- Telemetría: cada vuelta nueva guarda gasolina, goma, compuesto y temperaturas, y avisa si dos vueltas no se hicieron en las mismas condiciones.
+- rFactor 2 y Le Mans Ultimate: se leen el giro de cada rueda y las ruedas que pisan fuera de la pista.
+- De cada sesión se guardan las cinco vueltas más rápidas de los rivales, no tres.
+- Piloto: doce licencias, ocho especialidades con nivel propio y experiencia por lo que consigues, en Estadísticas.
+- Móvil: menú nuevo, secciones ordenadas por uso y toda la app pensada para el dedo.
+- Móvil: el giroscopio mueve el pase, las llaves del garaje y la repetición 3D. Se apaga en Ajustes.
+
+### Arreglos
+
+- Las vueltas empiezan y acaban justo en la meta. En rFactor 2 y Le Mans Ultimate, las de los rivales fallaban hasta 0,19 s.
+- Inicio: tu coche más usado, tu circuito favorito y las marcas salen de los kilómetros que has rodado, no de los días. Antes un coche con más días y menos kilómetros se quedaba fijo.
+- Telemetría ya no se queda congelada si se abre antes de que el mapa tenga tamaño.
+- Localizaciones: «Más rodados» ordena por kilómetros.
+- Tabla de tiempos se abre en el último circuito en el que has rodado, y los récords de Inicio son los de tus últimos circuitos.
+- Garaje: filtrar el armario ya no da un error de dibujo.
+- Localizaciones: cada circuito conocido tiene su país, sin países repetidos en la lista, y los nombres salen bien escritos.
+- Sesión: en la parrilla ya no avisa de que te atacan.
+- Sesión: al acabar la carrera, las distancias son las de meta. Antes se quedaban a cero o con las de la vuelta de vuelta a boxes, también en la clasificación guardada (Le Mans Ultimate).
+- Sesión: tus tiempos y las barras de tus vueltas ya no pisan el panel del rival en ventanas medianas.
+- Calculadora: «Sal con» y «Gasolina en total» redondean igual.
+- Tabla de tiempos: los sectores salen en segundos, como en Telemetría.
+- Mods: las guías ya no hablan de una lista de webs que no existe.
+- Camiones: una semana sin viajes ya no sale como una caída del 100 %, y su pestaña «Dashboard» se llama «Panel».
+- Actividades: la nota de registro automático ya no se repite en cada sesión.
+
+## 0.7.3 — 26 de diciembre de 2026
+
+Sesión cuenta también las vueltas anuladas y no pierde la carrera si cierras la app.
+
+### Mejoras
+- Si cierras RaceLife en plena carrera, al abrirla sigue con tus vueltas, ritmos, puestos y consumo.
+- Avisa si por muy poco puede haber una vuelta más.
+- Los avisos ya no parpadean; los graves salen al momento.
+- «Lo pillas en X vueltas» solo sale si os juntáis antes de la meta.
+- En prácticas y clasificación, «Vuelta» es la tuya.
+
+### Arreglos
+- Una vuelta anulada por salirte de la pista sigue sin tiempo, pero cuenta para gasolina, gomas, ritmo y diferencias.
+- La vuelta que se guarda después de una anulada ya no suma la gasolina de las dos.
+- Dos coches doblados por el líder ya no salen a 0 s uno del otro.
+- Las vueltas que quedan ya no se calculan con la vuelta de salida.
+
+## 0.7.2 — 26 de diciembre de 2026
+
+Los números de Sesión se mueven seguidos y las carreras se leen bien en el móvil.
+
+### Mejoras
+- En Sesión, temperaturas, presiones, frenos, gasolina, energía y distancias pasan por los valores de en medio en vez de saltar.
+- Los datos de tu coche llegan más a menudo: cada 0,3 s.
+
+### Arreglos
+- En el móvil, los puestos y las mejores vueltas de cada carrera ya no se pisan.
+
+## 0.7.1 — 26 de diciembre de 2026
+
+Las temperaturas de Sesión coinciden con las que enseña el juego.
+
+### Arreglos
+- En Le Mans Ultimate y rFactor 2, los frenos ya no salen 273° por encima.
+- La temperatura de cada rueda es la media que enseña el juego, no la de la carcasa.
+- Al cruzar la meta, el reloj dice «Terminada» y la vuelta es la última que diste.
+
+## 0.7.0 — 26 de diciembre de 2026
+
+El ingeniero por voz ya contesta sobre la carrera, y Sesión acierta con las banderas, la gasolina y las ruedas.
+
+### Novedades
+- Ingeniero por voz: pregúntale en carrera por tu posición, los rivales (por puesto, apellido, dorsal o coche), la parada, la gasolina, las gomas, el tráfico, las banderas o las sanciones, y contesta con los datos del juego.
+- Puedes repreguntarle («¿y el de detrás?»), pedirle que repita y decirle que sí cuando no está seguro de haberte entendido.
+- Preguntas de ejemplo en Telemetría para probarlo sin hablar.
+
+### Mejoras
+- Entiende mejor lo que dices con el ruido del motor, y ya no contesta a frases que no has dicho.
+- A la IA no le llega el nombre de ningún piloto.
+- En la tabla de tiempos sale siempre tu nombre de piloto de la app.
+
+### Arreglos
+- La bandera amarilla solo llena la pantalla si el peligro está cerca, y ya no tapa la azul. Si está en otra zona, se avisa en pequeño.
+- La última vuelta y la bandera de cuadros salen cuando te tocan a ti.
+- Las vueltas que quedan se cuentan según cuándo cruza el líder: antes podía salir una de más.
+- La gasolina que falta descuenta lo que ya llevas de vuelta y tiene en cuenta el depósito en Le Mans Ultimate y rFactor 2.
+- Las ruedas ya no salen frías en las rectas: se mira la goma de debajo, no la superficie.
+- En línea, Le Mans Ultimate no dice la gasolina ni las gomas de los rivales: ya no se enseñan cifras falsas.
+- Una reparación larga ya no cuenta como una parada normal.
+
+## 0.6.0 — 26 de diciembre de 2026
+
+Sesión rehecha para mirarla de reojo mientras corres, y la calculadora ya piensa en carreras enteras.
+
+### Novedades
+- Sesión: la recta con los rivales de delante y de detrás, a qué distancia van y quién es más rápido por vuelta.
+- Sesión: un aviso con lo que toca hacer ahora, dónde sales si paras y entre qué vueltas cabe la parada.
+- Sesión: «A tu alrededor», con los coches que tienes cerca en la pista aunque sean de otra clase o te doblen.
+- Banderas que llenan la parte de arriba de la pantalla con la orden en grande: no adelantes, deja pasar, a boxes.
+- En Le Mans Ultimate, energía virtual, sanciones, límites de pista, lluvia y pista mojada.
+- Calculadora: boxes, paradas obligatorias, vuelta de formación, paradas que se arrastran, cuánto ahorrar para quitarte una y una estimación en circuitos nuevos.
+- La carrera en directo también en el iPhone.
+
+### Mejoras
+- Las ruedas se ven en verde a buena temperatura y dicen cuántas vueltas les quedan.
+- La tabla mide la distancia contra ti y enseña siempre filas enteras.
+- Transiciones y animaciones nuevas en toda la app.
+- El armario del garaje y el encaje de los circuitos con el mapa ya no dan tirones.
+
+### Arreglos
+- La clasificación de las carreras en Actividades ya no sale con la letra oscura sobre fondo oscuro.
+- Los nombres largos y los datos que un juego no manda ya no descolocan Sesión.
+
+## 0.5.0 — 25 de diciembre de 2026
+
+RaceLife en el iPhone, Estadísticas nuevas y la gasolina bien calculada.
+
+### Novedades
+- RaceLife en el iPhone: se instala apuntando con la cámara a un código QR (Ajustes → Copias y sincronización), con una página que te guía y te avisa cuando está lista. Se guarda entera, funciona sin conexión y sincroniza con el PC en la misma wifi.
+- Estadísticas rehechas: comparas cada periodo con el anterior, dónde mejoras en cada circuito, qué coches usas, un calendario del año y tus carreras de la salida a la meta.
+- Calculadora nueva: con cuánto salir, en qué vuelta parar y cuánto echar, con la gráfica de la gasolina durante la carrera. Eliges coche y circuito, y ves qué vueltas cuentan para el cálculo.
+
+### Mejoras
+- Sesión: la gasolina se cuenta en vueltas, con el depósito partido en vueltas, la marca de la meta y si llegas o cuánto tienes que echar.
+- Con el iPhone tumbado hay más sitio para la pantalla, y Sesión y Camiones explican lo que solo se ve en el PC.
+- Si la sincronización falla, dice por qué y qué hacer.
+
+### Arreglos
+- La gasolina ya no sale corta por una vuelta lenta: el consumo se guarda vuelta a vuelta y solo cuentan las que van a ritmo, con la que más gasta.
+- Una vuelta en la que repostas ya no cuenta como consumo.
+- La calculadora ya no mezcla el tiempo de una sesión con el consumo de otra.
+- En pantallas táctiles, los botones ya no se quedan marcados y se puede borrar una vuelta de la tabla.
+
 ## 0.4.0 — 23 de diciembre de 2026
 
 Rediseño completo de la app, con la misma esencia.

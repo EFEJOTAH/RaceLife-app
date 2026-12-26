@@ -3,6 +3,7 @@ import { tilesAlong, tilesFor, type Georef } from '../../analysis/georef'
 import { pedalAt } from '../../analysis/pedalMarks'
 import type { LapProfile } from '../../analysis/profile'
 import { momentAt } from '../../analysis/replay'
+import { watchTilt } from '../../lib/tilt'
 import { replayCar } from './replayCar'
 import { PEDAL_COLOR } from './replayParts'
 import { onTiles, photo, preload } from './satTiles'
@@ -188,6 +189,11 @@ export function ReplayScene({ lap, refLap, geo, state, onError }: { lap: LapProf
       const watch = new ResizeObserver(resize)
       watch.observe(el)
 
+      // al inclinar el móvil se mira alrededor, como girando la cabeza
+      let look = { x: 0, y: 0 }
+      const gaze = { x: 0, y: 0 }
+      const offTilt = watchTilt((t) => { look = t })
+
       let frame = 0, heading: number | undefined
       let shown = '' // lo último que se pintó: en pausa y sin nada nuevo no se vuelve a pintar
       const draw = () => {
@@ -196,7 +202,10 @@ export function ReplayScene({ lap, refLap, geo, state, onError }: { lap: LapProf
         const at = momentAt(lap, ms)
         const now = `${ms} ${cam} ${arrived}`
         const turning = heading !== undefined && cam !== 'top' && Math.abs(Math.sin((at.heading - heading) / 2)) > 0.0005
-        if (now === shown && !turning) return
+        const looking = cam !== 'top' && Math.abs(look.x - gaze.x) + Math.abs(look.y - gaze.y) > 0.01
+        if (now === shown && !turning && !looking) return
+        gaze.x += (look.x - gaze.x) * 0.15
+        gaze.y += (look.y - gaze.y) * 0.15
         shown = now
         me.position.set(at.x, 0, at.z)
         if (cam !== 'top' && (paused(ms) || tick++ % 6 === 0)) sharpen(ms)
@@ -208,7 +217,8 @@ export function ReplayScene({ lap, refLap, geo, state, onError }: { lap: LapProf
         }
         // la cámara sigue el giro con algo de retraso, por el camino corto
         heading = heading === undefined ? at.heading : heading + Math.atan2(Math.sin(at.heading - heading), Math.cos(at.heading - heading)) * 0.12
-        const fx = Math.sin(heading), fz = Math.cos(heading)
+        const side = heading - gaze.x * 0.7
+        const fx = Math.sin(side), fz = Math.cos(side)
         scene.fog = cam === 'top' ? null : scene.fog ?? new T.Fog(HORIZON, 250, 1500)
         if (cam === 'top') {
           camera.position.set((minX + maxX) / 2, size * 1.1 + 50, (minZ + maxZ) / 2 + 1)
@@ -220,7 +230,7 @@ export function ReplayScene({ lap, refLap, geo, state, onError }: { lap: LapProf
           ghost?.scale.setScalar(1)
           const [back, up, ahead] = cam === 'cockpit' ? [-0.2, 1.35, 30] : cam === 'chase' ? [8, 3, 10] : [17, 6.5, 16]
           camera.position.set(at.x - fx * back, up, at.z - fz * back)
-          camera.lookAt(at.x + fx * ahead, 1, at.z + fz * ahead)
+          camera.lookAt(at.x + fx * ahead, 1 - gaze.y * ahead * 0.25, at.z + fz * ahead)
         }
         me.visible = cam !== 'cockpit'
         heaven.position.copy(camera.position)
@@ -229,6 +239,7 @@ export function ReplayScene({ lap, refLap, geo, state, onError }: { lap: LapProf
       draw()
       stop = () => {
         cancelAnimationFrame(frame)
+        offTilt()
         offTiles()
         watch.disconnect()
         scene.traverse((o) => {

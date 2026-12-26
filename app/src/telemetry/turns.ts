@@ -8,12 +8,13 @@ export function createTurns(play: (text: string, end: () => void) => void, stop:
   let waiting: { text: string; until: number } | undefined
   let micOpen = false
 
-  function start(text: string, who: Speaker): void {
+  function start(text: string, who: Speaker, done?: () => void): void {
     if (current) stop()
     const mine = (current = { text, who, since: now() })
     play(text, () => {
       if (current !== mine) return
       current = undefined
+      done?.()
       next()
     })
   }
@@ -28,7 +29,8 @@ export function createTurns(play: (text: string, end: () => void) => void, stop:
   }
 
   return {
-    say(text: string, who: Speaker): void {
+    /** `done` avisa cuando ha terminado de decirlo; si le cortan, no. */
+    say(text: string, who: Speaker, done?: () => void): void {
       const busy = current !== undefined && now() - current.since < STUCK_MS && !(who === 'alert' && current.who !== 'radio')
       if (micOpen || (busy && who !== 'radio')) {
         if (who === 'alert') return // un aviso tarde ya no sirve
@@ -37,7 +39,7 @@ export function createTurns(play: (text: string, end: () => void) => void, stop:
         return
       }
       if (current?.who === 'engineer' && who === 'radio') later(current.text)
-      start(text, who)
+      start(text, who, done)
     },
     /** Mientras hablas por la radio, y hasta que te conteste, nadie habla. */
     mic(open: boolean): void {

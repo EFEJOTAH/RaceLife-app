@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { listCircuits, listVehicles, saveActivity, saveCircuit, type ActivityInput } from '../../db/repo'
-import { fmtLapTime, keepSectors, parseLapRows } from '../../domain/lapTime'
+import { fmtLapTime, keepFuel, keepSectors, parseLapRows } from '../../domain/lapTime'
 import { distinctSimulators } from '../../domain/taxonomy'
 import { ACTIVITY_KINDS, CIRCUIT_KINDS, CIRCUIT_KIND_LABEL, KIND_LABEL, type Activity, type ActivityKind, type CircuitKind } from '../../domain/types'
 import { ValidationError } from '../../domain/validate'
@@ -123,6 +123,7 @@ export function ActivityForm({ activity, circuitId, onSaved, onCancel }: Props) 
         laps: lapTimes.length || parseNum(f.laps),
         lapTimes: lapTimes.length ? lapTimes : undefined,
         sectors: keepSectors(activity, lapTimes),
+        lapFuel: keepFuel(activity, lapTimes),
         notes: text(f.notes),
       }) as ActivityInput)
     })

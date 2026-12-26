@@ -1,6 +1,7 @@
-// Mapa de teselas mínimo: arrastrar para moverse, rueda o botones para acercar, clic para marcar.
+// Mapa de teselas mínimo: arrastrar para moverse; rueda, pellizco o botones para acercar; clic para marcar.
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { LatLon } from '../../lib/geo'
+import { createTouches } from '../../lib/touches'
 import { latAt, lonAt, tileX, tileY } from '../../tramos/data'
 
 const LAYERS = {
@@ -25,6 +26,8 @@ export function TramoMap({ view, onView, waypoints, route, onPick, onRemove }: {
   const [size, setSize] = useState({ w: 600, h: 420 })
   const [layer, setLayer] = useState<keyof typeof LAYERS>('satelite')
   const drag = useRef<{ x: number; y: number; cx: number; cy: number; moved: boolean } | null>(null)
+  const [touches] = useState(createTouches)
+  const spread = useRef(1)
 
   useEffect(() => {
     const el = box.current!
@@ -70,23 +73,37 @@ export function TramoMap({ view, onView, waypoints, route, onPick, onRemove }: {
       onPointerDown={(e) => {
         if ((e.target as Element).closest('button')) return
         e.currentTarget.setPointerCapture(e.pointerId)
+        touches.down(e)
+        spread.current = 1
         drag.current = { x: e.clientX, y: e.clientY, cx, cy, moved: false }
       }}
       onPointerMove={(e) => {
-        const d = drag.current
+        const d = drag.current, pinch = touches.move(e)
         if (!d) return
+        if (touches.fingers() > 1) {
+          // el mapa va por niveles: cada vez que los dedos se abren o se cierran un 40 %, uno
+          spread.current *= pinch?.scale ?? 1
+          const step = spread.current > 1.4 ? 1 : spread.current < 1 / 1.4 ? -1 : 0
+          d.moved = true
+          if (!step) return
+          spread.current = 1
+          const r = e.currentTarget.getBoundingClientRect()
+          return zoomTo(zoom + step, pinch!.x - r.left, pinch!.y - r.top)
+        }
         const [dx, dy] = [e.clientX - d.x, e.clientY - d.y]
         if (Math.hypot(dx, dy) > 5) d.moved = true
         if (d.moved) onView({ zoom, center: at(d.cx - dx, d.cy - dy) })
       }}
       onPointerUp={(e) => {
-        const d = drag.current
+        const d = drag.current, wasPinch = touches.fingers() > 1
+        touches.up(e)
+        if (wasPinch) { drag.current = null; return } // el dedo que queda no arrastra desde un sitio viejo
         drag.current = null
         if (!d || d.moved) return
         const r = e.currentTarget.getBoundingClientRect()
         onPick(at(left + e.clientX - r.left, top + e.clientY - r.top))
       }}
-      onPointerCancel={() => { drag.current = null }}
+      onPointerCancel={(e) => { touches.up(e); drag.current = null }}
       onWheel={(e) => {
         e.preventDefault()
         const r = e.currentTarget.getBoundingClientRect()

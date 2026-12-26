@@ -1,3 +1,4 @@
+import { paceFuel } from '../domain/fuel'
 /** Cálculo de combustible por vuelta, portado de FuelCalculator de AiMotor: mediana contra valores raros, vueltas con repostaje descartadas, ventana móvil, combustible hasta meta, paradas y objetivo de ahorro. */
 export type FuelStatus = 'unknown' | 'critical' | 'low' | 'adequate' | 'plenty'
 
@@ -23,6 +24,7 @@ const MAX_BURN_OVER_MEDIAN = 1.6
 const MIN_OUTLIER_PEERS = 2
 const MAX_LAP_LITERS = 50
 const REFUEL_LITERS = 0.5
+const PACE_WINDOW = 30
 
 const median = (v: number[]): number => {
   const a = [...v].sort((x, y) => x - y), m = a.length >> 1
@@ -44,6 +46,8 @@ export function refuelStops(toFinish?: number, inTank?: number, capacity?: numbe
 export function createFuel(opts: { window?: number; safety?: number } = {}) {
   const win = opts.window ?? 5, safety = opts.safety ?? 1
   let samples: number[] = []
+  /** las vueltas medidas con su tiempo: con ellas el consumo sale de las que van a ritmo, no de la última */
+  let timed: { ms: number; litres: number }[] = []
   let held: number | undefined
   let latest: number | undefined, prev: number | undefined
   let start: number | undefined
@@ -74,17 +78,17 @@ export function createFuel(opts: { window?: number; safety?: number } = {}) {
       prev = liters
     },
     /** Se cruzó meta: la vuelta cuenta si empezó en meta y no se repostó. */
-    lap(): void {
+    lap(ms?: number): void {
       if (start !== undefined && latest !== undefined && atLine && !hadAdd) {
         const burn = Math.max(0, start + added - latest)
         if (burn < 0.001) noBurn = true
-        else if (burn <= MAX_LAP_LITERS) { noBurn = false; push(burn) }
+        else if (burn <= MAX_LAP_LITERS) { noBurn = false; push(burn); if (ms) timed = [...timed, { ms, litres: burn }].slice(-PACE_WINDOW) }
       }
       startLap(true)
     },
-    reset(): void { samples = []; held = undefined; latest = prev = start = undefined; added = 0; atLine = hadAdd = noBurn = false },
+    reset(): void { samples = []; timed = []; held = undefined; latest = prev = start = undefined; added = 0; atLine = hadAdd = noBurn = false },
     snapshot(x: { tank?: number; lapsToFinish?: number } = {}): FuelSnapshot {
-      const perLap = samples.length ? samples.reduce((a, b) => a + b, 0) / samples.length : undefined
+      const perLap = paceFuel(timed)?.litres ?? (samples.length ? samples.reduce((a, b) => a + b, 0) / samples.length : undefined)
       const lapsLeft = perLap && latest !== undefined ? latest / perLap : undefined
       const lt = x.lapsToFinish && x.lapsToFinish > 0 ? x.lapsToFinish : undefined
       const toFinish = lt !== undefined && perLap ? (lt + safety) * perLap : undefined

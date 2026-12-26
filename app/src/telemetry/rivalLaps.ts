@@ -10,10 +10,11 @@ import { modelOf } from './gamePhotos'
 import { carFromId } from './ac'
 
 /** Aviso del lector: `f` son las muestras seguidas, con `COLS` números cada una; `mine`, la categoría en la que corres tú. */
-export interface RivalLap { game: string; track?: string; session: number; id: number; ms: number; driver: string; car: string; cls?: string; mine?: string; f: number[] }
+export interface RivalLap { game: string; track?: string; session: number; id: number; ms: number; driver: string; car: string; cls?: string; mine?: string; f: number[]; cond?: LapTrace['cond'] }
 
 const COLS = 10 // metros, ms, km/h, gas, freno, volante, marcha, x, z, rpm
-const KEEP = 3
+const KEEP = 5
+const MAX_ERROR = 0.005 // lo medido y el tiempo oficial: más de medio segundo en una vuelta de 1:40 es un corte de red o una pausa
 const G = 9.81
 
 /** La vuelta remuestreada. Lo que el juego no da de los demás se calcula: la velocidad, con lo recorrido; dónde frena, con lo que pierde. */
@@ -23,6 +24,10 @@ export function rivalProfile(f: number[], ms: number): { profile: LapProfile; pe
     const [d, t, kmh, gas, brake, steer, gear, x, z, rpm] = f.slice(i, i + COLS)
     raw.push({ d, t, kmh, gas, brake, steer, gear, x, z, rpm })
   }
+  const took = raw.length ? raw[raw.length - 1].t - raw[0].t : 0
+  if (Math.abs(took / ms - 1) > MAX_ERROR) return undefined
+  const t0 = raw[0].t
+  for (const s of raw) s.t = ((s.t - t0) * ms) / took // dura justo lo que dice el juego
   const around = (i: number, by: number) => [raw[Math.max(0, i - by)], raw[Math.min(raw.length - 1, i + by)]] as const
   if (!raw.some((s) => s.kmh > 1)) raw.forEach((s, i) => { const [a, b] = around(i, 3); s.kmh = b.t > a.t ? ((b.d - a.d) / (b.t - a.t)) * 3600 : 0 })
   const pedals = raw.some((s) => s.gas > 0.05)
@@ -31,8 +36,7 @@ export function rivalProfile(f: number[], ms: number): { profile: LapProfile; pe
     raw.forEach((s, i) => { s.brake = Math.min(1, Math.max(0, lost[i] - 0.5)) }) // solo por levantar el pie ya se pierde hasta medio g
   }
   const profile = buildProfile(raw)
-  // si lo medido no cuadra con su tiempo oficial (cortes de red, pausa), no sirve para comparar
-  return profile && Math.abs((raw[raw.length - 1].t - raw[0].t) / ms - 1) < 0.02 ? { profile, pedals } : undefined
+  return profile && { profile, pedals }
 }
 
 /** iRacing no dice dónde está cada rival, solo por qué parte de la vuelta va: en el mapa se pone sobre tu trazada. */
@@ -71,7 +75,7 @@ export function createRivalLaps() {
       const now = new Date()
       const trace: LapTrace = {
         id: `rival-${e.session}-${e.id}`, activityId: RIVAL, vehicleId: RIVAL, circuitId: '', lap: 1, ms: e.ms, date: isoDay(now), at: now.getTime(), driver: e.driver || 'Rival',
-        profile: made.profile, rival: { session: e.session, car: `${make} ${model}`.trim(), cls: e.cls ?? '', pedals: made.pedals },
+        profile: made.profile, rival: { session: e.session, car: `${make} ${model}`.trim(), cls: e.cls ?? '', pedals: made.pedals }, cond: e.cond,
       }
       const next = fastest([...top.filter((t) => t.id !== trace.id), trace], e.mine)
       if (!next.includes(trace)) return

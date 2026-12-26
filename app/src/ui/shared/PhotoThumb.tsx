@@ -26,5 +26,5 @@ export function usePhotoUrl(photoId?: string): { url: string; cut: boolean } | u
 
 export function PhotoThumb({ photoId, alt, cls }: { photoId?: string; alt: string; cls?: string }) {
   const photo = usePhotoUrl(photoId)
-  return photo ? <img class={`${photo.cut ? 'thumb cut' : 'thumb'}${cls ? ` ${cls}` : ''}`} src={photo.url} alt={alt} /> : <div class="thumb empty">Sin foto</div>
+  return photo ? <img class={`${photo.cut ? 'thumb cut' : 'thumb'}${cls ? ` ${cls}` : ''}`} src={photo.url} alt={alt} decoding="async" /> : <div class="thumb empty">{!photoId && 'Sin foto'}</div>
 }

@@ -125,6 +125,10 @@ export function validateActivity(a: unknown): string[] {
       errors.push('Cada tiempo de sector debe estar entre 1 ms y 24 h.')
     }
   }
+  if (a.lapFuel !== undefined) {
+    const laps = Array.isArray(a.lapTimes) ? a.lapTimes.length : -1
+    if (!Array.isArray(a.lapFuel) || a.lapFuel.length !== laps || !a.lapFuel.every((x) => isNum(x) && x >= 0 && x <= 100)) errors.push('El consumo de cada vuelta debe ir en el mismo orden que los tiempos y estar entre 0 y 100 litros.')
+  }
   if (a.fuelPerLap !== undefined && !(isNum(a.fuelPerLap) && a.fuelPerLap > 0 && a.fuelPerLap <= 100)) errors.push('El consumo por vuelta debe estar entre 0 y 100 litros.')
   return errors
 }
@@ -158,7 +162,7 @@ const VEHICLE_KEYS = [
   'id', 'make', 'model', 'year', 'version', 'category', 'subcategory', 'simulators', 'country', 'photoCredit', 'type', 'powerHp', 'plate', 'notes', 'photoId', 'keyPhotoId', 'updatedAt',
 ] as const satisfies readonly (keyof Vehicle)[]
 const ACTIVITY_KEYS = [
-  'id', 'vehicleId', 'date', 'kind', 'name', 'distanceKm', 'durationMin', 'laps', 'maxKmh', 'notes', 'circuitId', 'simulator', 'lapTimes', 'sectors', 'fuelPerLap', 'updatedAt',
+  'id', 'vehicleId', 'date', 'kind', 'name', 'distanceKm', 'durationMin', 'laps', 'maxKmh', 'notes', 'circuitId', 'simulator', 'lapTimes', 'sectors', 'lapFuel', 'fuelPerLap', 'updatedAt',
 ] as const satisfies readonly (keyof Activity)[]
 const CIRCUIT_KEYS = [
   'id', 'name', 'kind', 'country', 'countryCode', 'lengthKm', 'sim', 'notes', 'trace', 'traceSource', 'imageId', 'updatedAt',

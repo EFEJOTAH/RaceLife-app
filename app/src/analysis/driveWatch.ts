@@ -36,7 +36,7 @@ const CRASH_HARD_KMH = 70 // o esto, aunque frenes
 const CRASH_MS = 250
 const DEFAULT_K = 1 / 0.34 // rad/s por m/s con un neumático de 34 cm de radio; se ajusta con lo que se conduce
 
-const WHEEL = ['delantera izquierda', 'delantera derecha', 'trasera izquierda', 'trasera derecha']
+export const WHEEL = ['delantera izquierda', 'delantera derecha', 'trasera izquierda', 'trasera derecha']
 const ZONE = ['por delante', 'por detrás', 'por el lado izquierdo', 'por el lado derecho', 'en el centro']
 
 const sum = (v: number[]) => v.reduce((a, b) => a + b, 0)

@@ -13,6 +13,7 @@ export function spoken(text: string): string {
     .replace(/(\d+)[,.](\d+) ?s\b/g, '$1 con $2 segundos')
     .replace(/\bkm\/h\b/g, 'kilómetros por hora')
     .replace(/\b(ABS|TC|ERS|DRS|FFB|ECU|LMP|GT|GTE|DTM|WRC)\b/g, (s) => LETTERS[s])
+    .replace(/\b(LMGT|LMP|GT)(\d)\b/g, (_a, s: string, n: string) => `${s === 'LMGT' ? 'ele eme ge te' : LETTERS[s]} ${n}`)
     .replace(/(\d) ?m\b/g, '$1 metros')
     .replace(/ ?°C?/g, ' grados')
     .replace(/\bpsi\b/gi, 'libras')

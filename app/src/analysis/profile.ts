@@ -11,6 +11,11 @@ export interface RawFrame {
   z: number
   /** Revoluciones del motor, si el juego las da. */
   rpm?: number
+  /** Lo que resbala la rueda que peor va (%): −100 bloqueada, +40 gira un 40 % más de la cuenta; y cuál es (DI, DD, TI, TD). */
+  slip?: number
+  wheel?: number
+  /** Ruedas en la hierba, la tierra o la grava. */
+  off?: number
 }
 
 /**
@@ -30,6 +35,10 @@ export interface LapProfile {
   x: number[]
   z: number[]
   rpm?: number[]
+  /** Lo que resbala la rueda que peor va (ver RawFrame), cuál es y cuántas pisan fuera. */
+  slip?: number[]
+  wheel?: number[]
+  off?: number[]
   /** Solo en vueltas cronometradas con el GPS del móvil: [lat, lon] del punto (0, 0). No tienen pedales ni marcha. */
   origin?: [number, number]
 }
@@ -63,6 +72,9 @@ export function buildProfile(raw: RawFrame[], step = 5): LapProfile | undefined 
   const n = Math.floor(length / step) + 1
   const p: LapProfile = { step, length: Math.round(length), speed: [], brake: [], gas: [], steer: [], gear: [], t: [], x: [], z: [] }
   if (f.every((s) => Number.isFinite(s.rpm) && s.rpm! > 0)) p.rpm = []
+  const has = (key: 'slip' | 'off') => f.every((s) => s[key] !== undefined)
+  if (has('slip')) { p.slip = []; p.wheel = [] }
+  if (has('off')) p.off = []
   let j = 0
   for (let i = 0; i < n; i++) {
     const d = d0 + i * step
@@ -80,6 +92,13 @@ export function buildProfile(raw: RawFrame[], step = 5): LapProfile | undefined 
     p.x.push(r2(lerp(a.x, b.x)))
     p.z.push(r2(lerp(a.z, b.z)))
     p.rpm?.push(Math.round(lerp(a.rpm!, b.rpm!)))
+    // un bloqueo dura décimas: de cada tramo queda lo peor, no la media
+    let worst = k < 0.5 ? a : b, off = worst.off
+    for (let q = j; q >= 0 && f[q].d > d - step / 2; q--) { if (Math.abs(f[q].slip ?? 0) > Math.abs(worst.slip ?? 0)) worst = f[q]; off = Math.max(off ?? 0, f[q].off ?? 0) }
+    for (let q = j + 1; q < f.length && f[q].d <= d + step / 2; q++) { if (Math.abs(f[q].slip ?? 0) > Math.abs(worst.slip ?? 0)) worst = f[q]; off = Math.max(off ?? 0, f[q].off ?? 0) }
+    p.slip?.push(worst.slip!)
+    p.wheel?.push(worst.wheel ?? 0)
+    p.off?.push(off!)
   }
   return p
 }

@@ -1,6 +1,7 @@
 import { useRef } from 'preact/hooks'
 import { career, highlights } from '../../domain/career'
 import { fmtLapTime } from '../../domain/lapTime'
+import type { Result } from '../../domain/results'
 import { streakStats } from '../../domain/streaks'
 import { TYPE_LABEL, type Activity, type Circuit, type LapTrace, type Vehicle, type VehicleType } from '../../domain/types'
 import { fmtHours, fmtKm, isoDay } from '../../lib/format'
@@ -27,13 +28,14 @@ interface Props {
   activities: Activity[]
   circuits: Circuit[]
   traces: LapTrace[]
+  results: Result[]
   car?: MainCar
   type: VehicleType
 }
 
 /** Tu gira: un único pase colgado, dibujado como un solo cartel. Encima van las zonas que se pueden tocar. */
-export function Career({ activities, circuits, traces, car, type }: Props) {
-  const c = career(activities)
+export function Career({ activities, circuits, traces, results, car, type }: Props) {
+  const c = career(activities, results)
   const top = highlights(activities, traces)
   const profile = useProfile()
   const name = profile?.name || 'Piloto'
@@ -75,7 +77,7 @@ export function Career({ activities, circuits, traces, car, type }: Props) {
   const cell = 452 / specs.length
 
   const list = (rows: string[][]) => rows.map(([k, value]) => `${k.toLowerCase()} ${value}`).join(', ')
-  const label = `Pase de ${name}, licencia ${c.licence}, nivel ${c.level}. ${next}, total ${xp}. Mejor vuelta ${best}, velocidad máxima ${speed}, circuito favorito ${favourite}.`
+  const label = `Pase de ${name}, licencia ${c.licence.name}, nivel ${c.level}. ${next}, total ${xp}. Mejor vuelta ${best}, velocidad máxima ${speed}, circuito favorito ${favourite}.`
   const carLabel = v ? `Ver ${v.make} ${v.model} en el garaje, tu coche más usado: ${list(specs)}` : `${empty}: ir al garaje`
 
   const xpRef = useRef<HTMLElement>(null)
@@ -96,7 +98,7 @@ export function Career({ activities, circuits, traces, car, type }: Props) {
                 <rect x="24" y="26" width="122" height="142" fill="#f7f4ea" />
               </g>
               <StickerName lines={lines} cx={318} cy={62} width={306} maxSize={74} />
-              <text x="172" y="123" font-size="19" fill="#fff">Licencia <tspan class="bold" fill="#f6c915">{c.licence}</tspan></text>
+              <text x="172" y="123" font-size="19" fill="#fff">Licencia <tspan class="bold" fill="#f6c915">{c.licence.name}</tspan></text>
               <g transform="translate(174 132) skewX(-18)">
                 <rect width="302" height="12" fill="#04222f" opacity="0.8" />
                 <rect width={302 * c.progress} height="12" fill="var(--lime)" />
@@ -157,6 +159,7 @@ export function Career({ activities, circuits, traces, car, type }: Props) {
               </g>
             </svg>
             <LevelSeal level={c.level} />
+            <a class="pass-hot level" href="#/estadisticas/piloto" aria-label={`Ver tu nivel y tus especialidades: licencia ${c.licence.name}, nivel ${c.level}`} />
             <a class="pass-hot car" href="#/garaje" aria-label={carLabel} />
             <a class="pass-hot stats" href="#/estadisticas" aria-label={`Ver todas las estadísticas: ${list(stats)}`} />
             {profile && <ProfileBadge profile={profile} />}

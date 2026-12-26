@@ -10,6 +10,7 @@ const listen = (channel) => (cb) => {
 contextBridge.exposeInMainWorld('petrolLan', {
   info: () => ipcRenderer.invoke('lan:info'),
   onSync: listen('sync:incoming'),
+  onLive: listen('live:ask'),
   reply: (id, bytes) => ipcRenderer.send('sync:reply', id, bytes),
 })
 // Camiones 3D de ETS2: se generan en este PC a partir de tu copia del juego (la página no manda rutas)

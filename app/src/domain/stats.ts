@@ -97,7 +97,10 @@ export function series(
     })
 }
 
-/** El vehículo con más actividades (a igualdad, más kilómetros; luego el primero del garaje). Ignora actividades de vehículos borrados. */
+/** Lo más usado es lo que más ha rodado: una actividad junta todo un día, así que contarlas engaña. Sin kilómetros, las veces. */
+export const byUse = (x: { km: number; count: number }, y: { km: number; count: number }): number => y.km - x.km || y.count - x.count
+
+/** El vehículo más usado (a igualdad, el primero del garaje). Ignora actividades de vehículos borrados. */
 export function mostUsedVehicle(
   acts: Activity[],
   vehicles: Vehicle[],
@@ -107,14 +110,13 @@ export function mostUsedVehicle(
     const mine = acts.filter((a) => a.vehicleId === vehicle.id)
     if (mine.length === 0) continue
     const km = totals(mine).km
-    if (!best || mine.length > best.count || (mine.length === best.count && km > best.km)) {
-      best = { vehicle, count: mine.length, km }
-    }
+    const it = { vehicle, count: mine.length, km }
+    if (!best || byUse(it, best) < 0) best = it
   }
   return best
 }
 
-/** Las marcas más usadas: las que suman más actividades (a igualdad, más kilómetros). «Seat» y «SEAT» son la misma marca. */
+/** Las marcas, de más a menos usada. «Seat» y «SEAT» son la misma marca. */
 export function byMake(acts: Activity[], vehicles: Vehicle[]): Array<{ make: string; count: number; km: number }> {
   const makeOf = new Map(vehicles.map((v) => [v.id, v.make.trim()]))
   const groups = new Map<string, { make: string; count: number; km: number }>()
@@ -126,7 +128,7 @@ export function byMake(acts: Activity[], vehicles: Vehicle[]): Array<{ make: str
     g.km += a.distanceKm ?? 0
     groups.set(nameKey(make), g)
   }
-  return [...groups.values()].sort((x, y) => y.count - x.count || y.km - x.km || x.make.localeCompare(y.make, 'es'))
+  return [...groups.values()].sort((x, y) => byUse(x, y) || x.make.localeCompare(y.make, 'es'))
 }
 
 /** Los últimos `months` meses (el actual incluido), con ceros donde no hay actividad, del más antiguo al más reciente. */

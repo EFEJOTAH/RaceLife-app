@@ -16,8 +16,9 @@ export function isTrace(r: unknown): r is LapTrace {
   if (!t || !p || !text(t.id, t.activityId, t.circuitId, t.vehicleId, t.date) || !finite(t.ms, t.lap, t.at, p.step, p.length)) return false
   if (!nums(p.speed)) return false
   const n = p.speed.length
-  return [p.brake, p.gas, p.steer, p.gear, p.t, p.x, p.z].every((a) => nums(a, n)) && (p.rpm === undefined || nums(p.rpm, n)) && (p.origin === undefined || nums(p.origin, 2)) &&
-    (t.rival === undefined || (finite(t.rival.session) && typeof t.rival.car === 'string' && typeof t.rival.cls === 'string'))
+  return [p.brake, p.gas, p.steer, p.gear, p.t, p.x, p.z].every((a) => nums(a, n)) && [p.rpm, p.slip, p.wheel, p.off].every((a) => a === undefined || nums(a, n)) && (p.origin === undefined || nums(p.origin, 2)) &&
+    (t.rival === undefined || (finite(t.rival.session) && typeof t.rival.car === 'string' && typeof t.rival.cls === 'string')) &&
+    (t.cond === undefined || (!!t.cond && [t.cond.fuel, t.cond.wear, t.cond.air, t.cond.road].every((v) => v === undefined || finite(v)) && (t.cond.tyre === undefined || typeof t.cond.tyre === 'string')))
 }
 
 export function isResult(r: unknown): r is Result {

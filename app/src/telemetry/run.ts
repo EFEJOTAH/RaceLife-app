@@ -1,4 +1,6 @@
 import { buildProfile, type LapProfile, type RawFrame } from '../analysis/profile'
+import { slips } from '../analysis/slip'
+import type { LapTrace } from '../domain/types'
 import type { LatLon } from '../lib/geo'
 
 /**
@@ -25,6 +27,9 @@ export type Sample = {
   fuel?: number
   /** cronómetro del tramo que enseña el juego (ms); solo Rally lo da */
   clock?: number
+  /** giro de las cuatro ruedas (rad/s) y cuántas pisan fuera de la pista, si el juego lo da */
+  w?: number[]
+  off?: number
 }
 export type LapRun = {
   distanceM: number
@@ -34,6 +39,8 @@ export type LapRun = {
   sectors?: number[]
   /** litros gastados en la vuelta */
   fuelL?: number
+  /** con cuánta gasolina, qué goma y qué temperaturas se hizo */
+  cond?: LapTrace['cond']
   /** la vuelta remuestreada cada 5 m, para compararla con otra */
   profile?: LapProfile
   /** tiempo real al volante (ms) mientras se recorría esto: las pausas largas sin muestras no cuentan */
@@ -46,6 +53,7 @@ export type LapRun = {
   cut?: boolean
 }
 
+const REFUEL_LITERS = 0.5 // si el depósito sube más que esto, se ha repostado: esa vuelta no dice lo que se gasta
 const MAX_FRAMES = 120000 // a 60 muestras por segundo, media hora: la vuelta más larga cabe y una sesión sin vueltas no llena la memoria
 const PAUSE_MS = 1000 // un hueco así entre muestras es una pausa o un menú: no es tiempo de vuelta
 const TRACE_STEP_M = 2
@@ -53,7 +61,7 @@ const TELEPORT_M = 150 // a 60 muestras por segundo ni a 300 km/h se avanzan 150
 
 const CLOCK_START_MS = 2000 // si el cronómetro ya iba por encima al empezar a seguir, se perdió la salida
 
-type Frame = RawFrame & { clock?: number }
+type Frame = RawFrame & { clock?: number; w?: number[] }
 
 const M_PER_DEG = 111320 // los metros del mundo del juego se pasan a grados cerca del ecuador: el dibujo sale con su forma real
 
@@ -67,6 +75,13 @@ function drivingClock(frames: RawFrame[]): RawFrame[] {
   })
 }
 
+/** La muestra que habría en el instante `t`, entre dos seguidas: la meta casi nunca cae justo en una. */
+function between(a: Frame, b: Frame, t: number): Frame {
+  const k = (t - a.t) / (b.t - a.t), near = k < 0.5 ? a : b
+  const lerp = (key: 'd' | 'kmh' | 'gas' | 'brake' | 'steer' | 'x' | 'z') => a[key] + (b[key] - a[key]) * k
+  return { ...near, t, d: lerp('d'), kmh: lerp('kmh'), gas: lerp('gas'), brake: lerp('brake'), steer: lerp('steer'), x: lerp('x'), z: lerp('z') }
+}
+
 /**
  * La vuelta cronometrada son los últimos `ms` al volante antes de cruzar la meta: así se quita lo rodado antes de la salida y el
  * tiempo de la traza coincide con el oficial del juego. Devuelve [] si no hay muestras de la vuelta entera.
@@ -77,9 +92,10 @@ function timedLap(frames: RawFrame[], ms: number): RawFrame[] {
   if (end === undefined || end - f[0].t < ms - Math.max(1000, ms * 0.02)) return []
   let i = f.length - 1
   while (i > 0 && f[i].t > end - ms) i--
-  const { t, d } = f[i]
+  const cut = f[i].t < end - ms && f[i + 1] ? [between(f[i], f[i + 1], end - ms), ...f.slice(i + 1)] : f.slice(i)
+  const { t, d } = cut[0]
   const k = end > t ? ms / (end - t) : 1
-  return f.slice(i).map((x) => ({ ...x, d: x.d - d, t: (x.t - t) * k }))
+  return cut.map((x) => ({ ...x, d: x.d - d, t: (x.t - t) * k }))
 }
 
 /** Sin tiempo oficial, la vuelta empieza cuando el coche se pone en marcha, no cuando empezó la espera en la salida. */
@@ -137,6 +153,7 @@ function measure(frames: Frame[], ms?: number): Pick<LapRun, 'profile' | 'lapM' 
   const clocked = byClock(frames)
   const timed = clocked ?? (ms ? timedLap(frames, ms) : fromMoving(frames))
   const first = timed[0], final = timed[timed.length - 1]
+  slips(timed)
   const placed = timed.length > 1 && [first.x, first.z, final.x, final.z].every(Number.isFinite)
   return {
     profile: buildProfile(timed),
@@ -158,6 +175,7 @@ export function createRun() {
   let lastSector: number | undefined
   let fuelStart: number | undefined
   let fuelNow: number | undefined
+  let refuelled = false
   let frames: Frame[] = []
   let driveMs = 0
   let lastTs: number | undefined
@@ -168,6 +186,7 @@ export function createRun() {
     maxKmh = 0
     sectors = []
     fuelStart = fuelNow
+    refuelled = false
     frames = []
   }
   return {
@@ -191,8 +210,9 @@ export function createRun() {
       if (!prev || Math.hypot(p[0] - prev[0], p[1] - prev[1]) * M_PER_DEG >= TRACE_STEP_M) trace.push(p)
       if (s.kmh > maxKmh) maxKmh = s.kmh
       if (frames.length >= MAX_FRAMES) frames.splice(0, MAX_FRAMES / 4) // se conserva lo último, que es lo que se cronometra
-      frames.push({ d: s.dist - start, t: now, kmh: s.kmh, gas: s.gas ?? 0, brake: s.brake ?? 0, steer: s.steer ?? 0, gear: s.gear ?? 0, x: s.x, z: s.z, rpm: s.rpm, clock: s.clock })
+      frames.push({ d: s.dist - start, t: now, kmh: s.kmh, gas: s.gas ?? 0, brake: s.brake ?? 0, steer: s.steer ?? 0, gear: s.gear ?? 0, x: s.x, z: s.z, rpm: s.rpm, clock: s.clock, w: s.w, off: s.off })
       if (Number.isFinite(s.fuel) && (s.fuel ?? 0) > 0) {
+        if (fuelNow !== undefined && s.fuel! - fuelNow >= REFUEL_LITERS) refuelled = true
         fuelNow = s.fuel
         fuelStart ??= s.fuel
       }
@@ -209,6 +229,11 @@ export function createRun() {
       stash = undefined
       stashFrames = []
       return r
+    },
+    /** Acaba una vuelta que no vale: lo rodado se queda, pero su gasolina no es de la siguiente. */
+    skipLap(): void {
+      fuelStart = fuelNow
+      refuelled = false
     },
     /** Lo recorrido en el intento en curso, sin consumirlo. */
     peekDistanceM(): number {
@@ -227,9 +252,11 @@ export function createRun() {
       // lo posterior al cruce de meta ya es de la vuelta siguiente
       let n = frames.length
       if (at !== undefined) while (n > 1 && frames[n - 1].t > at) n--
-      const after = frames.slice(Math.max(0, n - 1))
-      const end = n < frames.length ? start + frames[n - 1].d : last
-      const lap = measure(frames.slice(0, n), ms)
+      const a = frames[n - 1], b = frames[n]
+      const line = a && b && at !== undefined && at > a.t && b.t - a.t < PAUSE_MS ? between(a, b, at) : undefined
+      const after = line ? [line, ...frames.slice(n)] : frames.slice(Math.max(0, n - 1))
+      const end = line ? start + line.d : n < frames.length ? start + a.d : last
+      const lap = measure(line ? [...frames.slice(0, n), line] : frames.slice(0, n), ms)
       const distanceM = Math.max(0, end - start)
       // el aviso de la vuelta puede llegar antes que la muestra que cierra el último sector: ese se saca restando
       let done = sectors
@@ -243,7 +270,7 @@ export function createRun() {
         driveMs,
         ...lap,
         sectors: lapSectors(done, ms) ?? thirdsOf(lap.profile, ms),
-        fuelL: wholeLap && used > 0.05 && used < 100 ? Math.round(used * 100) / 100 : undefined,
+        fuelL: wholeLap && !refuelled && used > 0.05 && used < 100 ? Math.round(used * 100) / 100 : undefined,
       })
       reset(end)
       frames = after.map((f) => ({ ...f, d: f.d - after[0].d }))

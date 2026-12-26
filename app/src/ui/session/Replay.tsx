@@ -110,7 +110,7 @@ export function Replay({ lap, refLap, ms, setMs }: { lap: LapTrace; refLap?: Lap
         )}
         <details class="rp-more" onFocusOut={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) e.currentTarget.open = false }}
           onKeyDown={(e) => { if (e.key === 'Escape') e.currentTarget.open = false }}>
-          <summary>Opciones</summary>
+          <summary aria-label="Opciones"><Icon name="more" /><span>Opciones</span></summary>
           <div>
             <label><input type="checkbox" checked={sat} onChange={toggleSat} />Foto de satélite</label>
             {view === '2D' && <>

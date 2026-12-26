@@ -37,7 +37,7 @@ export function normalizeCountry(code: unknown): string | undefined {
 }
 
 /** Códigos que el navegador conoce pero no son países con bandera: reservados, antiguos o de territorios. */
-const NOT_COUNTRIES = new Set(['AC', 'AN', 'BU', 'CP', 'CS', 'DD', 'DG', 'EA', 'EU', 'FX', 'IC', 'NT', 'QO', 'SU', 'TA', 'TP', 'UK', 'UN', 'YD', 'YU', 'ZR', 'XA', 'XB', 'ZZ'])
+const NOT_COUNTRIES = new Set(['AC', 'AN', 'BU', 'CP', 'CS', 'DD', 'DG', 'DY', 'EA', 'EU', 'FX', 'HV', 'IC', 'NH', 'NT', 'QO', 'RH', 'SU', 'TA', 'TP', 'UK', 'UN', 'VD', 'YD', 'YU', 'ZR', 'XA', 'XB', 'ZZ'])
 
 let byName: Map<string, string> | undefined
 /** Todos los países con su nombre en español y en inglés, para entender «Italia», «Italy» o «Reino Unido». */

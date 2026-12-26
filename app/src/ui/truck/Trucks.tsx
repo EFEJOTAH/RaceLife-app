@@ -1,5 +1,6 @@
 // Camiones (ETS2 y ATS): el menú de arriba, la conexión con el juego y la pantalla elegida.
 import { useEffect, useMemo, useState } from 'preact/hooks'
+import { telemetryAvailable } from '../../telemetry/bridge'
 import { DEMOS, demoList, demoLive } from '../../truck/demo'
 import { toLatLon } from '../../truck/gameMap'
 import type { Delivery } from '../../truck/logbook'
@@ -7,6 +8,7 @@ import { getPrefs, listDeliveries, subscribeTruck, truckState, type Prefs } from
 import { speed } from '../../truck/units'
 import { SYNC_GAMES } from '../../telemetry/sync'
 import { isoDay } from '../../lib/format'
+import { enter, leave } from '../../lib/morph'
 import { useLive } from '../session/useLive'
 import { useSync } from '../shared/SyncGuide'
 import { Dashboard } from './Dashboard'
@@ -22,7 +24,7 @@ import type { View } from './truckShared'
 
 /** Los apartados, en orden. La clave es también el nombre de su icono. */
 const TABS = [
-  ['dashboard', 'Dashboard'], ['ruta', 'Seguimiento'], ['camioneros', 'Camioneros'], ['envios', 'Envíos'],
+  ['dashboard', 'Panel'], ['ruta', 'Seguimiento'], ['camioneros', 'Camioneros'], ['envios', 'Envíos'],
   ['bitacora', 'Bitácora'], ['stats', 'Estadísticas'], ['ajustes', 'Ajustes'],
 ] as const
 type Tab = (typeof TABS)[number][0]
@@ -68,6 +70,7 @@ function Screens({ list, prefs }: { list: Delivery[]; prefs: Prefs }) {
   }
   // la entrega abierta tapa el apartado; al borrarla se vuelve solo
   const selected = list.find((d) => d.id === open)
+  const show = (id: string) => void enter(() => setOpen(id))
   const go = (t: Tab) => { setTab(t); setOpen(undefined) }
 
   return (
@@ -87,7 +90,7 @@ function Screens({ list, prefs }: { list: Delivery[]; prefs: Prefs }) {
               <button type="button" onClick={() => setDemo(undefined)}>Salir del ejemplo</button>
             </>
           ) : !sample && <button type="button" onClick={() => { setDemo(0); setOpen(undefined) }}>Ver un ejemplo</button>}
-          {!example && <button type="button" class="primary" disabled={sync.busy} onClick={() => void sync.run(SYNC)}>{sync.busy ? 'Conectando…' : 'Conectar telemetría'}</button>}
+          {!example && telemetryAvailable() && <button type="button" class="primary" disabled={sync.busy} onClick={() => void sync.run(SYNC)}>{sync.busy ? 'Conectando…' : 'Conectar telemetría'}</button>}
         </div>
       </header>
       <nav class="tk-tabs" aria-label="Apartados de camiones">
@@ -97,7 +100,7 @@ function Screens({ list, prefs }: { list: Delivery[]; prefs: Prefs }) {
       </nav>
       {!sync.busy && sync.result && <p class={`notice${sync.result.ok ? '' : ' bad'}`} role="status">{sync.result.text}</p>}
 
-      {selected && <Detail key={selected.id} d={selected} prefs={prefs} close={() => setOpen(undefined)} />}
+      {selected && <Detail key={selected.id} d={selected} prefs={prefs} close={() => void leave(() => setOpen(undefined))} />}
       {/* se esconde, no se quita: al volver del detalle el mes, los filtros y la búsqueda siguen puestos */}
       <div hidden={!!selected}>
         {tab === 'ruta' || tab === 'camioneros' ? (
@@ -107,9 +110,9 @@ function Screens({ list, prefs }: { list: Delivery[]; prefs: Prefs }) {
           </div>
         ) : (
           <div class="tk-page" key={tab}>
-            {tab === 'dashboard' ? <Dashboard rows={rows} view={view} today={today} open={setOpen} follow={() => go('ruta')} all={() => go('envios')} />
-              : tab === 'envios' ? <Search list={list} prefs={prefs} open={setOpen} />
-              : tab === 'bitacora' ? <Logbook list={list} prefs={prefs} open={setOpen} />
+            {tab === 'dashboard' ? <Dashboard rows={rows} view={view} today={today} open={show} follow={() => go('ruta')} all={() => go('envios')} />
+              : tab === 'envios' ? <Search list={list} prefs={prefs} open={show} />
+              : tab === 'bitacora' ? <Logbook list={list} prefs={prefs} open={show} />
               : tab === 'stats' ? <TruckStats list={list} prefs={prefs} />
               : <TruckSettingsTab prefs={prefs} />}
           </div>

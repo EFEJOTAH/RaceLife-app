@@ -17,6 +17,7 @@ import { getMode } from '../shared/mode'
 import { useLive } from '../session/useLive'
 import { CarSheet } from './CarSheet'
 import { KeyCabinet } from './KeyCabinet'
+import { enter, leave } from '../../lib/morph'
 import { failed, useCarFiller, type Note } from './useCarFiller'
 import { VehicleForm } from './VehicleForm'
 import { Notice } from '../shared/Notice'
@@ -62,6 +63,7 @@ export function Garage() {
   const [overwrite, setOverwrite] = useState(false)
   const [editing, setEditing] = useState<Vehicle | 'new' | null>(null)
   const [picked, setPicked] = useState<string>()
+  const edit = (what: Vehicle | 'new') => void enter(() => { setPicked(undefined); setEditing(what) })
   const filler = useCarFiller()
   const { progress, note, needKey } = filler
 
@@ -69,7 +71,7 @@ export function Garage() {
   useEffect(() => { setFilter({}); setPicked(undefined) }, [mode])
 
   if (!allVehicles || !allActivities || !circuits || !traces) return null
-  if (editing) return <VehicleForm vehicle={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />
+  if (editing) return <VehicleForm vehicle={editing === 'new' ? undefined : editing} onDone={() => void leave(() => setEditing(null))} />
 
   const { vehicles, activities } = byMode(mode, allVehicles, allActivities, circuits)
   const all = totals(activities)
@@ -90,7 +92,7 @@ export function Garage() {
         <div class="actions">
           {any && <button onClick={() => filler.addPhotos(vehicles, { cut, redo })} disabled={!!progress}>{progress ? 'Completando…' : 'Completar fotos y banderas'}</button>}
           {any && <button onClick={() => filler.fillData(vehicles, overwrite)} disabled={!!progress}>Ajustar datos con IA</button>}
-          <button class="primary" onClick={() => setEditing('new')}>Añadir vehículo</button>
+          <button class="primary" onClick={() => edit('new')}>Añadir vehículo</button>
         </div>
       </header>
       {any && (
@@ -115,7 +117,7 @@ export function Garage() {
         </div>
       )}
       {!any ? (
-        <p class="empty-state">Aún no tienes vehículos.<button class="primary cta" onClick={() => setEditing('new')}>Añadir tu primer vehículo</button></p>
+        <p class="empty-state">Aún no tienes vehículos.<button class="primary cta" onClick={() => edit('new')}>Añadir tu primer vehículo</button></p>
       ) : shown.length === 0 ? (
         <p class="empty-state">
           Ningún vehículo coincide con el filtro. <button onClick={() => { setFilter({}); setQuery('') }}>Quitar filtros</button>
@@ -126,7 +128,7 @@ export function Garage() {
       {car && (
         <CarSheet
           key={car.id} car={car} activities={mine} stageIds={stageCircuitIds(circuits)} topKmh={topSpeedKmh(car.id, mine, traces)} filler={filler} overwrite={overwrite}
-          onEdit={() => { setPicked(undefined); setEditing(car) }} onClose={() => setPicked(undefined)}
+          onEdit={() => edit(car)} onClose={() => setPicked(undefined)}
         />
       )}
     </section>

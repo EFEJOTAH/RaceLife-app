@@ -196,6 +196,43 @@ export const realTrackKey = (name: string): string | undefined => {
   return n === 'spa' ? 'spawec' : KEYS.find(([k]) => n.includes(k))?.[1]
 }
 
+const COUNTRIES: Record<string, string> = {
+  IT: 'monzawec imolawec mugello misano vallelunga magione',
+  FR: 'lemanswec bugatti paulricardelms magnycours dijon nogaro ledenon albi charade pau',
+  ES: 'barcelonaelms jarama jerez valencia aragon navarra madrid',
+  DE: 'nordschleife nurburgring hockenheim',
+  GB: 'silverstoneelms brandshatch donington oultonpark snetterton croft knockhill cadwell goodwood thruxton',
+  US: 'lasvegas sebringwec cotawec daytona indianapolis watkinsglen roadamerica roadatlanta lagunaseca longbeach miami',
+  JP: 'fujiwec suzuka okayama sugo tsukuba autopolis',
+  AU: 'bathurst melbourne sydney sandown winton thebend queensland hiddenvalley wanneroo symmons',
+  BE: 'spawec',
+  PT: 'portimaowec',
+  BR: 'interlagoswec goiania curitiba velocitta',
+  BH: 'bahrainwec',
+  QA: 'qatarwec',
+  MC: 'monaco',
+  AT: 'redbullring',
+  HU: 'hungaroring',
+  NL: 'zandvoort assen',
+  ZA: 'kyalami',
+  CA: 'montreal',
+  MY: 'sepang',
+  MO: 'macau',
+  AZ: 'baku',
+  SG: 'singapore',
+  CN: 'shanghai zhuhai ningbo',
+  SA: 'jeddah',
+  MX: 'mexico',
+  AE: 'yasmarina dubai',
+  TR: 'istanbul',
+  NZ: 'pukekohe hamptondowns highlands taupo',
+}
+/** El país (código ISO) de los circuitos que se reconocen por su nombre. */
+export const trackCountry = (name: string): string | undefined => {
+  const key = realTrackKey(name)
+  return key && Object.keys(COUNTRIES).find((c) => COUNTRIES[c].split(' ').includes(key))
+}
+
 /** Trazados reales (OpenStreetMap) que van dentro de la app, comprobados contra la pista del juego. Vacío si no hay. */
 export async function realTraces(name: string): Promise<[number, number][][]> {
   const key = realTrackKey(name)

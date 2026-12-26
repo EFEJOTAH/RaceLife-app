@@ -9,7 +9,7 @@
 @media (pointer: coarse) { .locs-kinds a { min-height: 42px; } }
 .locs .filters { grid-template-columns: minmax(240px, 1.6fr) repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 22px; }
 .locs .filters .search-box { max-width: none; min-height: 44px; }
-@media (max-width: 699px) { .locs .filters { grid-template-columns: 1fr 1fr; } .locs .filters .search-box { grid-column: 1 / -1; } }
+@media (max-width: 699px) { .locs .filters { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 8px; } .locs .filters .search-box { grid-column: 1 / -1; } }
 
 /* ── cada localización ── la foto manda, con el nombre encima; debajo, sus cifras */
 .locs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
@@ -47,6 +47,20 @@
 .track-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 10px 0 0; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .track-facts .flag { margin: 0; }
 .track-note { max-width: 75ch; margin: 10px 0 0; color: var(--muted); }
+/* antes de correr */
+.before { margin-bottom: 26px; padding: 20px 22px; border-radius: var(--radius); background: var(--surface); }
+.before h2 { margin: 0; }
+.before-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
+.before-pick .field { display: flex; align-items: center; gap: 10px; margin: 0; }
+.before-pick select { width: auto; max-width: 100%; }
+.before dl { display: flex; flex-wrap: wrap; gap: 14px 38px; margin: 16px 0 18px; }
+.before dt { color: var(--muted); font-size: 0.98rem; }
+.before dd { margin: 0; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.race-need { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.race-need .field { margin: 0; }
+.race-need p { margin: 0 0 6px; font-size: 1.15rem; }
+.race-need b { color: var(--lime); font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+.race-need small { display: block; color: var(--muted); font-size: 0.98rem; }
 .track-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; margin-bottom: 26px; }
 .track-cols > * { min-width: 0; }
 @media (min-width: 1240px) { .track-cols { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } }

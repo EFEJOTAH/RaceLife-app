@@ -82,3 +82,11 @@ form.form + .panel { max-width: 1000px; margin: 18px auto 0; }
   .log-sheet .log-what { grid-row: span 2; }
   .log-sheet .tk-stamp { font-size: 0.86rem; }
 }
+
+/* el globo que acompaña al dedo o al ratón en los gráficos */
+.chart-tip { position: absolute; z-index: 5; display: grid; gap: 2px; width: max-content; max-width: 208px; padding: 9px 13px 10px; border-radius: 10px; background: var(--surface-3); box-shadow: 0 10px 24px -8px #000; pointer-events: none; transform: translateX(-50%); }
+.chart-tip > * { font-size: 0.95rem; line-height: 1.2; }
+.chart-tip b { display: flex; align-items: baseline; gap: 8px; font-size: 1.1rem; }
+.chart-tip b::before { content: ''; align-self: center; width: 14px; border-top: 3px solid var(--lime); }
+.chart-tip b.ghost::before { border-top: 2px dotted #c9c7be; }
+.chart-tip small { color: #c9c7be; font-size: 0.92rem; font-weight: 500; }

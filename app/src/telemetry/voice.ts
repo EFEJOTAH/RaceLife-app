@@ -69,7 +69,7 @@ export function createVoice(voice: () => Voice) {
 
   const turns = createTurns(play, stop)
   return {
-    say: (text: string, who: Speaker): void => turns.say(text, who),
+    say: (text: string, who: Speaker, done?: () => void): void => turns.say(text, who, done),
     /** Mientras hablas por la radio, y hasta que te conteste, nadie habla. */
     mic: (open: boolean): void => turns.mic(open),
     hush: (): void => turns.hush(),

@@ -8,6 +8,8 @@ main:has(> .px) { max-width: 1760px; }
 .px dl, .px dd { margin: 0; }
 .px-col { display: grid; gap: 14px; min-width: 0; }
 .px-col:empty { display: none; }
+/* sin botones ni ejes que enseñar, tu equipo coge todo el ancho */
+.px-col:empty + .px-col { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); align-items: start; }
 .px-buttons > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
 /* ── el puesto: volante y pedales ── */

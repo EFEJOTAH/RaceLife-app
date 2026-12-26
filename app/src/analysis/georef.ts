@@ -20,6 +20,19 @@ export interface Georef {
   place(x: number, z: number): Pt
 }
 
+/** El encaje en números, para poder calcularlo en otro hilo (away.ts) y montarlo aquí con `placer`. */
+export interface Fit {
+  lat0: number
+  lon0: number
+  err: number
+  mirror: number
+  /** giro y escala juntos, y el desplazamiento */
+  turn: Pt
+  move: Pt
+  /** la corrección por zonas: por dónde pasa la vuelta y cuánto se tira de ella en cada punto */
+  zones?: { at: Pt[]; pull: Pt[] }
+}
+
 function resample(p: Pt[], count = N): Pt[] {
   const d = [0]
   for (let i = 1; i < p.length; i++) d.push(d[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]))
@@ -36,8 +49,44 @@ function resample(p: Pt[], count = N): Pt[] {
 
 const centre = (p: Pt[]): Pt => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length]
 
-/** Busca el giro, la escala, el sentido y el punto de salida con los que la vuelta cae sobre el trazado. undefined si no se parecen. */
 export function georeference(lap: Pick<LapProfile, 'x' | 'z'>, trace: Pt[], warp = true): Georef | undefined {
+  const fit = fitTo(lap, trace, warp)
+  return fit && placer(fit)
+}
+
+export function placer({ lat0, lon0, err, mirror, turn: [c, d], move: [tx, ty], zones }: Fit): Georef {
+  return {
+    lat0, lon0, err,
+    place(x, z) {
+      const y = z * mirror, p: Pt = [tx + c * x - d * y, ty + d * x + c * y]
+      if (!zones) return p
+      const { at, pull } = zones
+      let wx = 0, wy = 0, ws = 1e-9
+      for (let i = 0; i < at.length; i++) {
+        const d2 = (at[i][0] - p[0]) ** 2 + (at[i][1] - p[1]) ** 2
+        if (d2 > 14400) continue
+        const w = Math.exp(-d2 / 800)
+        wx += pull[i][0] * w
+        wy += pull[i][1] * w
+        ws += w
+      }
+      return [p[0] + wx / ws, p[1] + wy / ws]
+    },
+  }
+}
+
+/** De varios trazados, el primero de `lines` que mejor casa; si ninguno, el primero de `others` que sirva. */
+export function bestLine(lap: Pick<LapProfile, 'x' | 'z'>, lines: Pt[][], others: Pt[][]): { line: Pt[]; fit: Fit } | undefined {
+  const best = lines.map((line) => ({ line, err: fitTo(lap, line, false)?.err ?? Infinity })).filter((c) => c.err < Infinity).sort((a, b) => a.err - b.err)[0]
+  for (const line of best ? [best.line, ...others] : others) {
+    const fit = fitTo(lap, line)
+    if (fit) return { line, fit }
+  }
+  return undefined
+}
+
+/** Busca el giro, la escala, el sentido y el punto de salida con los que la vuelta cae sobre el trazado. undefined si no se parecen. */
+export function fitTo(lap: Pick<LapProfile, 'x' | 'z'>, trace: Pt[], warp = true): Fit | undefined {
   if (lap.x.length < 20 || trace.length < 10) return undefined
   const lat0 = trace[0][0], lon0 = trace[0][1]
   const k = Math.cos((lat0 * Math.PI) / 180)
@@ -100,7 +149,8 @@ export function georeference(lap: Pick<LapProfile, 'x' | 'z'>, trace: Pt[], warp
     tx = dc[0] - c * sc[0] + d * sc[1]
     ty = dc[1] - d * sc[0] - c * sc[1]
   }
-  if (!warp) return { lat0, lon0, err: best.err, place: (x, z) => move([x, z * mirror]) }
+  const fit: Fit = { lat0, lon0, err: best.err, mirror, turn: [c, d], move: [tx, ty] }
+  if (!warp) return fit
   // y lo que queda (el juego nunca es idéntico al mundo real) se corrige por zonas, suavizado para no borrar la trazada
   const moved = src.map(move)
   const off = moved.map((p): Pt => {
@@ -121,22 +171,7 @@ export function georeference(lap: Pick<LapProfile, 'x' | 'z'>, trace: Pt[], warp
     }
     return [x / ws, y / ws]
   })
-  return {
-    lat0, lon0, err: best.err,
-    place(x, z) {
-      const p = move([x, z * mirror])
-      let wx = 0, wy = 0, ws = 1e-9
-      for (let i = 0; i < n; i++) {
-        const d2 = (moved[i][0] - p[0]) ** 2 + (moved[i][1] - p[1]) ** 2
-        if (d2 > 14400) continue
-        const w = Math.exp(-d2 / 800)
-        wx += pull[i][0] * w
-        wy += pull[i][1] * w
-        ws += w
-      }
-      return [p[0] + wx / ws, p[1] + wy / ws]
-    },
-  }
+  return { ...fit, zones: { at: moved, pull } }
 }
 
 function dense(p: Pt[]): Pt[] {
@@ -159,6 +194,7 @@ export interface Tile { url: string; x: number; z: number; w: number; h: number 
 
 /** Las fotos de satélite que cubren un rectángulo en metros [este, sur], con el detalle mayor que quepa en `max` fotos. */
 export function tilesFor(g: Pick<Georef, 'lat0' | 'lon0'>, minX: number, maxX: number, minZ: number, maxZ: number, max: number, maxZoom = 18): Tile[] {
+  if (![minX, maxX, minZ, maxZ].every(Number.isFinite)) return [] // un mapa que aún no tiene tamaño pediría fotos sin fin
   const rad = Math.PI / 180, k = Math.cos(g.lat0 * rad)
   const lon = (x: number) => g.lon0 + x / (rad * R * k)
   const lat = (z: number) => g.lat0 - z / (rad * R)

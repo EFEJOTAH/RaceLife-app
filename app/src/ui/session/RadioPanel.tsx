@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'preact/hooks'
-import { assignButton, getRadio, onRadio, press, release, setRadio } from '../../telemetry/radio'
+import { getGroqKey } from '../../ai/key'
+import { ask, assignButton, getRadio, onRadio, press, release, setRadio } from '../../telemetry/radio'
 import { getWhisper, onWhisper } from '../../telemetry/whisper'
 import { getCoach, onCoach, setCoach } from '../../telemetry/coach'
 import { getIntents, getMisses, onIntents } from '../../telemetry/intent'
+
+const TRY = ['¿Cómo va la carrera?', '¿A cuánto está el de delante?', '¿Me pilla el de detrás?', '¿Cuándo tengo que parar?', 'Si paro ahora, ¿dónde salgo?', '¿Cuánto me duran las gomas?', '¿Llego a meta?', '¿Tengo tráfico?', '¿Puedo ganar?', '¿Dónde pierdo tiempo?']
 
 /** Radio con el ingeniero: elige un botón del volante, mantenlo pulsado y habla. */
 export function RadioPanel() {
@@ -11,6 +14,8 @@ export function RadioPanel() {
   useEffect(() => onWhisper(() => tick((n) => n + 1)), [])
   useEffect(() => onIntents(() => tick((n) => n + 1)), [])
   useEffect(() => onCoach(() => tick((n) => n + 1)), [])
+  const [key, setKey] = useState<boolean>()
+  useEffect(() => void getGroqKey().then((k) => setKey(!!k), () => undefined), [])
   const r = getRadio()
   const i = getIntents()
   const misses = getMisses()
@@ -45,10 +50,16 @@ export function RadioPanel() {
         </div>
       )}
 
+      <div class="rd-try">
+        <h3>Prueba a preguntarle</h3>
+        <ul>{TRY.map((q) => <li key={q}><button type="button" disabled={!coach.enabled || r.state !== 'idle'} onClick={() => void ask(q)}>{q}</button></li>)}</ul>
+        <p class="muted">Dilo como te salga: por el puesto, el apellido, el dorsal o el coche. Y puedes repreguntar: «¿y el de detrás?».</p>
+      </div>
+
       <ul class="rd-list">
         <li>
           <span>Botón del volante</span>
-          <b>{r.button ? `${r.button.name} · ${r.button.id}` : 'Sin elegir'}</b>
+          <b>{r.button ? `${r.button.name}, ${r.button.id}` : 'Sin elegir'}</b>
           <button type="button" onClick={assignButton} aria-pressed={r.assigning}>{r.assigning ? 'Pulsa ahora un botón…' : r.button ? 'Cambiar' : 'Elegir'}</button>
         </li>
         <li>
@@ -64,12 +75,11 @@ export function RadioPanel() {
         </li>
       </ul>
 
-      {(voz || comp) && (
-        <ul class="rd-status">
+      <ul class="rd-status">
           {voz && <li class={dot(w.status)} role="status"><i aria-hidden="true" />{voz}</li>}
           {comp && <li class={dot(i.status)} role="status"><i aria-hidden="true" />{comp}</li>}
-        </ul>
-      )}
+          {key !== undefined && <li class={key ? 'ok' : 'off'}><i aria-hidden="true" />{key ? 'Preguntas abiertas («¿cómo remonto?»): las piensa la IA con los datos de la carrera, sin nombres de pilotos.' : 'Preguntas abiertas («¿cómo remonto?»): añade tu clave gratis de Groq en Ajustes. Los datos de la carrera los contesta sin ella.'}</li>}
+      </ul>
       {misses.length > 0 && (
         <details class="rd-misses">
           <summary>Lo último que no he sabido contestar ({misses.length})</summary>

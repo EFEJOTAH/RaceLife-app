@@ -54,14 +54,13 @@
 
   --radius: 14px;
   --r-sm: 9px;
-  --top-h: 52px;
-  --tab-h: 64px;
+  --tab-h: 66px;
   --rail-w: 0px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   /* llega, se pasa un pelo y se asienta: como algo con peso */
   --settle: linear(0, 0.012 2%, 0.18 8.5%, 0.62 22%, 0.86 32%, 0.98 41%, 1.021 48%, 1.03 55%, 1.017 68%, 1.003 82%, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --spring: var(--ease-drawer);
 }
 
 *, ::before, ::after { box-sizing: border-box; }
@@ -78,8 +77,9 @@ main {
   max-width: 1320px; margin: 0 auto;
   padding: calc(28px + env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) 48px max(28px, env(safe-area-inset-left));
 }
+@media (max-width: 1099px) and (max-height: 480px) { :root { --tab-h: 46px; } }
 @media (max-width: 1099px) {
-  main { padding: calc(var(--top-h) + 16px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(var(--tab-h) + 24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { padding: calc(18px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(var(--tab-h) + 24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 }
 
 /* ── títulos ── la misma plantilla del menú: lo que pulsas es lo que lees al llegar */
@@ -94,12 +94,12 @@ main {
 .muted { margin: 2px 0; color: var(--muted); }
 .section-title { margin: 30px 0 12px; font-size: 1.15rem; font-weight: 700; color: var(--text); }
 .empty-state { padding: 48px 0; text-align: center; color: var(--muted); }
+.empty-state > :is(button, .button) { margin: 6px 8px; }
 
 /* ── botones ── lima, el que hace lo principal; gris, los demás; rojo, borrar */
 :where(button, a.button, .file-btn) {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 8px 18px; border: 0; border-radius: var(--r-sm);
   background: var(--surface-3); color: var(--text); font: 600 1rem / 1.2 var(--font); text-decoration: none; cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease, filter 150ms ease, scale 120ms var(--ease-out);
 }
 :where(button.primary, button.go, a.button.primary) { background: var(--lime); color: var(--on-team); font-weight: 700; }
 :where(button.danger) { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); color: #ff8b82; }
@@ -108,8 +108,13 @@ main {
   :where(button, a.button, .file-btn):where(:not(:disabled, .primary, .go, .danger)):hover { background: #3b3b40; }
   :where(button.primary, button.go, a.button.primary, button.danger):where(:not(:disabled)):hover { filter: brightness(1.12); }
 }
-@media (pointer: coarse) { :where(button, a.button, .file-btn) { min-height: 46px; } }
-@media (prefers-reduced-motion: no-preference) { :where(button, a.button, .file-btn, summary):active:not(:disabled) { scale: 0.97; } }
+/* con el dedo, nada que se pulse mide menos de 44 px */
+@media (pointer: coarse) {
+  :where(button, a.button, .file-btn) { min-height: 46px; }
+  :where(input[type='range']) { min-height: 44px; }
+  .check:has(input) { align-items: center; min-height: 44px; }
+  :is(.notice, .muted, .empty-state) > a:not(.button) { display: inline-block; padding-block: 11px; margin-block: -11px; }
+}
 .file-btn { position: relative; }
 .file-btn:focus-within { outline: 3px solid var(--lime); outline-offset: 2px; }
 .file-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -169,6 +174,9 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .tag { padding: 2px 9px; border-radius: 5px; background: var(--surface-3); color: var(--text); font-size: 0.86rem; font-weight: 600; }
 
 @media (max-width: 699px) {
+  /* las pestañas, en una fila que se arrastra con el dedo */
+  .type-switch, .lb-tabs, main .locs-kinds { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  :is(.type-switch, .lb-tabs, .locs-kinds) > * { flex: 1 0 auto; }
   .panel { padding: 16px; }
   header.bar { display: grid; grid-template-columns: 1fr; }
   header.bar .bar-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }

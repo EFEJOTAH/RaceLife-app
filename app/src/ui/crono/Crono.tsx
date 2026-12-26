@@ -5,6 +5,7 @@ import { bestLap, fmtLapTime } from '../../domain/lapTime'
 import type { Circuit, LapTrace, Vehicle } from '../../domain/types'
 import { vehicleName, vehicleNamer } from '../../domain/vehicleName'
 import { haversineKm, type LatLon } from '../../lib/geo'
+import { enter, leave } from '../../lib/morph'
 import { GPS_NOTE } from '../../telemetry/record'
 import { useLive } from '../session/useLive'
 import { Drive, gateKey, type Gates } from './Drive'
@@ -104,7 +105,7 @@ export function Crono() {
   }
 
   const open = sessions.find((a) => a.id === openId)
-  if (open) return <SessionView act={open} circuits={circuits} vehicles={vehicles} traces={traces} onBack={() => setOpenId(undefined)} />
+  if (open) return <SessionView act={open} circuits={circuits} vehicles={vehicles} traces={traces} onBack={() => void leave(() => setOpenId(undefined))} />
 
   const name = circuit?.name ?? newName.trim()
   const ready = !!vehicle && !!name
@@ -165,7 +166,7 @@ export function Crono() {
           <ol>
             {sessions.map((a) => (
               <li key={a.id}>
-                <button type="button" onClick={() => setOpenId(a.id)}>
+                <button type="button" onClick={() => void enter(() => setOpenId(a.id))}>
                   <time dateTime={a.date}><b>{Number(a.date.slice(8))}</b>{new Date(`${a.date}T12:00`).toLocaleDateString('es-ES', { month: 'short' })}</time>
                   <span class="log-what"><b>{a.name ?? circuits.find((c) => c.id === a.circuitId)?.name ?? 'Circuito'}</b><small>{carName(a.vehicleId)}</small></span>
                   <b class="log-num">{a.lapTimes!.length} {a.lapTimes!.length === 1 ? 'vuelta' : 'vueltas'}</b>

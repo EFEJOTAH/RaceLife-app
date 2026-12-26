@@ -71,9 +71,9 @@
 .crono-nums dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .crono-bar { position: relative; width: 100%; max-width: 900px; height: 16px; margin: 0 auto !important; border-radius: 4px; background: #1d2124; overflow: hidden; }
 .crono-bar::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; background: #fff; }
-.crono-bar i { position: absolute; top: 0; bottom: 0; transition: width 0.25s linear; }
-.crono-bar .fast { right: 50%; background: #1fae52; }
-.crono-bar .slow { left: 50%; background: #e0283f; }
+.crono-bar i { position: absolute; top: 0; bottom: 0; width: 50%; transition: transform 0.25s linear; }
+.crono-bar .fast { right: 50%; transform-origin: right; background: #1fae52; }
+.crono-bar .slow { left: 50%; transform-origin: left; background: #e0283f; }
 
 /* Preparación: a la izquierda lo que eliges, a la derecha la pista donde vas a rodar */
 .crono > .bar { align-items: flex-start; }

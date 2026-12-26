@@ -2,10 +2,13 @@ import { useState } from 'preact/hooks'
 import { deleteActivity, listActivities, listCircuits, listVehicles } from '../../db/repo'
 import { fmtLapTime } from '../../domain/lapTime'
 import { activityTiming, type TimingClass } from '../../domain/timing'
-import { KIND_LABEL, type Activity } from '../../domain/types'
+import { KIND_LABEL, ownNote, type Activity } from '../../domain/types'
 import { vehicleName } from '../../domain/vehicleName'
 import { fmtDate, fmtDuration, fmtKm } from '../../lib/format'
+import { enter, fold, leave } from '../../lib/morph'
 import { ActivityForm } from './ActivityForm'
+import { matchesName } from '../../domain/search'
+import { SearchBox } from '../shared/SearchBox'
 import { GpsTrip } from '../session/GpsTrip'
 import { useLive } from '../session/useLive'
 import { byMode } from '../../domain/mode'
@@ -26,19 +29,18 @@ export function Activities() {
   const allVehicles = useLive(listVehicles)
   const circuits = useLive(listCircuits)
   const [editing, setEditing] = useState<Activity | 'new' | 'gps' | null>(null)
+  const [query, setQuery] = useState('')
+  const edit = (what: Activity | 'new' | 'gps') => void enter(() => setEditing(what))
+  const done = () => void leave(() => setEditing(null))
 
   if (!allActivities || !allVehicles || !circuits) return null
   const mode = getMode()
   const { vehicles, activities } = byMode(mode, allVehicles, allActivities, circuits)
-  if (editing === 'gps') return <GpsTrip onSaved={() => setEditing(null)} onCancel={() => setEditing(null)} />
-  if (editing) {
-    const done = () => setEditing(null)
-    return <ActivityForm activity={editing === 'new' ? undefined : editing} onSaved={done} onCancel={done} />
-  }
 
   const car = (id: string) => vehicles.find((x) => x.id === id)
   const name = (id: string) => vehicleName(car(id))
-  const sorted = [...activities].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt)
+  const words = (a: Activity) => [name(a.vehicleId), categoryLabel(car(a.vehicleId)?.category), circuits.find((c) => c.id === a.circuitId)?.name, KIND_LABEL[a.kind], ownNote(a)].join(' ')
+  const sorted = activities.filter((a) => matchesName(words(a), query)).sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt)
 
   // por mes, con su suma: se ve de un golpe cuánto se ha conducido
   const months = new Map<string, Activity[]>()
@@ -73,29 +75,35 @@ export function Activities() {
           <div><dt>Media</dt><dd>{avg === undefined ? '—' : `${avg} km/h`}</dd></div>
         </dl>
         <div class="act-do">
-          <button aria-label={`Editar ${name(a.vehicleId)}, ${fmtDate(a.date)}`} title="Editar" onClick={() => setEditing(a)}><Pencil /></button>
-          <button class="act-del" aria-label={`Borrar ${name(a.vehicleId)}, ${fmtDate(a.date)}`} title="Borrar" onClick={() => remove(a)}><Bin /></button>
+          <button aria-label={`Editar ${name(a.vehicleId)}, ${fmtDate(a.date)}`} title="Editar" onClick={() => edit(a)}><Pencil /></button>
+          <button class="act-del" aria-label={`Borrar ${name(a.vehicleId)}, ${fmtDate(a.date)}`} title="Borrar" onClick={(e) => void remove(a, e.currentTarget)}><Bin /></button>
         </div>
-        {a.notes && <p class="act-note">{a.notes}</p>}
+        {ownNote(a) && <p class="act-note">{ownNote(a)}</p>}
       </li>
     )
   }
 
-  async function remove(a: Activity) {
-    if (confirm(`¿Borrar la actividad del ${fmtDate(a.date)} con ${name(a.vehicleId)}?`)) await deleteActivity(a.id)
+  async function remove(a: Activity, button: Element) {
+    if (confirm(`¿Borrar la actividad del ${fmtDate(a.date)} con ${name(a.vehicleId)}?`)) await fold(button.closest('li'), () => deleteActivity(a.id))
   }
 
   return (
-    <section class="acts">
+    <>
+    {editing === 'gps' ? <GpsTrip onSaved={done} onCancel={done} />
+      : editing && <ActivityForm activity={editing === 'new' ? undefined : editing} onSaved={done} onCancel={done} />}
+    {/* se esconde, no se quita: al volver, la lista sigue por donde estabas */}
+    <section class="acts" hidden={!!editing}>
       <header class="bar">
         <h1>Actividades</h1>
-        {mode === 'real' && window.isSecureContext && <button onClick={() => setEditing('gps')}>Grabar trayecto GPS</button>}
-        <button class="primary" onClick={() => setEditing('new')}>Registrar actividad</button>
+        {mode === 'real' && window.isSecureContext && <button onClick={() => edit('gps')}>Grabar trayecto GPS</button>}
+        <button class="primary" onClick={() => edit('new')}>Registrar actividad</button>
       </header>
-      {sorted.length === 0 ? (
-        <p class="empty-state">Aún no hay actividades registradas.<button class="primary cta" onClick={() => setEditing('new')}>Registrar la primera</button></p>
+      {activities.length === 0 ? (
+        <p class="empty-state">Aún no hay actividades registradas.<button class="primary cta" onClick={() => edit('new')}>Registrar la primera</button></p>
       ) : (
         <>
+        <SearchBox value={query} onInput={setQuery} label="Buscar actividades" placeholder="Buscar por coche, circuito o nota…" />
+        {!sorted.length && <p class="empty-state">Ninguna coincide. <button onClick={() => setQuery('')}>Quitar la búsqueda</button></p>}
         <ul class="act-key">{(['purple', 'green', 'yellow'] as const).map((k) => <li key={k}><mark data-time={k}>1:23.4</mark>{TIMING[k]}</li>)}</ul>
         {[...months].map(([month, list]) => {
           const title = new Date(`${month}-01T12:00`).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(' de ', ' ')
@@ -113,5 +121,6 @@ export function Activities() {
         </>
       )}
     </section>
+    </>
   )
 }

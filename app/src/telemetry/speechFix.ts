@@ -22,13 +22,20 @@ const FIXES: [RegExp, string][] = [
   [/\b(?:gasolin[ao]|gasolinera)\b/g, 'gasolina'],
   [/\bporque (?=(?:me|he|hice|hago|trompe|bloquee|choque|derrape|se|el|la|mi|no|sali|fui|voy|pierdo|estoy)\b)/g, 'por que '],
   [/\bpor que que\b/g, 'por que'],
+  // con el motor de fondo, el reconocimiento las escribe así
+  [/\bpara ahora (?:os|o) espero\b/g, 'paro ahora o espero'],
+  [/\b(gasolina|combustible|litros|energia) (?:ha )?hecho\b/g, '$1 echo'],
+  [/\bponme al(?:ia| dia| lia)\b/g, 'ponme al dia'],
+  [/\b(?:y |e |he )?bien chado\b/g, 'he pinchado'],
   [/\bkm\b|\bkilometros por hora\b/g, 'kmh'],
 ]
 
 /** Palabras del vocabulario de carreras: sirven para acercar a ellas lo que se haya oído casi igual. */
-const VOCAB = 'gasolina combustible neumaticos neumatico ruedas delanteras traseras delanteros traseros izquierdo izquierda derecho derecha desgaste temperatura presion frenos frenada frenar horquilla chicane trompo trompos bloqueo bloqueos derrape salido salgo vueltas vuelta curva curvas sector sectores rivales delante detras compuesto clima asfalto daños reparto velocidad marcha revoluciones tiempo mejorar errores salida entrada vertice trazada subviraje sobreviraje referencia'.split(' ')
+const VOCAB = 'gasolina combustible neumaticos neumatico ruedas delanteras traseras delanteros traseros izquierdo izquierda derecho derecha desgaste temperatura presion frenos frenada frenar horquilla chicane trompo trompos bloqueo bloqueos derrape salido salgo vueltas vuelta curva curvas sector sectores rivales delante detras compuesto clima asfalto daños reparto velocidad marcha revoluciones tiempo mejorar errores salida entrada vertice trazada subviraje sobreviraje referencia posicion bandera sancion limites lloviendo trafico estrategia'.split(' ')
+/** Bien oídas aunque se parezcan a otra de arriba: ni se cambian ni atraen a nadie. */
+const KEEP = new Set('cuanto cuanta cuantos cuantas cuando quedan carrera primero primera primeros segundo segundos tercero cuarto quinto sexto ultimo ultima ultimos ultimas puesto puestos posiciones parada paradas parado entrado entrar entramos ventaja ventana lluvia llueve energia general coches distancia recorto alcanzo adelantar acabar aguantan cambiar dorsal ferrari porsche toyota mejora mejore mejores tiempos marchas rueda rival salida sales salgas pierdo pierde'.split(' '))
 
-function distance(a: string, b: string, max: number): number {
+export function distance(a: string, b: string, max: number): number {
   if (Math.abs(a.length - b.length) > max) return max + 1
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
   for (let i = 1; i <= a.length; i++) {
@@ -40,7 +47,7 @@ function distance(a: string, b: string, max: number): number {
 }
 
 function nearVocab(word: string): string {
-  if (word.length < 6 || VOCAB.includes(word)) return word
+  if (word.length < 6 || VOCAB.includes(word) || KEEP.has(word)) return word
   const max = word.length >= 9 ? 2 : 1
   let best = word, bestD = max + 1
   for (const v of VOCAB) {
@@ -56,6 +63,9 @@ export function fixSpeech(text: string): string {
   for (const [re, to] of FIXES) t = t.replace(re, to as string)
   return t.split(/\s+/).filter(Boolean).map(nearVocab).join(' ')
 }
+
+/** Con silencio o con ruido de motor, Whisper escribe frases de los vídeos con los que aprendió: eso no lo has dicho tú. */
+export const isGhost = (text: string): boolean => !/[a-z0-9]{2}/.test(plain(text)) || /subtitul|amara\.org|gracias por ver|suscrib|^\W*(musica|aplausos|risas|motor)\W*$/.test(plain(text))
 
 /** Las preguntas que el ingeniero sabe contestar, tal cual: contra ellas se compara lo que no encaja. */
 export const QUESTIONS = [

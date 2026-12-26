@@ -47,7 +47,7 @@ sealed class Ams2 : Reader
         Out.Emit("type", "sample", "game", Game, "ts", Out.Clock.ElapsedMilliseconds, "dist", total + ld, "x", x, "z", z, "kmh", v.F32(6848) * 3.6, "gas", v.F32(6428), "brake", v.F32(6432), "steer", v.F32(6436),
             "gear", v.I32(6876), "fuel", fuel, "tank", tank, "rpm", Num.Whole(v.F32(6852)));
 
-        if (carEvery.Due(500)) EmitCar(fuel);
+        if (carEvery.Due(300)) EmitCar(fuel);
         if (rivalsEvery.Due(100)) EmitRivals(me, count, x, z);
         if (boardEvery.Due(300)) EmitBoard(me, count);
         WatchRivals(me, count, length);
@@ -87,7 +87,7 @@ sealed class Ams2 : Reader
         {
             var o = Drivers + i * DriverSize;
             if (i == me || v.Byte(o) == 0) continue;
-            var lap = rivalLaps.Add(i, (int)v.U32(o + 88), Num.Ms(v.F32(9200 + i * 4)), length, v.F32(o + 80), Out.Clock.ElapsedMilliseconds, v.F32(10800 + i * 4) * 3.6, 0, 0, 0, 0, v.F32(o + 68), v.F32(o + 76), 0);
+            var lap = rivalLaps.Add(i, (int)v.U32(o + 88), Num.Ms(v.F32(9200 + i * 4)), length, 0, v.F32(o + 80), Out.Clock.ElapsedMilliseconds, v.F32(10800 + i * 4) * 3.6, 0, 0, 0, 0, v.F32(o + 68), v.F32(o + 76), 0);
             if (lap == null) continue;
             lap["game"] = Game; lap["track"] = Track(); lap["driver"] = Text(o + 1); lap["car"] = Text(11056 + i * 64); lap["cls"] = Text(15152 + i * 64); lap["mine"] = Text(15152 + me * 64);
             Out.Emit(lap);
@@ -115,7 +115,7 @@ sealed class Ams2 : Reader
             }
             cars.Add(Out.Obj("id", i, "place", v.U32(o + 84), "name", i == me ? "RaceLife" : Text(o + 1), "car", Text(11056 + i * 64), "cls", Text(15152 + i * 64), "laps", v.U32(o + 88),
                 "best", Num.Ms(v.F32(8944 + i * 4)), "last", Num.Ms(v.F32(9200 + i * 4)), "pit", v.U32(9776 + i * 4) != 0, "sec", sec, "own", own, "tyre", i == me ? Text(19388) : "", "me", i == me,
-                "fin", i != me ? 0 : state == 3 ? 1 : state == 4 ? 3 : state >= 5 ? 2 : 0, "x", Num.R(v.F32(o + 68), 1), "z", Num.R(v.F32(o + 76), 1)));
+                "fin", i != me ? 0 : state == 3 ? 1 : state == 4 ? 3 : state >= 5 ? 2 : 0, "x", Num.R(v.F32(o + 68), 1), "z", Num.R(v.F32(o + 76), 1), "on", v.F32(6704) > 0 ? (object)Num.R(v.F32(o + 80) / v.F32(6704), 5) : null));
         }
         // por tiempo quedan milisegundos; a vueltas, el juego dice cuántas son
         var timed = v.F32(20576) > 0;
@@ -127,8 +127,7 @@ sealed class Ams2 : Reader
 
     void EmitLap(int me, int done)
     {
-        var ms = Num.Ms(v.F32(6720)); // última vuelta, en segundos; -1 si no vale
-        if (ms <= 0) return;
+        var ms = Math.Max(0, Num.Ms(v.F32(6720))); // última vuelta, en segundos; -1 si no vale: se dice con 0
         var lap = Out.Obj("type", "lap", "game", Game, "lap", done, "ms", ms, "car", Text(6444), "track", Track());
         long s1 = held[me, 0], s2 = held[me, 1];
         if (s1 > 0 && s2 > 0 && ms > s1 + s2) lap["sectors"] = new[] { s1, s2, ms - s1 - s2 };

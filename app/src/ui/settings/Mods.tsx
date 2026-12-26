@@ -98,7 +98,7 @@ export function Mods() {
                   <b>{siteName(s)}</b>
                   <small class="muted">{s.url}</small>
                 </div>
-                <a class="button primary" href={s.url} target="_blank" rel="noopener noreferrer">Abrir sitio</a>
+                <a class="button primary" href={s.url} target="_blank" rel="noopener noreferrer">Abrir web</a>
                 <button type="button" onClick={() => void removeSite(s.id)} aria-label={`Quitar ${siteName(s)}`}>Quitar</button>
               </li>
             ))}

@@ -2,7 +2,9 @@
 import { fmtLapTime } from '../domain/lapTime'
 import type { Activity } from '../domain/types'
 import type { AcSession } from './ac'
-import { coachSaved } from './coach'
+import type { CarData } from './carInfo'
+import { putRecord } from '../lib/store'
+import { coachSaved, liveCar } from './coach'
 import { ensureVehicle, knownStageKm, recordLap, replaceLapTime } from './record'
 import type { createRun, LapRun } from './run'
 import { reachedFinish } from './stageEnd'
@@ -13,6 +15,8 @@ export type LapDone = { game: string; lap: number; ms: number; car: string; driv
 /** El cronómetro de un tramo se ha parado (`frozen`), se ha abandonado (`retired`) o la sesión se ha reiniciado. */
 export type StageEnd = { reason?: 'frozen' | 'retired'; game: string; ms: number; car: string; track?: string }
 
+/** Lo que cabe en el depósito de cada coche, para la calculadora. */
+export const TANKS_KEY = 'racelife-tanks'
 const MIN_ABANDONED_M = 100 // un reinicio nada más empezar no es un intento
 const isRally = (game: string) => /rally/i.test(game)
 const km = (m: number) => (m / 1000).toFixed(1)
@@ -22,6 +26,13 @@ const tellCoach = (a: Activity) => void coachSaved(a).catch(() => undefined)
 export const sessionOf = (car: string, track = ''): AcSession => ({ car, driver: '', track, trackConfig: '' })
 
 /** `kept` se llama con cada vuelta ya guardada. */
+/** Con qué has dado la vuelta. Lo que un juego no da llega a cero: no se guarda. */
+function conditionsOf(car?: CarData): LapRun['cond'] {
+  if (!car) return undefined
+  const wear = car.wear.length === 4 ? car.wear.reduce((a, b) => a + b, 0) / 4 : 0
+  return { fuel: car.fuel || undefined, wear: wear || undefined, tyre: car.compound || undefined, air: car.air || undefined, road: car.road || undefined }
+}
+
 export function createKeeper(run: ReturnType<typeof createRun>, kept?: () => void) {
   let queue: Promise<unknown> = Promise.resolve()
   let totalMs = 0
@@ -42,6 +53,8 @@ export function createKeeper(run: ReturnType<typeof createRun>, kept?: () => voi
       return updateStatus({ lastLapMs: l.ms, error: undefined, stageNote: `Tiempo oficial del tramo: ${fmtLapTime(l.ms)}.` })
     }
     const saved = await recordLap({ lap: l.lap, ms: l.ms, car: l.car, driver: l.driver ?? '' }, l.session, new Date(), l.game, r && l.sectors ? { ...r, sectors: l.sectors } : r)
+    const tank = liveCar()?.tank
+    if (tank && tank > 0) putRecord(TANKS_KEY, saved.vehicleId, Math.round(tank * 10) / 10, 200)
     const distanceKm = addKm(r)
     if (r) totalMs += l.ms
     updateStatus({ lastLapMs: l.ms, recorded: getTelemetryStatus().recorded + 1, distanceKm, avgKmh: totalMs ? distanceKm / (totalMs / 3_600_000) : undefined, error: undefined, activityId: saved.id })
@@ -85,7 +98,8 @@ export function createKeeper(run: ReturnType<typeof createRun>, kept?: () => voi
       seen.add(key)
       // Se toma ahora, no cuando le toque a la cola, para que no se mezclen vueltas. En Rally el tiempo oficial
       // puede llevar penalizaciones: no sirve para recortar la traza.
-      const r = run.lap(isRally(l.game) ? undefined : l.ms, l.at)
+      const done = run.lap(isRally(l.game) ? undefined : l.ms, l.at)
+      const r = done && { ...done, cond: conditionsOf(liveCar()) }
       queue = queue.then(() => keepLap(l, r)).catch((e) => problem(e, 'No se pudo guardar la vuelta.'))
     },
     stageEnd(end: StageEnd): void {

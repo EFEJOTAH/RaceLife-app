@@ -1,12 +1,18 @@
-/* «Sesión»: el muro de boxes. Arriba una sola franja con el reloj, la vuelta y la bandera (en peligro se tiñe entera);
-   debajo la torre de tiempos y tu coche. Color solo donde informa: categoría, sectores, temperatura, desgaste y bandera. */
-main:has(section.live) { max-width: none; }
+/* «Sesión»: el muro de boxes. Arriba una sola franja con el reloj, la vuelta y la bandera (en peligro se tiñe entera) o, con la pista libre,
+   lo que más te importa ahora; luego tu duelo, la torre de tiempos y tu coche. Color solo donde informa: categoría, sectores, temperatura, desgaste y bandera. */
+main:has(section.live) { max-width: none; overflow-x: clip; }
+@property --a { syntax: '<color>'; inherits: true; initial-value: #33333a; }
+@property --b { syntax: '<color>'; inherits: true; initial-value: #33333a; }
+@property --c { syntax: '<color>'; inherits: true; initial-value: #33333a; }
+@property --level { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 .live {
   --panel: var(--surface); --cell: var(--surface-2); --dim: var(--muted);
-  --blue: #409cff; --green: var(--t-green); --yellow: var(--t-yellow); --orange: #ff9f0a; --red: var(--danger); --purple: #bf5af2;
+  --blue: #409cff; --green: var(--t-green); --yellow: var(--t-yellow); --orange: #ff9f0a; --red: var(--danger); --purple: #bf5af2; --calm: #e6e3d8;
   /* portanúmeros reales del WEC: Hypercar Pantone 485, LMGT3 Orange 021; LMP2 azul, LMP3 morado */
   --hyper: #da291c; --lmp2: #005eb8; --lmp3: #6d2077; --gt: #fe5000;
+  /* un margen y siete tamaños de letra para todo: 0,92 los datos menores, 1 y 1,1 el texto, 1,3 las cifras, 1,5 y 1,8 las que mandan */
+  --pad: 16px;
   width: 100%; min-width: 0; font-variant-numeric: tabular-nums;
 
   & .hyper { --cls: var(--hyper); } & .lmp2 { --cls: var(--lmp2); } & .lmp3 { --cls: var(--lmp3); } & .gt { --cls: var(--gt); } & .none { --cls: #5c6069; }
@@ -17,42 +23,126 @@ main:has(section.live) { max-width: none; }
   /* ── franja de arriba ── */
   & .live-head { --flag: transparent; display: flex; flex-wrap: wrap; align-items: stretch; margin: 0 0 10px; border-radius: var(--radius); background: var(--panel); overflow: hidden; }
   & .clocks { display: flex; }
-  & .clock { display: flex; flex-direction: column; justify-content: center; padding: 10px 20px 8px; border-right: 1px solid var(--line); }
+  & .clock { display: flex; flex-direction: column; justify-content: center; padding: 10px var(--pad); border-right: 1px solid var(--line); }
   & .clock b { font-size: 3.1rem; line-height: 1; white-space: nowrap; }
-  & .clock b em { font-size: 1.4rem; color: var(--dim); }
-  & .where { display: flex; flex: 1.3 1 300px; flex-direction: column; justify-content: center; min-width: 0; padding: 10px 16px; }
+  & .clock b em { font-size: 1.5rem; color: var(--dim); }
+  & .where { display: flex; flex: 1.3 1 300px; flex-direction: column; justify-content: center; min-width: 0; padding: 10px var(--pad); }
   & .where > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
   & h1 { font-size: 2rem; line-height: 1.05; }
-  & .where b { font-size: 1.1rem; }
+  & .where b { overflow: hidden; font-size: 1.1rem; text-overflow: ellipsis; white-space: nowrap; }
   & .where small { white-space: nowrap; }
   & .onair { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--red); }
-  & .onair::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: live-blink 1.4s steps(2, start) infinite; }
-  /* la bandera: panel luminoso de circuito, con los diodos apagándose hacia el texto */
-  & .flag-panel { position: relative; display: flex; container-type: inline-size; flex: 1 1 230px; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: 10px; background: #000; text-align: center; }
-  & .flag-panel::before, & .flag-panel::after { content: ''; position: absolute; inset: 7px auto 7px 7px; width: clamp(18px, 50cqi - 125px, 20%); background: linear-gradient(90deg, var(--flag), transparent); -webkit-mask: radial-gradient(circle, #000 2.4px, transparent 3px) 0 0 / 9px 9px; mask: radial-gradient(circle, #000 2.4px, transparent 3px) 0 0 / 9px 9px; }
-  & .flag-panel::after { inset: 7px 7px 7px auto; background: linear-gradient(270deg, var(--flag), transparent); }
-  & .flag-panel b { position: relative; z-index: 1; font-size: clamp(1.8rem, 11cqi, 3.2rem); line-height: 1; letter-spacing: 0.02em; color: var(--flag); }
-  & .flag-panel span { position: relative; z-index: 1; font-size: 1.1rem; }
-  & .green { --flag: var(--green); } & .formation { --flag: #c9ccd4; } & .chequered, & .black { --flag: #fff; } & .repair { --flag: #ff8a1f; }
-  & .chequered .flag-panel::before, & .chequered .flag-panel::after { background: repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0 / 24px 24px; -webkit-mask: none; mask: none; }
-  /* peligro: la franja entera del color de la bandera, que es lo que se ve de reojo */
-  & .live-head:is(.yellow, .red, .blue) { background: var(--flag); color: var(--on-flag); }
-  & .live-head.yellow { --flag: var(--yellow); --on-flag: #000; } & .live-head.red { --flag: #d9261c; --on-flag: #fff; } & .live-head.blue { --flag: #1e63d8; --on-flag: #fff; }
-  & .live-head:is(.yellow, .red, .blue) :is(h1, b, small, em, .onair) { color: inherit; }
-  & .live-head:is(.yellow, .red, .blue) .clock { border-color: color-mix(in srgb, var(--on-flag) 25%, transparent); }
-  & .live-head:is(.yellow, .red, .blue) .flag-panel { background: none; }
-  & .live-head:is(.yellow, .red, .blue) .flag-panel b { font-size: clamp(2.2rem, 18cqi, 3.8rem); }
-  & .live-head:is(.yellow, .red, .blue) .flag-panel::before, & .live-head:is(.yellow, .red, .blue) .flag-panel::after { background: linear-gradient(90deg, var(--on-flag), transparent); animation: live-blink 0.8s steps(2, start) infinite; }
-  & .live-head:is(.yellow, .red, .blue) .flag-panel::after { background: linear-gradient(270deg, var(--on-flag), transparent); }
+  & .onair::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: live-blink 1.4s ease-in-out infinite; }
+  /* las banderas tranquilas, en el hueco del aviso */
+  & .live-head:is(.green, .formation, .chequered) { --flag: #e6e3d8; --ink: #0b0c0e; } & .live-head.green { --flag: #1fc75c; }
+  & .flag-call { position: relative; display: flex; flex: 1 1 250px; flex-direction: column; justify-content: center; min-width: 0; min-height: 101px; padding: 8px var(--pad); background: var(--flag); color: var(--ink); }
+  &:not(.waving) .flag-call { container-type: inline-size; } &:not(.waving) .flag-call b { font-size: min(2.3rem, calc(100cqi / (var(--n) * 0.66))); }
+  & .flag-call b { font: 400 2.3rem/0.95 var(--stencil); text-transform: uppercase; white-space: nowrap; }
+  & .flag-call p { display: grid; gap: 4px; line-height: 1.1; } & .flag-call strong { font-size: 1.3rem; font-weight: 700; } & .flag-call span { font-size: 1.1rem; font-weight: 600; }
+  & .chequered .flag-call { padding-right: 74px; } & .chequered .flag-call::after { content: ''; position: absolute; inset: 0 0 0 auto; width: 56px; background: repeating-conic-gradient(#0b0c0e 0 25%, transparent 0 50%) 0 0 / 28px 28px; }
+
+  /* las que obligan a algo caen sobre la pista: un solo color liso de borde a borde, desde lo alto de la ventana hasta el final de la recta, con el reloj,
+     la orden y los coches encima. Llega desde delante, que en la recta es la derecha, y se va por donde vino */
+  isolation: isolate;
+  & .band { position: relative; flex: none; display: block; height: 0; }
+  & .band::before { content: ''; position: absolute; z-index: -1; inset: auto -60px 0; height: 600px; clip-path: polygon(110% 0, 140% 0, 130% 100%, 100% 100%); transition: clip-path 0.26s var(--ease-in-out), background-color 0s 0.26s; }
+  & .band:has(+ .live-grid .road)::before { bottom: -74px; }
+  &.waving .band::before { background: var(--wave); clip-path: polygon(-10% 0, 140% 0, 130% 100%, -20% 100%); transition: clip-path 0.38s var(--ease-out), background-color 0.12s; }
+  &.waving .live-head { container-type: inline-size; flex-wrap: nowrap; background: none; color: var(--ink); overflow: visible; }
+  &.waving .live-head :is(small, .clock b) { color: inherit; } &.waving .live-head .clock { border: 0; }
+  &.waving .where { display: none; }
+  &.waving .flag-call { flex: 1 1 auto; flex-direction: row; justify-content: flex-start; align-items: center; gap: 8px 22px; background: none; }
+  &.waving .flag-call b { font-size: clamp(2.6rem, calc((100cqi - 640px) / (var(--n) * 0.63)), 5.6rem); line-height: 0.86; } &.waving .flag-call p { margin-left: auto; text-align: right; } &.waving .flag-call strong { font-size: clamp(1.2rem, 2.3cqi, 1.6rem); white-space: nowrap; } &.waving .flag-call span { font-size: clamp(1.05rem, 1.9cqi, 1.3rem); }
+  & .flag-call .chip { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.2em; min-height: 0; padding: 0 4px; font-size: inherit; margin-right: 8px; border-radius: 6px; background: var(--cls); color: #fff; font-style: normal; line-height: 1; }
+  & .flag-call em { font-size: clamp(3rem, 8.6cqi, 5.6rem); font-weight: 700; line-height: 0.86; } & .flag-call em small { margin-left: 3px; font-size: 1.5rem; font-weight: 600; }
+  /* sin sitio al lado, los detalles van debajo de la orden */
+  @container (max-width: 1150px) {
+    &.waving .flag-call { display: grid; grid-template: 'call num' auto 'who num' auto / minmax(0, 1fr) auto; align-content: center; gap: 6px 18px; padding-block: 0; }
+    &.waving .flag-call b { grid-area: call; font-size: clamp(2.4rem, calc((100cqi - 430px) / (var(--n) * 0.63)), 4.3rem); } &.waving .flag-call em, &.waving .flag-call::after { grid-area: num; }
+    &.waving .flag-call p { grid-area: who; display: flex; align-items: baseline; gap: 10px; margin: 0; text-align: left; }
+  }
+  /* la negra y la de avería son negras de verdad: un paño negro sobre su aviso */
+  &.waving .live-head:is(.black, .repair) .flag-call { margin: 0 0 0 6px; border-radius: 10px; background: #000; color: #fff; }
+  &.waving .live-head.repair .flag-call::after { content: ''; flex: none; width: 64px; height: 64px; border-radius: 50%; background: #ff7a00; }
+  /* la recta, dentro del mismo color: líneas y rayas en tinta, y tu dorsal en negro para que siga siendo el tuyo */
+  &.waving .duel:has(.road) { background: linear-gradient(transparent 74px, var(--panel) 0); }
+  &.waving .road { background: linear-gradient(var(--ink) 0 0) 0 5px / 100% 2px no-repeat, linear-gradient(var(--ink) 0 0) 0 calc(100% - 7px) / 100% 2px no-repeat; }
+  &.waving .road .reach { background: color-mix(in srgb, var(--ink) 13%, transparent); } &.waving .road .tick::before { background: var(--ink); opacity: 0.45; } &.waving .road .tick small { color: var(--ink); font-weight: 600; }
+  &.waving .road b { filter: none; } &.waving .road b span { background: #fff; } &.waving .road b.me span { background: #0b0c0e; color: var(--lime); }
+  & .road b.lapper span { width: 70px; height: 42px; margin: -4px 0 0 -35px; background: var(--cls); color: #fff; font-size: 1.8rem; }
+  &.waving .road b.lapper span { background: var(--cls); }
+
+  /* lo que tienes que saber ahora */
+  & .advice { --c: var(--green); display: flex; flex: 1 1 250px; flex-direction: column; justify-content: center; min-width: 0; min-height: 101px; padding: 8px var(--pad); background: var(--surface-2); }
+  & .advice b { font-size: clamp(1.8rem, 2.1vw, 2.3rem); line-height: 1.05; color: var(--c); text-wrap: balance; }
+  & .advice span { font-size: 1.1rem; line-height: 1.25; text-wrap: pretty; }
+  /* lo urgente, en cartel de color entero: se lee de reojo desde el volante */
+  & .advice.warn { background: var(--orange); color: #14100a; } & .advice.warn b { color: inherit; } & .advice.warn span { font-weight: 600; }
+  & .advice.bad { background: #d9261c; } & .advice.bad :is(b, span) { color: #fff; }
+  & .where small.clear { color: var(--green); font-weight: 600; } & .where small.extra { color: #7cc0ff; font-weight: 700; } & .where small.caution { color: var(--yellow); }
+
+  /* ── el duelo: una recta con los coches a sus segundos y, debajo, el de detrás, tú y el de delante ── */
+  & .duel { display: grid; flex: none; grid-template: 'road road road' auto 'back you front' auto / minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); min-width: 0; border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+  & .duel.alone { grid-template: 'you' auto / minmax(0, 1fr); }
+  & .duel .you, & .side-car { min-width: 0; padding: 14px var(--pad); }
+  & .duel .good { --c: var(--green); color: var(--green); } & .duel .bad { --c: var(--red); color: #ff6b5f; }
+  & .duel dl { display: flex; gap: 4px 22px; margin: 0; } & .duel dt { color: var(--dim); font-size: 0.92rem; } & .duel dd { margin: 0; font-weight: 700; white-space: nowrap; }
+
+  /* el asfalto entre sus dos líneas; a menos de un segundo de ti, zona de ataque */
+  & .road { grid-area: road; position: relative; height: 74px; overflow: hidden; container-type: inline-size; background: linear-gradient(#e9e7df 0 0) 0 7px / 100% 2px no-repeat, linear-gradient(#e9e7df 0 0) 0 calc(100% - 7px) / 100% 2px no-repeat, #26262a; }
+  & .road > * { position: absolute; top: 0; left: 50%; transform: translateX(calc(var(--x) * 50cqw)); }
+  & .road .reach { bottom: 9px; top: 9px; left: 50%; width: calc(var(--x) * 100cqw); transform: translateX(-50%); background: rgb(255 255 255 / 0.07); } & .road .reach.hot { background: color-mix(in srgb, var(--orange) 20%, transparent); }
+  & .road .tick { top: 9px; bottom: 9px; width: 0; } & .road .tick::before { content: ''; position: absolute; top: 22px; left: -1px; width: 2px; height: 16px; background: rgb(255 255 255 / 0.22); }
+  & .road .tick small { position: absolute; bottom: 1px; left: 0; font-size: 0.92rem; font-style: normal; line-height: 1; white-space: nowrap; transform: translateX(-50%); }
+  /* cada coche, su dorsal con morro: todos corren hacia la derecha */
+  & .road b { top: 14px; filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.6)); }
+  & .road b span { display: flex; align-items: center; justify-content: center; width: 58px; height: 34px; margin-left: -29px; padding-right: 11px; background: #fff; color: #0b0c0e; font-size: 1.5rem; line-height: 1; clip-path: polygon(5px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); }
+  & .road b.me span { width: 70px; height: 42px; margin: -4px 0 0 -35px; background: var(--lime); color: var(--on-lime); font-size: 1.8rem; }
+
+  & .nil { color: var(--dim); font-size: 1.8rem !important; line-height: 1 !important; }
+  /* cada rival mira hacia ti: el de detrás desde la izquierda, el de delante desde la derecha */
+  & .side-car { display: grid; grid-template: 'who who' auto 'gap pace' auto 'times trail' 1fr / auto minmax(0, 1fr); gap: 10px 16px; }
+  & .side-car.back { grid-area: back; } & .side-car.front { grid-area: front; } & .duel .you { grid-area: you; border: solid var(--line); border-width: 0 1px; }
+  & .duel.alone .you { border: 0; }
+  & .side-car .who { grid-area: who; display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 1.5rem; } & .side-car .who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .side-car .who .tyre { flex: none; width: 26px; height: 26px; margin: 0; } & .side-car .pos span { flex: none; min-width: 34px; width: auto; padding: 0 6px; }
+  & .side-car .gap { grid-area: gap; align-self: center; line-height: 0.9; white-space: nowrap; } & .side-car .gap b { font-size: 3.4rem; } & .side-car .gap small { margin-left: 4px; font-size: 1.1rem; }
+  & .side-car.close .gap b { color: var(--orange); }
+  & .side-car .pace { grid-area: pace; align-self: center; font-size: 1.1rem; line-height: 1.25; } & .side-car .pace b { display: block; font-size: 1.3rem; }
+  & .side-car dl { grid-area: times; align-self: end; font-size: 1.1rem; }
+  & .trail { grid-area: trail; align-self: end; width: 100%; margin: 0; }
+  & .side-car.front { grid-template: 'who who' auto 'pace gap' auto 'trail times' 1fr / minmax(0, 1fr) auto; text-align: right; }
+  & .side-car.front dl { justify-self: end; }
+  & .side-car.front .who { flex-direction: row-reverse; }
+  & .side-car.none { display: flex; flex-direction: column; } & .side-car.none p { margin: auto 0; font-size: 1.5rem; font-weight: 700; } & .side-car.none small { display: block; font-size: 1.1rem; }
+  & .trail svg { display: block; width: 100%; height: 40px; overflow: visible; } & .trail .line { fill: none; stroke: var(--c); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; } & .trail .area { fill: color-mix(in srgb, var(--c) 18%, transparent); }
+  & .trail figcaption { margin-top: 3px; color: var(--dim); font-size: 0.92rem; text-align: left; white-space: nowrap; }
+  /* tú: el puesto a la izquierda, tus tiempos a la derecha y, a lo ancho, la vuelta en curso y las últimas */
+  & .duel .you { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 11px 18px; align-content: space-between; } & .you > :is(.delta, .my-laps) { grid-column: 1 / -1; }
+  & .you .cat { width: 104px; }
+  & .you header { display: grid; gap: 10px; align-content: center; } & .you header > div { display: flex; align-items: center; gap: 14px; }
+  & .duel .you dl { flex-direction: column; justify-content: center; gap: 3px; } & .duel .you dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } & .duel .you dt { white-space: nowrap; }
+  & .you .rank { display: flex; align-items: baseline; gap: 7px; } & .you .rank b { display: inline-block; font-size: 4rem; line-height: 0.85; color: #fff; } & .you .rank i { font-size: 0.5em; font-style: normal; vertical-align: 0.55em; }
+  & .you .gained { font-size: 1.3rem; font-weight: 700; white-space: nowrap; }
+  & .you dd { display: inline-block; font-size: 1.5rem; line-height: 1.1; } & .you dd.purple { color: #cf8bff; } & .you dd.green { color: var(--green); }
+  & .delta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 10px; } & .delta span, & .delta small { color: var(--dim); } & .delta small { margin-left: auto; } & .delta b { font-size: 1.8rem; line-height: 1; }
+  & .delta i { position: relative; flex: 1 0 100%; height: 8px; border-radius: 4px; background: linear-gradient(90deg, transparent calc(50% - 1px), #fff 0 calc(50% + 1px), transparent 0), var(--surface-3); }
+  & .delta i::before { content: ''; position: absolute; inset: 0 0 0 50%; border-radius: 0 4px 4px 0; background: var(--c); transform: scaleX(var(--v)); transform-origin: 0 50%; }
+  & .my-laps { container-type: inline-size; display: flex; align-items: flex-end; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  & .my-laps li { display: grid; flex: 1 1 0; min-width: 0; max-width: 46px; gap: 2px; padding: 0; text-align: center; } & .my-laps li::before { content: none; }
+  & .my-laps i { height: 30px; border-radius: 4px 4px 2px 2px; background: #77756c; transform: scaleY(var(--v)); transform-origin: 50% 100%; } & .my-laps small { font-size: 0.92rem; line-height: 1; }
+  & .my-laps .green i { background: var(--green); } & .my-laps .purple i { background: #a53df0; } & .my-laps .box i { background: #fff; } & .my-laps li:last-child small { color: var(--text); font-weight: 700; }
+  @container (max-width: 290px) { & .my-laps li:nth-last-child(even) small { visibility: hidden; } } /* sin sitio, un número sí y otro no */
+  & .duel .tyre text { font-size: 16px; }
 
   & .live-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
   & .side { display: flex; flex-direction: column; min-width: 0; }
 
   /* ── torre de tiempos ── */
   & .tower { container: tower / inline-size; display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius); background: var(--panel); overflow: hidden; }
-  & .title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 14px 6px; }
+  & .title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px var(--pad) 6px; }
   & .title h2 { font-size: 1.3rem; }
-  & .title > small { margin-left: auto; }
+  & .title > small { margin-left: auto; } & .title > small:empty { display: none; } & .title > small:empty + .fastest { margin-left: auto; }
   & .classes { display: flex; flex-wrap: wrap; gap: 6px; }
   & .classes button { gap: 8px; min-height: 36px; padding: 0 12px; background: var(--cell); font-size: 1rem; }
   & .classes button[class]::before { content: ''; width: 12px; height: 12px; border-radius: 3px; background: var(--cls); }
@@ -61,124 +151,169 @@ main:has(section.live) { max-width: none; }
   & .classes button[class][aria-pressed='true']::before { background: #fff; }
   & .classes em { opacity: 0.72; }
 
-  & .scroll { min-height: 0; padding: 0 8px 8px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--surface-3) transparent; }
-  & .tower table { width: 100%; margin: 0; border-collapse: separate; border-spacing: 0 3px; }
-  & .tower th { position: sticky; top: 0; z-index: 1; width: 1%; height: 28px; padding: 0 7px; border: 0; background: var(--panel); color: var(--dim); font-size: 0.95rem; font-weight: 400; text-align: center; white-space: nowrap; }
-  & .tower td { width: 1%; height: 40px; padding: 0 7px; border: 0; background: var(--cell); font-size: 1.3rem; text-align: center; white-space: nowrap; }
-  & .tower td:first-child { border-radius: 8px 0 0 8px; } & .tower td:last-child { border-radius: 0 8px 8px 0; }
+  & .scroll { min-height: 0; margin-bottom: 8px; padding: 0 8px; overflow: auto; scrollbar-color: auto; } & .scroll::-webkit-scrollbar { width: 6px; height: 6px; } & .scroll::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--surface-3); } & .scroll::-webkit-scrollbar-track { background: none; }
+  & .tower table { width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; }
+  & .tower th { position: sticky; top: 0; z-index: 1; width: 1%; height: 28px; padding: 0 7px; border: 0; background: var(--panel); color: var(--dim); font-size: 0.92rem; font-weight: 400; text-align: center; white-space: nowrap; }
+  & .tower td { width: 1%; height: var(--row, 42px); padding: 0 7px; border: 0; border-bottom: 1px solid var(--line); background: none; font-size: 1.3rem; text-align: center; white-space: nowrap; }
+  & .tower tr.me td:first-child { border-radius: 8px 0 0 8px; } & .tower tr.me td:last-child { border-radius: 0 8px 8px 0; }
   & .tower :is(th, td).c-driver, & .tower :is(th, td).c-cat { text-align: left; }
   & .tower td.c-driver { width: 100%; max-width: 0; min-width: 150px; overflow: hidden; text-overflow: ellipsis; }
   & .tower td.c-driver small { margin-left: 10px; }
-  & .tower td.pos { padding: 0 0 0 5px; }
+  & .tower td.pos { padding: 0 0 0 8px; } & .tower th:first-child { padding: 0 0 0 8px; } & .tower td .cat { display: grid; }
   & .tower td.pos + td { padding-left: 6px; }
   & .tower td.c-laps { font-weight: 700; }
-  & .tower tr.me td { background: #35441a; }
+  & .tower tr.me td { border-color: transparent; background: color-mix(in srgb, var(--lime) 17%, var(--panel)); }
   & .tower tr.in-pit td > *, & .tower tr.gone td > * { opacity: 0.55; } & .tower tr:is(.in-pit, .gone) td.t { color: #8b897f; } & .tower tr.in-pit td > .pit { opacity: 1; }
-  & .pit { display: inline-block; min-width: 0; line-height: 1.5; padding: 0 7px; border-radius: 4px; background: #fff; color: #000; font-size: 0.9rem; font-weight: 700; }
+  & .pit { display: inline-block; min-width: 0; line-height: 1.5; padding: 0 7px; border-radius: 4px; background: #fff; color: #000; font-size: 0.92rem; font-weight: 700; }
   /* puesto general: ficha blanca de la misma altura y esquina que la placa de clase; la tuya en lima */
-  & .pos span { display: flex; justify-content: center; align-items: center; width: 38px; height: 30px; margin: 0 auto; border-radius: 6px; background: #fff; color: #0b0c0e; font-size: 1.35rem; font-weight: 700; line-height: 1; }
+  & .pos span { display: flex; justify-content: center; align-items: center; width: 38px; height: 30px; margin: 0 auto; border-radius: 6px; background: #fff; color: #0b0c0e; font-size: 1.3rem; font-weight: 700; line-height: 1; }
   & tr.me .pos span { background: var(--lime); }
   /* puesto en la clase: placa partida en diagonal; el puesto sobre el color macizo, el nombre sobre un velo del mismo color */
-  & .cat { display: inline-grid; grid-template-columns: 46px minmax(0, 1fr); align-items: stretch; width: 122px; height: 30px; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--cls) 26%, #101114); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cls) 70%, transparent); vertical-align: middle; }
+  & .cat { display: inline-grid; grid-template-columns: 46px minmax(0, 1fr); align-items: stretch; width: 122px; height: 30px; overflow: hidden; border-radius: 6px; background: color-mix(in srgb, var(--cls) 26%, #101114); vertical-align: middle; }
   & .cat em { display: flex; justify-content: center; align-items: center; padding-right: 6px; background: var(--cls); clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); color: #fff; font-size: 1.5rem; font-weight: 700; line-height: 1; }
   & .cat em i { align-self: flex-start; margin-top: 5px; font-size: 0.8rem; font-style: normal; font-weight: 600; }
   & .cat b { align-self: center; overflow: hidden; padding: 0 6px 0 4px; font-size: 1rem; font-weight: 600; letter-spacing: 0.04em; text-align: center; text-overflow: ellipsis; color: #fff; }
-  & .none .cat b { font-size: 0.85rem; letter-spacing: 0; }
+  & .none .cat b { font-size: 0.92rem; letter-spacing: 0; }
   /* marca y dorsal */
-  & .car { display: inline-grid; grid-template-columns: 30px auto; align-items: center; gap: 8px; vertical-align: middle; }
+  & .car { display: grid; grid-template-columns: 30px auto; justify-content: center; align-items: center; gap: 8px; }
   & .make { display: flex; justify-content: center; align-items: center; }
   & .make .brand-logo { width: 26px; height: 26px; margin: 0; }
-  & .make i { font-size: 0.9rem; font-style: normal; font-weight: 700; color: var(--dim); }
+  & .make i { font-size: 0.92rem; font-style: normal; font-weight: 700; color: var(--dim); }
   & .make em { display: none; }
-  & .num { min-width: 42px; font-size: 1.05rem; line-height: 1; color: var(--dim); text-align: left; }
+  & .num { min-width: 42px; font-size: 1.1rem; line-height: 1; color: var(--dim); text-align: left; }
   /* tiempos: relleno solo lo que se celebra (morado el mejor de todos, verde el mejor suyo); lo demás, cifra limpia */
   & td.t span { display: inline-block; min-width: 58px; line-height: 30px; }
-  & td.t.purple span { color: var(--purple); font-weight: 700; } & td.t.green span { color: var(--green); font-weight: 700; } & td.t.yellow span { color: #ffdc3d; } & td.t.no span { color: #6b6963; }
+  & td.t.purple span { color: var(--purple); font-weight: 700; } & td.t.green span { color: var(--green); font-weight: 700; } & td.t.yellow span { color: #c9c6bb; } & td.t.no span { color: #6b6963; }
   & td.c-s { padding: 0 3px; }
-  & td.c-s span { min-width: 70px; border-radius: 6px; font-weight: 700; }
-  & td.c-s.purple span { background: #8b2fd0; color: #fff; } & td.c-s.green span { background: #157a3c; color: #fff; }
+  & td.c-s span { min-width: 70px; border-radius: 6px; font-weight: 500; }
+  & td.c-s.purple span { background: #8b2fd0; color: #fff; font-weight: 700; } & td.c-s.green span { background: #157a3c; color: #fff; font-weight: 700; }
   & td.c-best.purple span { padding: 0 7px; border-radius: 6px; background: #8b2fd0; color: #fff; }
   & td.battle { color: var(--orange); font-weight: 700; }
+  /* en carrera: puestos ganados, distancia contigo y quién va más rápido que tú (rojo: te gana tiempo) */
+  & .tower .c-move { padding: 0 2px; } & .tower td.c-move { min-width: 34px; font-size: 1rem; font-weight: 700; } & .c-move .up { color: var(--green); } & .c-move .down { color: var(--red); }
+  & .tower td.c-gap { font-weight: 700; } & .tower tr.me td.c-gap { color: var(--lime); }
+  & .tower th button { min-height: 28px; padding: 0 8px; border-radius: 6px; background: var(--surface-2); color: var(--text); font-size: 0.92rem; font-weight: 600; }
+  & .tower td.t .faster { color: var(--red); font-weight: 700; } & .tower td.t .slower { color: var(--green); font-weight: 700; }
   /* sin sitio para los tres tiempos, tres luces */
-  & .sectors { display: inline-flex; gap: 3px; vertical-align: middle; } & .sectors i { width: 15px; height: 18px; border-radius: 3px; background: var(--surface-3); }
-  & .sectors .purple { background: #a53df0; } & .sectors .green { background: #1fae54; } & .sectors .yellow { background: var(--yellow); }
+  & .sectors { display: inline-flex; gap: 3px; vertical-align: middle; } & .sectors i { width: 15px; height: 6px; border-radius: 2px; background: var(--surface-3); }
+  & .sectors .purple { background: #a53df0; } & .sectors .green { background: #1fae54; } & .sectors .yellow { background: #77756c; }
   & .tyre { display: block; width: 29px; height: 29px; margin: 0 auto; --comp: #8d8d97; }
   & .tyre.soft { --comp: var(--red); } & .tyre.medium { --comp: var(--yellow); } & .tyre.hard { --comp: #fff; } & .tyre.inter { --comp: var(--green); } & .tyre.wet { --comp: var(--blue); }
   & .tyre .rubber { fill: #0a0a0a; } & .tyre .rim { fill: none; } & .tyre .band { fill: none; stroke: var(--comp); stroke-width: 4; stroke-linecap: round; }
   & .tyre text { fill: #fff; font-size: 16px; font-weight: 700; }
   & .tyre.none { display: inline; width: auto; opacity: 0.4; }
-  & .rival-wear { --c: var(--green); display: inline-block; min-width: 50px; padding-bottom: 2px; font-weight: 700; background: linear-gradient(90deg, var(--c) calc(var(--v) * 1%), var(--surface-3) 0) bottom / 100% 3px no-repeat; }
+  & .rival-wear { --c: #8f8d85; display: inline-block; min-width: 50px; padding-bottom: 2px; font-weight: 700; background: linear-gradient(90deg, var(--c) calc(var(--v) * 1%), var(--surface-3) 0) bottom / 100% 3px no-repeat; }
   & .rival-wear.worn { --c: var(--orange); color: var(--orange); } & .rival-wear.bad { --c: var(--red); color: var(--red); }
-  & .tower td.c-rival { font-size: 1.15rem; } & .c-rival small { margin-left: 1px; }
-  & .fastest { display: flex; flex: none; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--line); }
-  & .fastest b { color: #cf8bff; } & .fastest em { margin-left: auto; padding: 0 8px; border-radius: 6px; background: #8b2fd0; color: #fff; font-size: 1.2rem; font-weight: 700; }
+  & .tower td.c-rival { font-size: 1.1rem; } & .c-rival small { margin-left: 1px; }
+  & .fastest { display: flex; align-items: center; gap: 10px; min-width: 0; } & .fastest span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .fastest b { color: #cf8bff; } & .fastest em { padding: 0 8px; border-radius: 6px; background: #8b2fd0; color: #fff; font-size: 1.1rem; font-weight: 700; }
+
+  /* ── a tu alrededor: el tráfico en pista, siempre con las mismas filas ── */
+  & .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; min-height: 0; } & .board:has(.near) { grid-template-columns: minmax(0, 1fr) 300px; }
+  & .near { display: flex; flex-direction: column; align-self: start; min-width: 0; min-height: 0; max-height: 100%; padding: 12px 10px 8px; border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+  & .near h2 { display: flex; align-items: center; min-height: 36px; margin-bottom: 6px; padding: 0 6px; font-size: 1.3rem; line-height: 1.2; }
+  & .near ol { display: grid; flex: 1 1 364px; grid-auto-rows: minmax(0, 1fr); min-height: 0; margin: 0; padding: 0; list-style: none; container: near / size; }
+  & .near li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto 4.2rem; align-items: center; gap: 9px; min-height: 0; margin: 0; padding: 0 6px; border-bottom: 1px solid var(--line); font-size: 1.3rem; line-height: 1; } & .near li::before { content: none; }
+  & .near li:is(:last-child, :empty) { border-bottom-color: transparent; }
+  & .near .chip { display: grid; place-items: center; height: min(30px, 100%); min-height: 0; padding: 0; border-radius: 6px; background: var(--cls); color: #fff; font-size: 1.3rem; font-weight: 700; }
+  & .near b { overflow: hidden; font-weight: 600; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; } & .near small { font-weight: 600; white-space: nowrap; } & .near em { font-weight: 700; text-align: right; }
+  & .near .me { border-radius: 8px; border-color: transparent; background: color-mix(in srgb, var(--lime) 17%, var(--panel)); } & .near .me .chip { background: var(--lime); color: var(--on-lime); } & .near .me b { color: var(--lime); font-weight: 700; }
+  /* te llega uno de una clase más rápida: la fila entera de su color */
+  & .near .coming { border-radius: 8px; border-color: transparent; background: var(--cls); } & .near .coming :is(b, small, em) { color: #fff; } & .near .coming .chip { background: #fff; color: #0b0c0e; }
+  & .near :is(.r4, .r5) { display: none; } /* cinco filas en bajo, once si sobra alto */
+  @container near (max-height: 190px) { & .near .r3 { display: none; } }
+  @container near (min-height: 333px) { & .near .r4 { display: grid; } }
+  @container near (min-height: 407px) { & .near .r5 { display: grid; } }
 
   /* qué cabe en cada ancho: antes se aprietan los márgenes que se pierden columnas */
   @container tower (min-width: 1001px) { & .c-sec { display: none; } }
   @container tower (max-width: 1400px) { & .tower td.c-driver small { display: none; } }
   @container tower (max-width: 1280px) { & .tower :is(th, td):not(.pos, .pos + td) { padding-inline: 3px; } & .cat { width: 112px; } & .tower td.c-driver { min-width: 124px; padding-right: 8px; } & .car { gap: 4px; } & .num { min-width: 34px; } & td.c-s span { min-width: 64px; } & td.t span { min-width: 52px; } }
-  @container tower (max-width: 1100px) { & .c-rival { display: none; } & .cat { width: 92px; grid-template-columns: 40px minmax(0, 1fr); } & .cat b { padding: 0 3px 0 0; font-size: 0.9rem; letter-spacing: 0; } & .tower td.c-driver { min-width: 110px; } }
+  @container tower (min-width: 1001px) and (max-width: 1240px) { & .chase .c-int { display: none; } } /* con la distancia contigo, la del uno al otro es la que menos falta hace */
+  @container tower (max-width: 1100px) { & .c-rival { display: none; } & .cat { width: 92px; grid-template-columns: 40px minmax(0, 1fr); } & .cat b { padding: 0 3px 0 0; font-size: 0.92rem; letter-spacing: 0; } & .tower td.c-driver { min-width: 110px; } }
   @container tower (max-width: 1000px) { & .c-s { display: none; } & .tower :is(th, td):not(.pos, .pos + td) { padding-inline: 5px; } }
-  @container tower (max-width: 760px) { & :is(.c-sec, .c-cat) { display: none; } & .tower td { font-size: 1.15rem; } }
+  @container tower (min-width: 860px) and (max-width: 1000px) { & .chase .c-int { display: none; } & .chase .c-rival { display: table-cell; } }
+  @container tower (min-width: 860px) and (max-width: 930px) { & .chase .c-sec { display: none; } }
+  @container tower (min-width: 761px) and (max-width: 859px) { & .chase :is(.c-int, .c-sec) { display: none; } }
+  @container tower (max-width: 760px) { & .c-sec, & .tower:not(.chase, .final) .c-laps, & .c-int, & .chase .c-best, & .fastest span, & .title:has(button:nth-child(4)) .fastest b { display: none; } & .classes button { padding: 0 9px; } & .car { gap: 2px; } & .tower td.c-driver { min-width: 88px; } & .tower :is(th, td):not(.pos, .pos + td) { padding-inline: 4px; } }
+  @container tower (max-width: 600px) { & .c-cat { display: none; } & .tower td { font-size: 1.1rem; } }
   @container tower (max-width: 640px) { & .c-laps { display: none; } }
   @container tower (max-width: 560px) { & :is(.c-make, .c-best) { display: none; } }
+  @container tower (max-width: 560px) { & .chase :is(.c-move, .c-last, .c-sec) { display: none; } }
   @container tower (max-width: 420px) { & .tower :is(th, td):not(.pos) { padding-inline: 3px; } & .c-int { display: none; } & .tower td.c-driver { min-width: 0; } }
 
   /* ── tu coche: dos ejes vistos desde arriba, con los datos en medio para comparar un lado con el otro ── */
   & .rig { container: rig / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
   & .rig.empty { justify-items: center; gap: 6px; padding: 28px; border-radius: var(--radius); background: var(--panel); text-align: center; }
-  & .wheels, & .fuel { min-width: 0; padding: 14px; border-radius: var(--radius); background: var(--panel); }
-  & .wheels { display: grid; grid-template-rows: 1fr 1fr; gap: 16px; }
-  & .axle { display: grid; grid-template: 'hl . hr' auto 'tl data tr' minmax(112px, 1fr) / minmax(0, 1fr) minmax(170px, 0.95fr) minmax(0, 1fr); gap: 7px 14px; min-height: 0; }
-  & .axle header { grid-area: hl; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 8px; }
+  & .wheels, & .fuel { min-width: 0; padding: 14px var(--pad); border-radius: var(--radius); background: var(--panel); }
+  & .wheels { display: grid; grid-template-rows: 1fr 1fr; grid-auto-rows: auto; min-height: 0; gap: 16px; }
+  & .axle { display: grid; grid-template: 'hl heat hr' auto 'tl data tr' minmax(112px, 1fr) / minmax(0, 1fr) minmax(170px, 0.95fr) minmax(0, 1fr); gap: 7px 14px; min-height: 0; }
+  & .axle header { grid-area: hl; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 4px; }
   & .axle header.right { grid-area: hr; }
-  & .axle header b { font-size: 1.05rem; line-height: 1.15; white-space: nowrap; }
-  & .axle header p { grid-row: 2; line-height: 1.2; white-space: nowrap; } & .axle p.ok { color: var(--dim); } & .axle p.warn { color: var(--orange); font-weight: 700; }
+  & .axle header b { font-size: 1rem; line-height: 1.15; white-space: nowrap; }
+  & .axle header p { grid-row: 2; min-height: 1.2em; line-height: 1.2; white-space: nowrap; } & .axle p.ok { color: var(--dim); } & .axle p.warn { color: var(--orange); font-weight: 700; }
   /* goma que queda: la cifra y la barra a todo lo ancho de su rueda */
-  & .wear { --c: var(--green); display: contents; }
+  & .wear { --c: var(--calm); display: contents; }
   & .wear.worn { --c: var(--orange); } & .wear.bad { --c: var(--red); } & .wear.none { --c: var(--dim); }
-  & .wear span { grid-area: 1 / 2 / span 2; font-size: 2.1rem; font-weight: 700; line-height: 0.95; color: var(--c); }
+  & .wear span { grid-area: 1 / 2; justify-self: end; font-size: 1.8rem; font-weight: 700; line-height: 0.95; color: var(--c); } & .wear span:has(+ i) { grid-row: 1 / span 2; }
+  & .wear em { grid-area: 2 / 2; justify-self: end; font-style: normal; font-weight: 600; line-height: 1.2; white-space: nowrap; } & .wear em.soon { color: var(--red); }
   & .wear small { margin-left: 2px; color: inherit; font-weight: 700; }
   & .wear i { grid-column: 1 / -1; height: 7px; margin-top: 6px; border-radius: 4px; background: linear-gradient(90deg, var(--c) calc(var(--v) * 1%), var(--surface-3) 0); }
-  /* la banda de rodadura: el calor pasa de una zona a otra, con sus dos surcos y los hombros redondos */
-  & .tread { grid-area: tl; position: relative; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; overflow: hidden; border-radius: 20px; background: linear-gradient(90deg, var(--a) 12%, var(--b) 50%, var(--c) 88%), #0b0b0b; box-shadow: inset 0 0 0 3px #050505, inset 14px 0 14px -8px rgba(0, 0, 0, 0.75), inset -14px 0 14px -8px rgba(0, 0, 0, 0.75), inset 0 16px 18px -10px rgba(0, 0, 0, 0.6), inset 0 -16px 18px -10px rgba(0, 0, 0, 0.6); }
+  /* en medio de cada eje, las dos ruedas contra la temperatura que les va bien: el tramo verde es su sitio */
+  & .heat { grid-area: heat; display: grid; align-content: end; gap: 2px; } & .heat small { text-align: center; line-height: 1.2; }
+  & .heat p { display: grid; grid-template-columns: 32px 1fr; align-items: center; gap: 6px; font-size: 0.92rem; line-height: 1.15; } & .heat span { color: var(--dim); }
+  & .heat i { --c: #fff; container-type: inline-size; position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, transparent calc(var(--from) * 1%), #1f9d4d 0 calc(var(--to) * 1%), transparent 0), var(--surface-3); }
+  & .heat i::after { content: ''; position: absolute; left: 0; translate: calc(var(--at) * 1cqi); top: -4px; width: 5px; height: 14px; margin-left: -2.5px; border-radius: 2px; background: var(--c); box-shadow: 0 0 0 2px var(--panel); }
+  & .heat i.cold { --c: var(--blue); } & .heat i.warm { --c: var(--orange); } & .heat i.hot { --c: var(--red); } & .heat i.none::after { display: none; }
+  /* la banda de rodadura desde arriba: redonda de delante a atrás, con el color de la temperatura de cada zona */
+  & .tread { grid-area: tl; position: relative; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; overflow: hidden; border-radius: 16px / 22px; background: linear-gradient(#000000d9, #0000 26%, #ffffff12 46%, #0000 64%, #000000e0), linear-gradient(90deg, #000000b0, #0000 9% 91%, #000000b0), linear-gradient(90deg, var(--a) 14%, var(--b) 50%, var(--c) 86%); }
   & .tread.right { grid-area: tr; }
   & .tread.flat { outline: 3px solid var(--red); outline-offset: 2px; }
   & .tread div { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; min-width: 0; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
-  & .tread div + div { box-shadow: inset 4px 0 0 -1px rgba(0, 0, 0, 0.72); }
-  & .tread b { font-size: 1.6rem; line-height: 1; }
-  & .tread small { color: #fff; font-size: 0.88rem; }
+  & .tread div + div { box-shadow: inset 2px 0 0 rgb(0 0 0 / 0.55), inset 3px 0 0 rgb(255 255 255 / 0.05); }
+  & .tread b { font-size: 1.8rem; line-height: 1; }
+  & .tread small { color: #efece2; font-size: 0.92rem; }
   & .axle table { grid-area: data; width: 100%; height: 100%; margin: 0; border-collapse: collapse; }
   & .axle :is(td, th) { padding: 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: center; vertical-align: middle; }
   & .axle tr:last-child :is(td, th) { border-bottom: 0; }
-  & .axle td { width: 34%; font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
+  & .axle td { width: 34%; font-size: 1.3rem; font-weight: 700; white-space: nowrap; }
   & .axle th { color: var(--dim); font-size: 1rem; font-weight: 400; }
 
-  /* gasolina: la cifra, las luces del depósito y los datos */
-  & .fuel { --c: var(--green); display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+  /* gasolina, en vueltas: la cifra, el depósito partido en vueltas con la marca de la meta, si llegas y los datos */
+  & .fuel { --c: var(--calm); display: grid; align-content: space-between; gap: 14px; }
   & .fuel.mid { --c: var(--orange); } & .fuel.low { --c: var(--red); }
   & .fuel header { display: flex; justify-content: space-between; align-items: center; min-height: 28px; }
   & .fuel h2 { font-size: 1.3rem; }
   & .fuel header strong { padding: 2px 10px; border-radius: 6px; background: var(--red); color: #000; }
-  & .fuel .big { display: grid; justify-items: center; }
-  & .fuel .big b { font-size: clamp(3.6rem, 24cqi, 5.4rem); line-height: 0.95; color: var(--c); }
-  & .fuel .big span { font-size: 1.05rem; }
-  & .fuel-bar { position: relative; flex: none; height: 30px; border-radius: 5px; background: var(--surface-3); -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(5% - 3px), transparent 0 5%); mask: repeating-linear-gradient(90deg, #000 0 calc(5% - 3px), transparent 0 5%); }
-  & .fuel-bar u { display: block; height: 100%; background: var(--c); text-decoration: none; }
-  & .fuel-bar s { position: absolute; top: 0; bottom: 0; width: 5px; background: #fff; text-decoration: none; }
-  & .fuel dl { margin: 0; }
-  & .fuel dl div { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; }
-  & .fuel dl div + div { border-top: 1px solid var(--line); }
-  & .fuel dt { color: var(--dim); } & .fuel dd { margin: 0; font-size: 1.3rem; font-weight: 700; }
-  & .estimate { color: var(--dim); text-align: center; text-wrap: balance; } & .estimate b { color: var(--text); }
-  & .estimate.short, & .estimate.short b { color: var(--orange); } & .estimate.ok b { color: var(--green); }
+  & .fuel .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+  & .fuel .big b { font-size: clamp(4.6rem, 17cqi, 6.4rem); line-height: 0.8; letter-spacing: -0.02em; color: var(--c); }
+  & .fuel .big i { font-size: 0.5em; font-style: normal; }
+  & .fuel .big span { font-size: 1.1rem; font-weight: 600; }
+  & .tank { position: relative; height: 46px; }
+  & .tank::before, & .tank u { position: absolute; inset: 0; border-radius: 7px; --cut: calc(100% / var(--parts)); -webkit-mask: var(--slots); mask: var(--slots); --slots: repeating-linear-gradient(90deg, #000 0 calc(var(--cut) - 3px), transparent 0 var(--cut)); }
+  & .tank::before { content: ''; background: var(--surface-3); }
+  & .tank u { background: color-mix(in srgb, var(--c) 88%, #000); clip-path: inset(0 calc(100% - var(--level) * 100%) 0 0); text-decoration: none; }
+  & .tank s { position: absolute; z-index: 1; left: calc(var(--goal) * 100%); top: -7px; bottom: -7px; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; text-decoration: none; }
+  & .tank s span { position: absolute; top: 50%; left: 50%; padding: 3px 7px 4px; border-radius: 5px; background: #fff; color: #000; font-size: 0.92rem; font-weight: 700; line-height: 1; transform: translate(-50%, -50%); }
+  & .fuel dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px 14px; margin: 0; }
+  & .fuel dt { color: var(--dim); } & .fuel dd { margin: 0; font-size: 1.5rem; font-weight: 700; line-height: 1.15; white-space: nowrap; } & .fuel dd small { margin-left: 4px; color: var(--dim); font-size: 0.92rem; font-weight: 500; }
+  & .stop-now { display: grid; gap: 1px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 1.1rem; line-height: 1.25; } & .stop-now > span:first-child { color: var(--dim); } & .stop-now b { font-size: 1.5rem; line-height: 1.1; } & .stop-now b small { margin-left: 8px; color: var(--text); font-size: 1.1rem; }
+  & .outlook { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 1.1rem; line-height: 1.3; } & .outlook .hurt { color: var(--orange); font-weight: 600; }
+  & .estimate { font-size: 1.1rem; line-height: 1.3; text-wrap: balance; } & .estimate b { font-weight: 700; }
+  & .fuel dd.over { color: var(--orange); } & .fuel dd.under { color: var(--green); }
+  /* de aquí a la meta: en verde lo que cubres; rayado, las vueltas en las que cabe la parada */
+  & .stint { display: grid; gap: 5px; font-size: 1.1rem; line-height: 1.25; } & .stint b { font-weight: 700; } & .stint.soon > p:first-child { color: var(--orange); }
+  & .stint > i { position: relative; height: 12px; border-radius: 4px; overflow: hidden; background: linear-gradient(90deg, var(--calm) calc(var(--have) * 1%), var(--surface-3) 0); }
+  & .stint > i::before { content: ''; position: absolute; inset: 0 calc(100% - var(--to) * 1%) 0 calc(var(--from) * 1%); min-width: 5px; background: var(--lime); }
+  & .stint small { display: flex; justify-content: space-between; } & .stint .save { color: var(--green); }
+  & .estimate.short { color: var(--orange); } & .estimate.ok b { color: var(--green); }
 
   @container rig (max-width: 560px) {
-    & .axle { grid-template: 'hl hr' auto 'tl tr' 104px 'data data' auto / minmax(0, 1fr) minmax(0, 1fr); }
-    & .axle header b { white-space: normal; }
+    & .axle { grid-template: 'hl hr' auto 'tl tr' 104px 'heat heat' auto 'data data' auto / minmax(0, 1fr) minmax(0, 1fr); }
+    & .axle header b { width: min-content; white-space: normal; } & .axle p.ok:has(~ .wear em) { visibility: hidden; }
     & .axle td { padding: 4px 0; }
   }
-  @container rig (max-width: 380px) { & .tread small { font-size: 0.78rem; } & .tread b { font-size: 1.35rem; } & .wear span { font-size: 1.7rem; } }
+  @container rig (max-width: 380px) { & .tread small { font-size: 0.78rem; } & .tread b { font-size: 1.3rem; } & .wear span { font-size: 1.8rem; } }
 
   /* ── antes de salir a pista ── */
   & .waiting { display: grid; justify-items: start; gap: 14px; padding: clamp(20px, 4vw, 40px); border-radius: var(--radius); background: var(--panel); }
@@ -188,43 +323,128 @@ main:has(section.live) { max-width: none; }
   & .waiting .shows { width: 100%; max-width: 980px; overflow-x: auto; }
   & .waiting table { width: 100%; margin: 12px 0 0; }
   & .waiting :is(th, td):not(:first-child) { text-align: center; }
-  & .waiting th { font-size: 0.95rem; } & .waiting td { font-size: 1.05rem; }
+  & .waiting th { font-size: 0.92rem; } & .waiting td { font-size: 1.1rem; }
   & .waiting .yes { color: var(--green); font-weight: 700; } & .waiting .no { color: var(--dim); }
 }
-body:has(.rail:not(.open)) .live-head { padding-left: 44px; } /* el botón del menú plegado flota ahí */
+/* el mismo color rodea la ventana, para verlo de reojo; al salir parpadea unas veces, a la vez que la recta, y se queda fijo */
+body:has(.live.waving) { --wave: var(--t-yellow); --ink: #0b0c0e; --flash: color-mix(in oklab, var(--wave) 45%, #fff); --band-pulse: live-band-a; --edge-pulse: live-edge-a; }
+body:has(.live.waving.blue) { --wave: #1f6bff; --ink: #fff; --band-pulse: live-band-b; --edge-pulse: live-edge-b; } body:has(.live.waving.red) { --wave: #e0261b; --ink: #fff; --band-pulse: live-band-b; --edge-pulse: live-edge-b; }
+body:has(.live.waving.black) { --wave: #f4f2ea; --flash: #a9a69c; } body:has(.live.waving.repair) { --wave: #ff7a00; --band-pulse: live-band-b; --edge-pulse: live-edge-b; } body:has(.live.waving.green) { --wave: #1fc75c; --band-pulse: none; --edge-pulse: none; }
+body:has(.live)::after { content: ''; position: fixed; z-index: 90; inset: var(--edge, 10px); border-radius: 14px; box-shadow: 0 0 0 40px transparent; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, box-shadow 0s 0.2s; }
+body:has(.live.waving)::after { box-shadow: 0 0 0 40px var(--wave); opacity: 1; transition: opacity 0.2s ease, box-shadow 0.12s; }
+body:has(.live.waving)::after { animation: var(--edge-pulse) 0.6s steps(1) 0.4s 5; } .live.waving .band::before { animation: var(--band-pulse) 0.6s steps(1) 0.4s 5; }
+body:has(.rail:not(.open)) .live-head { --lead: 44px; padding-left: 44px; } /* el botón del menú plegado flota ahí */
 
 /* ventana alta (media pantalla): todo en una pantalla; la tabla se queda con el alto que sobra y se desplaza por dentro */
 @media (min-width: 900px) and (min-height: 900px) and (max-aspect-ratio: 5/4) {
   section.live:has(.live-grid) {
-    display: flex; flex-direction: column; height: calc(100vh - 76px);
+    --col: max(270px, calc((100% - 10px) / 3.15)); /* la columna derecha: la misma para el aviso, el rival de delante, los de alrededor y la gasolina */
+    display: flex; flex-direction: column; height: calc(100dvh - 76px);
     & > * { flex: none; }
+    & .near { align-self: stretch; }
     & .live-grid { display: flex; flex: 1; flex-direction: column; align-items: stretch; min-height: 0; }
-    & .live-grid > .tower { flex: 0 1 auto; min-height: 240px; }
-    & .rig:not(.empty) { grid-template-columns: minmax(0, 2.4fr) minmax(230px, 1fr); }
+    & .live-grid > .board:has(.near) { grid-template-columns: minmax(0, 1fr) var(--col); }
+    & .live-grid > .board { flex: 0 1 auto; grid-template-rows: minmax(0, 1fr); min-height: 240px; }
+    & .rig:not(.empty) { grid-template-columns: minmax(0, 1fr) var(--col); }
+    /* aquí la tarjeta es alta: el depósito va de pie y se vacía hacia abajo */
+    & .fuel { grid-template: 'head head' auto 'tank big' auto 'tank tell' 1fr 'tank data' auto 'stint stint' auto 'stop stop' auto / 58px minmax(0, 1fr); align-content: stretch; gap: 14px 20px; }
+    & .fuel header { grid-area: head; } & .fuel .big { grid-area: big; } & .fuel .estimate { grid-area: tell; align-self: center; } & .fuel dl { grid-area: data; grid-template-columns: 1fr 1fr; gap: 8px 10px; } & .fuel dd { font-size: 1.3rem; } & .stop-now { grid-area: stop; } & .stint { grid-area: stint; }
+    & .fuel:not(:has(.tank)) { grid-template: 'head' auto 'big' auto 'tell' 1fr 'data' auto 'stint' auto 'stop' auto / minmax(0, 1fr); } & .fuel:not(:has(.stint)) .estimate { align-self: start; }
+    & .fuel .big b { font-size: 4.9rem; }
+    & .tank { grid-area: tank; height: auto; min-height: 180px; }
+    & .tank::before, & .tank u { --slots: repeating-linear-gradient(0deg, #000 0 calc(var(--cut) - 3px), transparent 0 var(--cut)); }
+    & .tank u { clip-path: inset(calc(100% - var(--level) * 100%) 0 0 0); }
+    & .tank s { left: -6px; right: -6px; top: auto; bottom: calc(var(--goal) * 100%); width: auto; height: 4px; margin: 0 0 -2px; }
   }
 }
-/* pantalla ancha: tabla a la izquierda, coche a la derecha */
+@media (min-width: 1200px) and (min-height: 900px) and (max-aspect-ratio: 5/4) {
+  section.live:has(.live-grid) { & .duel:not(.alone) { grid-template-columns: var(--col) minmax(0, 1fr) var(--col); } & .advice, &:not(.waving) .flag-call { flex: 0 0 calc((100% + var(--lead, 0px) - 10px) / 3.15); } }
+}
+/* si la ventana es algo más baja, antes que la tabla se van las barras de tus vueltas */
+@media (min-width: 900px) and (min-height: 900px) and (max-height: 1420px) and (max-aspect-ratio: 5/4) { .live .duel .my-laps { display: none; } .live .trail svg { height: 26px; } }
+@media (min-width: 900px) and (min-height: 900px) and (max-height: 1280px) and (max-aspect-ratio: 5/4) {
+  .live .axle { grid-template-rows: auto minmax(92px, 1fr); } .live .axle :is(th, td) { padding-block: 0; line-height: 1.15; } .live .wheels { gap: 11px; } section.live:has(.live-grid) :is(.fuel, .wheels) { row-gap: 8px; } section.live:has(.live-grid) .tank { min-height: 130px; }
+}
+/* pantalla ancha: el duelo sobre la tabla y, a la derecha, tu coche a toda la altura */
 @media (min-width: 1600px) and (min-aspect-ratio: 5/4) {
-  section.live .live-grid:has(> .tower) { grid-template-columns: minmax(0, 1fr) 640px; }
+  section.live .live-grid { grid-template: 'duel side' auto 'tower side' 1fr / minmax(0, 1fr) 640px; }
+  .live .duel:not(.alone) { grid-template-columns: minmax(0, 300px) minmax(270px, 1fr) minmax(0, 300px); } /* el rival de delante, sobre los de alrededor; tus tiempos, siempre enteros */
+  .live .duel { grid-area: duel; } .live .live-grid > .board { grid-area: tower; align-self: start; } .live .side { grid-area: side; }
+  .live .advice, .live:not(.waving) .flag-call { flex: 0 0 640px; } /* encima de la columna de tu coche */
+  /* la gasolina, con la parada al lado de la cifra */
+  .live .fuel:has(.stop-now) { grid-template: 'head stop' auto 'big stop' auto 'tank tank' auto 'tell tell' auto 'stint stint' auto 'data data' auto / minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; }
+  .live .fuel:has(.stop-now) :is(header) { grid-area: head; } .live .fuel:has(.stop-now) .big { grid-area: big; } .live .fuel:has(.stop-now) .tank { grid-area: tank; } .live .fuel:has(.stop-now) .estimate { grid-area: tell; } .live .fuel:has(.stop-now) dl { grid-area: data; }
+  .live .fuel:has(.stop-now) .stint { grid-area: stint; }
+  .live .stop-now { grid-area: stop; align-content: center; padding: 0 0 0 20px; border-top: 0; border-left: 1px solid var(--line); }
 }
 /* a pantalla completa también cabe todo: la tabla se desplaza por dentro y el coche no se corta */
 @media (min-width: 1600px) and (min-aspect-ratio: 5/4) and (min-height: 900px) {
   section.live:has(.live-grid) {
-    display: flex; flex-direction: column; height: calc(100vh - 76px);
+    display: flex; flex-direction: column; height: calc(100dvh - 76px);
     & > * { flex: none; }
-    & .live-grid { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-    & .live-grid > .tower { align-self: start; max-height: 100%; }
-    & .side { min-height: 0; }
-    & .rig:not(.empty) { flex: 1; grid-template-rows: minmax(0, 1.35fr) auto; }
+    & .live-grid { flex: 1; min-height: 0; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; }
+    & .live-grid > .board { grid-template-rows: minmax(0, 1fr); max-height: 100%; }
+    & .side { min-height: 0; } & .near { align-self: stretch; }
+    & .rig:not(.empty) { flex: 1; grid-template-rows: minmax(0, 1fr) auto; }
   }
 }
-@media (min-width: 2400px) and (min-height: 1250px) {
-  section.live:has(.live-grid) { zoom: 1.25; height: calc((100vh - 76px) / 1.25); }
+/* y si es baja (1080p con la barra de tareas), el coche se aprieta antes que salirse */
+@media (min-width: 1600px) and (min-aspect-ratio: 5/4) and (min-height: 900px) and (max-height: 1090px) {
+  .live .axle { grid-template-rows: auto minmax(88px, 1fr); } .live .axle :is(th, td) { line-height: 1.15; } .live .wheels { gap: 10px; }
+  .live .fuel, .live .fuel:has(.stop-now) { row-gap: 8px; } .live .tank { height: 32px; } .live .duel .my-laps { display: none; } .live .trail svg { height: 26px; }
 }
+@media (min-width: 2400px) and (min-height: 1250px) {
+  section.live:has(.live-grid) { zoom: 1.25; height: calc((100dvh - 76px) / 1.25); }
+}
+/* estrecho: tú debajo de la recta y los dos rivales después, uno al lado del otro */
+@media (max-width: 900px) {
+  .live .duel:not(.alone) { grid-template: 'road road' auto 'you you' auto 'back front' auto / minmax(0, 1fr) minmax(0, 1fr); }
+  .live .duel .you { border-width: 0 0 1px; } .live .side-car.back { border-right: 1px solid var(--line); }
+}
+/* en el iPhone manda tu coche: la gasolina y las ruedas antes que la tabla */
 @media (max-width: 760px) {
+  .live .duel { order: -2; } .live .side { order: -1; } .live .board:has(.near) { grid-template-columns: minmax(0, 1fr); } .live .near { order: -1; } .live .near li { min-height: 42px; } .live .near ol { flex: none; container-type: inline-size; } .live .rig .fuel { order: -1; }
+  .live .duel .you, .live .side-car { padding: 12px var(--pad); }
+  .live .advice, .live .flag-call { min-height: 0; }
+  body { --edge: 5px; } .live.waving .live-head { flex-wrap: wrap; } .live.waving .live-head .clock:first-child { padding-left: 4px; } .live.waving .flag-call { grid-template: 'call call' auto 'who num' auto / minmax(0, 1fr) auto; padding: 0 4px 10px; } .live.waving .flag-call b { font-size: min(4.8rem, calc(94cqi / (var(--n) * 0.63))); } .live.waving .flag-call em { font-size: 3rem; } .live.waving .flag-call p { flex-wrap: wrap; }
+  .live.waving .live-head:is(.black, .repair) .flag-call { margin: 0; padding: 14px 16px; }
+  .live .clocks + .where h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* el nombre ya está en el menú: aquí hace falta el sitio */
+  .live .road b span { width: 44px; height: 30px; margin-left: -22px; font-size: 1.3rem; } .live .road b.me span { width: 54px; height: 38px; margin-left: -27px; font-size: 1.5rem; }
+  .live .side-car, .live .side-car.front { grid-template: 'who' auto 'gap' auto 'pace' 1fr 'trail' auto / minmax(0, 1fr); } .live .side-car dl { display: none; }
+  .live .side-car .who { font-size: 1.1rem; } .live .side-car .who :is(.tyre, small) { display: none; } .live .trail figcaption { text-align: inherit; }
   .live .clocks { flex: 1 0 100%; } .live .clock { flex: 1 1 auto; border-bottom: 1px solid var(--line); } .live .clock:last-child { flex: 0 1 auto; border-right: 0; }
   .live .clock b { font-size: 2.6rem; }
   body:has(.rail:not(.open)) .live-head { padding-left: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .live .onair::before, .live .flag-panel::before, .live .flag-panel::after { animation: none !important; } }
-@keyframes live-blink { to { visibility: hidden; } }
+/* el iPhone tumbado junto al volante: reloj y aviso en una línea, y el duelo entero debajo */
+@media (max-height: 500px) and (orientation: landscape) {
+  .live .clocks { flex: none; } .live .clock { padding-block: 5px; border-bottom: 0; } .live .clock b { font-size: 2.2rem; } .live .clocks + .where { display: none; }
+  .live .advice { flex: 1; min-height: 0; padding-block: 5px; } .live .flag-call { flex: 1; min-height: 0; } body { --edge: 6px; } .live.waving .live-head.repair .flag-call::after { width: 48px; height: 48px; }
+  .live .duel:not(.alone) { grid-template: 'road road road' auto 'back you front' auto / minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); }
+  .live .duel .you { column-gap: 12px; border-width: 0 1px; } .live .side-car.back { border: 0; } .live .duel :is(.my-laps, .trail) { display: none; }
+}
+/* lo que cambia se ve cambiar: el aviso entra, el puesto sube o baja, y barras, goma y depósito se mueven hasta su sitio */
+@media (prefers-reduced-motion: no-preference) {
+  .live .live-head { transition: background-color 0.18s ease; }
+  .live .road > :is(b, .tick, .reach) { transition: transform 0.45s linear; } /* llegan datos cada 0,3 s: entre uno y otro el coche no salta, rueda */
+  .live .advice > *, .live .flag-call > * { transition: opacity 0.2s ease, translate 0.28s var(--ease-out); }
+  .live .rank b, .live .you dd { transition: opacity 0.2s ease, translate 0.3s var(--ease-out); }
+  .live .delta i::before { transition: transform 0.45s linear, background-color 0.2s ease; }
+  .live .my-laps i { transition: transform 0.42s var(--ease-out); }
+  .live .tread { transition: --a 0.8s linear, --b 0.8s linear, --c 0.8s linear; }
+  .live .tank { transition: --level 0.8s var(--ease-out); }
+  .live .heat i::after { transition: translate 0.45s linear; }
+  @starting-style {
+    .live .advice > *, .live .flag-call > * { opacity: 0; translate: 0 8px; }
+    .live.waving .flag-call > * { translate: 48px 0; }
+    .live .rank b, .live .you dd { opacity: 0; translate: 0 10px; }
+    .live .my-laps i { transform: scaleY(0.05); }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .live .onair::before, .live .band::before, body::after { animation: none !important; transition: none !important; } }
+/* dos iguales: al pasar de una bandera a otra el nombre cambia y vuelve a parpadear */
+@keyframes live-band-a { 50% { background-color: var(--flash); } }
+@keyframes live-band-b { 50% { background-color: var(--flash); } }
+@keyframes live-edge-a { 50% { box-shadow: 0 0 0 40px var(--flash); } }
+@keyframes live-edge-b { 50% { box-shadow: 0 0 0 40px var(--flash); } }
+@keyframes live-blink { 50% { opacity: 0.25; } }

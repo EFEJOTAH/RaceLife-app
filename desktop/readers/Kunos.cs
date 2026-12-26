@@ -189,7 +189,7 @@ sealed class Kunos : Reader
     /// <summary>Ruedas, frenos, temperaturas y daños, para que la radio pueda contestar: dos veces por segundo bastan.</summary>
     void EmitCar(Shared v, string game)
     {
-        if (!carEvery.Due(500)) return;
+        if (!carEvery.Due(300)) return;
         string who = null, where = null, compound = null, flag = "";
         if (game == Evo)
         {

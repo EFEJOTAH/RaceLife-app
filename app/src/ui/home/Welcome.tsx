@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'preact/hooks'
+import { telemetryAvailable } from '../../telemetry/bridge'
 import { getMeta, setMeta } from '../../db/repo'
 import { countryOptions, normalizeCountry } from '../../domain/countries'
 import { GENDERS, getProfile, MAX_AGE, MAX_PROFILE_NAME, MIN_AGE, needsWelcome, saveProfile, type Gender } from '../../profile/profile'
@@ -103,7 +104,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             {error && <p class="notice bad" role="alert">{error}</p>}
             <button type="submit" class="wel-submit" disabled={!name.trim()}>Inscribirme</button>
             <button type="button" class="wel-skip" onClick={() => finish(false)}>Ahora no</button>
-            <p class="wel-hint">Solo el nombre es obligatorio. Lo cambias cuando quieras en Ajustes.</p>
+            <p class="wel-hint">Solo el nombre es obligatorio. Lo cambias cuando quieras en Ajustes.{!telemetryAvailable() && ' Si ya usas RaceLife en el PC, pulsa «Ahora no» y trae tus datos desde Ajustes.'}</p>
             <span class="wel-stamp" aria-hidden="true">Inscrito</span>
           </div>
         </form>

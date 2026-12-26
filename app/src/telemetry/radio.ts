@@ -3,7 +3,7 @@ import { radioAnswer } from '../ai/engineer'
 import { transcribe } from '../ai/groq'
 import { toSamples16k, toWav16k } from './wav'
 import { getWhisper, sleepWhisper, warmWhisper, whisperHear } from './whisper'
-import { closestQuestion, fixSpeech, recall, remember } from './speechFix'
+import { closestQuestion, fixSpeech, isGhost, recall, remember } from './speechFix'
 import { askFrom, classify, getIntents, learn, MAYBE, noteMiss, sleepIntents, SURE, warmIntents } from './intent'
 import { createStore, readLocal, writeLocal } from '../lib/store'
 import { getGroqKey } from '../ai/key'
@@ -14,6 +14,8 @@ import { cornerTable, lapList, sessionBrief } from '../analysis/sessionBrief'
 import { styleBrief } from '../analysis/driveStyle'
 import { knowledgeFor, lookup } from '../ai/knowledge'
 import { HELP, localAnswer } from './localAnswer'
+import { wall, type Wall } from './pitwall'
+import { hideNames, raceAnswer, raceBrief, type Asked } from './raceAnswer'
 import { rivalsText } from './rivals'
 import { listActivities, listAllLapTraces, listCircuits, listVehicles } from '../db/repo'
 import { quickAnswer } from './carInfo'
@@ -209,18 +211,36 @@ async function savedLap(): Promise<{ text: string; where: string; listed?: boole
   }
 }
 
-// lo último que se ha hablado, para que se le pueda repreguntar («¿y en la 3?»)
+// lo último que se ha hablado, para que se le pueda repreguntar («¿y el de detrás?», «¿y en la 3?»)
 let talked: string[] = []
+type Thought = { text: string; asked?: Asked; /** lo que no estaba seguro de haber entendido: si dices que sí, se contesta */ offer?: { id: string; ask: string; said: string } }
+let last: (Thought & { at: number }) | undefined
+const TALK_MS = 2 * 60_000
+const REPEAT = /^(repite|repitelo|repitemelo|otra vez|como( dices| has dicho)?|que( has dicho| dices)?|no te (he oido|oigo|entiendo|he entendido))$/
 
-/** La respuesta del ingeniero, sin IA: un dato del juego, un cálculo de tu telemetría o el conocimiento guardado. */
+/** Lo que le has dicho, contestado: primero con los datos de la carrera y del coche; lo que no sale de ahí, con la IA si hay clave. */
 export async function askEngineer(said: string): Promise<string> {
-  const heard = fixSpeech(said)
+  const recent = last && Date.now() - last.at < TALK_MS ? last : undefined
+  if (recent && REPEAT.test(fixSpeech(said))) return recent.text
+  const yes = recent?.offer && /^(si|eso|eso es|exacto|correcto|afirmativo|claro)\b/.test(fixSpeech(said)) ? recent.offer : undefined
+  if (yes) void learn(yes.id, yes.said)
+  const thought = await think(yes?.ask ?? said, recent?.asked), { text } = thought
+  if (/^Te copio/.test(text) && store.get().name) return text.replace(/\.$/, `, ${store.get().name}.`)
+  last = { ...thought, asked: thought.asked ?? recent?.asked, at: Date.now() } // un «gracias» en medio no corta el hilo
+  talked = [...talked.slice(-3), `Piloto: ${said}\nTú: ${text}`]
+  return text
+}
+
+async function think(said: string, before?: Asked): Promise<Thought> {
+  const heard = fixSpeech(said), race = wall()
+  const now = raceAnswer(heard, race, before, said)
+  if (now) return now
   const fact = quickAnswer(heard, liveCar())
-  if (fact) return fact
+  if (fact) return { text: fact }
   const c = coachContext()
   const lap = await savedLap()
   const car = liveCar()
-  const run = (q: string, withKnowledge = true) =>
+  const run = (q: string) =>
     localAnswer(q, {
       laps: lap.counted?.length ? lap.counted : c.laps,
       ref: c.ref,
@@ -237,8 +257,8 @@ export async function askEngineer(said: string): Promise<string> {
       incidents: c.incidents,
       spots: c.spots,
       corner: lap.corner,
-      knowledge: withKnowledge ? (k) => lookup(`${k} ${talked.slice(-1)[0] ?? ''}`, `${lap.where} ${car?.car ?? ''} ${car?.track ?? ''}`) : undefined,
     })
+  const place = `${lap.where} ${car?.car ?? ''} ${car?.track ?? ''}`
   // 1) por el significado: la pregunta conocida más parecida, diga lo que diga; solo si está bastante seguro
   const hit = await classify(heard).catch(() => undefined)
   let local: string | undefined
@@ -247,33 +267,41 @@ export async function askEngineer(said: string): Promise<string> {
     if ('say' in r) local = r.say
     else if ((hit.id === 'errores' || hit.id === 'pierdo') && !lap.mistakes) local = 'Aún no tengo una vuelta tuya guardada con la que compararte. Da una vuelta completa y te digo dónde pierdes.'
     else {
+      const known = raceAnswer(r.ask, race, before)
+      if (known) {
+        void learn(hit.id, heard)
+        return known
+      }
       local = run(r.ask)
       if (local) void learn(hit.id, heard) // así dicho, la próxima vez ya lo entiende
     }
   }
-  // 2) si no hay modelo o no está seguro: como se dijo, y si no encaja, la pregunta conocida que más se le parece por palabras
-  if (!local) {
-    local = run(recall(heard) ?? heard)
-    if (!local) {
-      const near = closestQuestion(heard)
-      local = near ? run(near) : undefined
-      if (local && near) remember(heard, near)
-    }
+  // 2) si no hay modelo o no está seguro: como se dijo
+  local ??= run(heard) ?? run(recall(heard) ?? '')
+  // 3) lo que no es un dato suelto (qué hacer, por qué, comparar, explicar), la IA con toda la carrera delante
+  const thought = local ? undefined : await ai(hideNames(said, race), [raceBrief(race) ?? rivalsText(c.rivals), car && c.car, lap.text, knowledgeFor(heard, place)].map((p) => p && hideNames(p, race)), race)
+  // 4) sin IA: la pregunta conocida que más se le parece por palabras, y lo que haya en el conocimiento guardado
+  if (!local && !thought) {
+    const near = closestQuestion(heard)
+    local = near ? run(near) : undefined
+    if (local && near) remember(heard, near)
+    // solo a lo que pide una explicación: a lo demás, una frase cogida al vuelo confunde más que ayuda
+    if (/^(y )?(que (es|son|significa|quiere decir)|como|por ?que|para que|explica|hablame|cuentame)\b|circuito|trazado/.test(heard)) local ??= lookup(`${heard} ${talked.at(-1) ?? ''}`, place)
   }
-  const unsure = hit && hit.score >= MAYBE && hit.id !== 'fuera' ? `No estoy seguro de haberte entendido. ¿Preguntas por «${hit.ask.replace(' {n} ', ' ').replace('{n}', '')}»?` : undefined
-  const text = local ?? (await ai(heard, [car && coachContext().car, rivalsText(c.rivals), lap.text, knowledgeFor(heard, `${lap.where} ${car?.car ?? ''} ${car?.track ?? ''}`)])) ?? unsure ?? `He entendido «${heard}». ${HELP}`
-  if (!local) noteMiss({ said: heard, guess: hit?.id, score: hit && Math.round(hit.score * 100) / 100 })
-  talked = [...talked.slice(-3), `Piloto: ${heard}\nTú: ${text}`]
-  return text
+  if (!local && !thought) noteMiss({ said: heard, guess: hit?.id, score: hit && Math.round(hit.score * 100) / 100 })
+  if (local ?? thought) return { text: (local ?? thought)! }
+  if (!hit || hit.score < MAYBE || hit.id === 'fuera') return { text: `He entendido «${heard}». ${HELP}` }
+  const ask = hit.ask.replace(/ (para )?\{n\}( vueltas)?/, '')
+  return { text: `No estoy seguro de haberte entendido. ¿Preguntas «${ask}»?`, offer: { id: hit.id, ask, said: heard } }
 }
 
-/** Último recurso, cuando los datos y el conocimiento guardado no saben contestar: la IA, con la telemetría como contexto. Sin clave o sin cupo, undefined. */
-async function ai(heard: string, parts: (string | undefined | false)[]): Promise<string | undefined> {
+/** La IA, con la telemetría como contexto y sin el nombre de nadie. Sin clave, sin internet o sin cupo, undefined. */
+async function ai(heard: string, parts: (string | undefined | false)[], race: Wall): Promise<string | undefined> {
   try {
     const key = await getGroqKey()
     if (!key) return undefined
-    const context = [...parts, talked.length ? `Lo último que habéis hablado:\n${talked.join('\n')}` : ''].filter(Boolean).join('\n').slice(0, 9000)
-    return await radioAnswer(heard, context, key.key, key.model, store.get().name)
+    const context = [...parts, talked.length ? `Lo último que habéis hablado:\n${hideNames(talked.join('\n'), race)}` : ''].filter(Boolean).join('\n').slice(0, 12_000)
+    return await radioAnswer(heard, context, key.key, key.model)
   } catch {
     return undefined
   }
@@ -284,7 +312,7 @@ async function hear(audio: Blob, key?: string): Promise<string> {
   // Whisper en tu PC entiende mucho mejor que el reconocedor de Windows; mientras se abre (o se descarga la primera vez), se usa el de Windows
   if (getWhisper().status === 'ready') {
     const text = await whisperHear(await toSamples16k(audio))
-    if (!text) throw new Error('No te he oído. Repite.')
+    if (!text || isGhost(text)) throw new Error('No te he oído. Repite.')
     return text
   }
   const local = window.petrolCoach?.listen
@@ -298,16 +326,24 @@ async function hear(audio: Blob, key?: string): Promise<string> {
   return transcribe(audio, key)
 }
 
-async function answer(audio: Blob, key?: string): Promise<void> {
+const answer = (audio: Blob, key?: string): Promise<void> => reply(() => hear(audio, key))
+/** Una pregunta escrita o tocada en pantalla: se contesta igual que si la hubieras dicho. */
+export async function ask(text: string): Promise<void> {
+  if (!getCoach().enabled || store.get().state !== 'idle') return
+  emit({ heard: text, answer: undefined })
+  await reply(async () => text)
+}
+
+async function reply(what: () => Promise<string>): Promise<void> {
   emit({ state: 'thinking' })
   try {
-    const heard = await hear(audio, key)
+    const heard = await what()
     emit({ heard })
     const cmd = parseCommand(heard)
-    const reply = cmd ? runCommand(cmd) : await askEngineer(heard)
-    emit({ state: 'idle', answer: reply })
+    const said = cmd ? runCommand(cmd) : await askEngineer(heard)
+    emit({ state: 'idle', answer: said })
     micOpen(false)
-    speak(reply, 'radio')
+    speak(said, 'radio')
   } catch (e) {
     const text = e instanceof Error ? e.message : 'No te he podido contestar.'
     emit({ state: 'idle', answer: text })

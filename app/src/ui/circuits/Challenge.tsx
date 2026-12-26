@@ -2,13 +2,15 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { deleteLapTime, gamePhotoId, listActivities, listCircuits, listLapTraces, listPhotoIds, listVehicles } from '../../db/repo'
 import { thirdsOf } from '../../telemetry/run'
-import { fmtLapTime } from '../../domain/lapTime'
+import { fmtLapTime, fmtSector } from '../../domain/lapTime'
 import { fmtGap, leaderboards, type Board, type BoardEntry } from '../../domain/leaderboard'
+import { lastDriven } from '../../domain/places'
 import { pageCount, pageOf } from '../../domain/paginate'
 import { countryCodeFromName, countryForMake } from '../../domain/countries'
 import { vehicleName } from '../../domain/vehicleName'
 import { CIRCUIT_KIND_LABEL, type Activity, type Circuit, type CircuitKind, type LapTrace, type Vehicle } from '../../domain/types'
 import { fmtLength } from '../../lib/format'
+import { fold } from '../../lib/morph'
 import { projectTrace } from '../../lib/trace'
 import { Flag } from '../shared/Flag'
 import { PhotoThumb } from '../shared/PhotoThumb'
@@ -98,8 +100,9 @@ function Slate({ circuit, rows }: { circuit: Circuit; rows: Row[] }) {
 function BoardTable({ rows, all, circuitId }: { rows: Row[]; all: Row[]; circuitId: string }) {
   const nSec = Math.max(0, ...all.map((r) => r.sectors?.length ?? 0))
   const secs = Array.from({ length: nSec }, (_, k) => Math.min(...all.map((r) => r.sectors?.[k] ?? Infinity))) // el mejor de cada sector
-  const remove = (r: Row) => {
-    if (confirm(`¿Borrar el tiempo ${fmtLapTime(r.bestMs)} de ${r.name}? No se puede deshacer.`)) void deleteLapTime(circuitId, r.vehicleId, r.bestMs)
+  const remove = (r: Row, button: Element) => {
+    // con más vueltas, el coche sigue en la tabla con la siguiente: solo se pliega la fila que se va
+    if (confirm(`¿Borrar el tiempo ${fmtLapTime(r.bestMs)} de ${r.name}? No se puede deshacer.`)) void fold(r.laps === 1 ? button.closest('li') : null, () => deleteLapTime(circuitId, r.vehicleId, r.bestMs))
   }
   return (
     <div class="gt-board" style={{ '--secs': nSec, '--cols': `3rem minmax(0, 4fr) minmax(3.4rem, .6fr) ${'minmax(5rem, 1fr) '.repeat(nSec)}minmax(6.4rem, 1.2fr) minmax(4.8rem, 1fr) minmax(4rem, .7fr) 2.4rem` } as Record<string, string | number>}>
@@ -125,12 +128,12 @@ function BoardTable({ rows, all, circuitId }: { rows: Row[]; all: Row[]; circuit
             <span class="gt-n" data-name="Vueltas">{r.laps}</span>
             {secs.map((best, k) => {
               const ms = r.sectors?.[k]
-              return <span key={k} data-name={`S${k + 1}`} class={ms !== undefined && ms === best ? 'gt-sec best' : 'gt-sec'}>{ms === undefined ? '—' : fmtLapTime(ms)}</span>
+              return <span key={k} data-name={`S${k + 1}`} class={ms !== undefined && ms === best ? 'gt-sec best' : 'gt-sec'}>{fmtSector(ms ?? 0)}</span>
             })}
             <strong class={r.pos === 1 ? 'gt-time best' : 'gt-time'}>{fmtLapTime(r.bestMs)}</strong>
             <span class={r.pos === 1 ? 'gt-gap lead' : 'gt-gap'}>{r.pos === 1 ? 'Líder' : fmtGap(r.gapMs)}</span>
             <span class="gt-n" data-name="Vuelta nº">{r.lapNo ?? '—'}</span>
-            <button type="button" class="gt-del" aria-label={`Borrar el tiempo ${fmtLapTime(r.bestMs)} de ${r.name}`} title="Borrar este tiempo" onClick={() => remove(r)}>✕</button>
+            <button type="button" class="gt-del" aria-label={`Borrar el tiempo ${fmtLapTime(r.bestMs)} de ${r.name}`} title="Borrar este tiempo" onClick={(e) => remove(r, e.currentTarget)}>✕</button>
           </li>
         ))}
       </ol>
@@ -206,11 +209,14 @@ export function Challenge() {
     const ids = new Set(timed?.filter((t) => !simNow || t.sim === simNow).map((t) => t.act.circuitId))
     return (circuits ?? []).filter((c) => ids.has(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'es'))
   }, [circuits, timed, simNow])
+  // de entrada, el último en el que has rodado
+  const recent = useMemo(() => lastDriven(acts ?? []), [acts])
+  const latest = (from: Circuit[]) => { const id = recent.find((r) => from.some((c) => c.id === r)); return from.find((c) => c.id === id) }
   const kinds = KINDS.filter((k) => withTimes.some((c) => c.kind === k))
-  const wanted = kind ?? withTimes.find((c) => c.id === pick)?.kind ?? 'circuit'
+  const wanted = kind ?? withTimes.find((c) => c.id === pick)?.kind ?? latest(withTimes)?.kind ?? 'circuit'
   const kindNow = kinds.includes(wanted) ? wanted : kinds[0]
   const list = withTimes.filter((c) => c.kind === kindNow)
-  const circuit = list.find((c) => c.id === pick) ?? list[0]
+  const circuit = list.find((c) => c.id === pick) ?? latest(list)
   const boards = useMemo(() => (circuit && acts && vehicles ? leaderboards(circuit, acts, vehicles, Infinity) : []), [circuit, acts, vehicles])
 
   if (!circuits || !vehicles || !acts) return <section><h1>Tabla de tiempos</h1><p class="muted">Cargando…</p></section>
@@ -222,7 +228,7 @@ export function Challenge() {
     <section class="challenge">
       <header class="bar">
         <h1>Tabla de tiempos</h1>
-        <Tabs label="Categoría" items={kinds.map((k) => ({ key: k, label: CIRCUIT_KIND_LABEL[k] }))} value={kindNow} onPick={(k) => { setKind(k); setPick(undefined); setTab(undefined) }} />
+        {kinds.length > 1 && <Tabs label="Categoría" items={kinds.map((k) => ({ key: k, label: CIRCUIT_KIND_LABEL[k] }))} value={kindNow} onPick={(k) => { setKind(k); setPick(undefined); setTab(undefined) }} />}
       </header>
       <div class="filters">
         <label>Circuito

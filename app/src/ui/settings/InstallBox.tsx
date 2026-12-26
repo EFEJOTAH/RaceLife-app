@@ -117,7 +117,7 @@ export function InstallBox({ game }: { game: Game }) {
     <section class="panel" aria-label="Instalar desde un archivo">
       <h2>Instalar desde un archivo</h2>
       <p class="muted">
-        Descarga el mod desde un sitio de la lista y elígelo aquí: RaceLife lo copia a la carpeta del juego. Solo copia el archivo que elijas.
+        Descarga el mod de una web de confianza y elígelo aquí: RaceLife lo copia a la carpeta del juego. Solo copia el archivo que elijas.
       </p>
       {file && <p class="muted">Se copiará a {hintFor(game.id, file)}.</p>}
       <Notice msg={msg} />

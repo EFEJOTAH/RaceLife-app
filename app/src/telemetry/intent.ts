@@ -3,6 +3,7 @@
 // traseros» sean lo mismo. No usa ningún servicio de IA, y lo que se contesta sale siempre de los datos del juego.
 import { openModel, type Model } from '../lib/models'
 import { createStore, readLocal, writeLocal } from '../lib/store'
+import { plain } from '../lib/text'
 import bank from './intents.json'
 
 /** Por debajo no se contesta: se pregunta si se ha entendido bien. */
@@ -12,6 +13,13 @@ export const MAYBE = 0.6
 type Intent = { id: string; ask: string; examples: string[] }
 export type Hit = { id: string; ask: string; score: number; margin: number }
 const intents = bank as Intent[]
+
+const stems = (text: string): string[] => plain(text).split(/[^a-z0-9ñ]+/).filter((w) => w.length > 3 && !/^(cuant|como|tengo|para|llev|esta|estoy|dime|hace|sobre|desde)/.test(w)).map((w) => w.slice(0, 5))
+/** Con frases cortas el modelo se cree seguro de cosas que no se parecen en nada: si no comparten ni una palabra de peso, se pregunta antes de contestar. */
+export function trusted(hit: Hit, said: string, examples: string[]): Hit {
+  const words = new Set(stems(said))
+  return hit.score < SURE || examples.some((e) => plain(e) === plain(said) || stems(e).some((w) => words.has(w))) ? hit : { ...hit, score: SURE - 0.01 }
+}
 
 export type IntentState = { status: 'idle' | 'loading' | 'ready' | 'error'; percent: number }
 const store = createStore<IntentState>({ status: 'idle', percent: 0 })
@@ -63,7 +71,7 @@ export async function classify(text: string): Promise<Hit | undefined> {
   const [first, second] = [...best.entries()].sort((a, b) => b[1] - a[1])
   if (!first) return undefined
   const intent = intents.find((i) => i.id === first[0])
-  return intent && { id: first[0], ask: intent.ask, score: first[1], margin: first[1] - (second?.[1] ?? 0) }
+  return intent && trusted({ id: first[0], ask: intent.ask, score: first[1], margin: first[1] - (second?.[1] ?? 0) }, text, [...intent.examples, ...(learned()[first[0]] ?? [])])
 }
 
 /** Cómo lo dijiste, apuntado como ejemplo de esa pregunta: la próxima vez que lo digas así, ya lo entiende. */

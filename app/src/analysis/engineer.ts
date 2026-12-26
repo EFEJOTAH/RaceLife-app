@@ -8,6 +8,8 @@ export function createEngineer() {
     /** Litros en el depósito, en cada muestra: así se ve el repostaje a mitad de vuelta. */
     fuel: (liters: number) => tank.frame(liters),
     fuelNow: (x?: { tank?: number; lapsToFinish?: number }) => tank.snapshot(x),
+    /** Una vuelta anulada no da tiempo, pero gasta como las demás. `took`: lo que duró, si se sabe. */
+    spoiled(took?: number): void { tank.lap(took) },
     lap(ms: number, fuel?: number, margin = 0): string {
       const out: string[] = []
       out.push(words.lastLap(ms / 1000, true))
@@ -15,7 +17,7 @@ export function createEngineer() {
       best = Math.min(best ?? ms, ms)
       if (fuel !== undefined && fuel > 0) {
         tank.frame(fuel)
-        tank.lap()
+        tank.lap(ms)
         const { perLap, samples } = tank.snapshot()
         const left = perLap ? Math.floor(fuel / perLap - margin) : undefined
         const laps = perLap ? fuel / perLap : undefined

@@ -41,7 +41,7 @@ export interface Facts {
 }
 
 export const HELP =
-  'Eso no lo tengo en los datos del juego. Pregúntame por: tus tiempos de vuelta, qué haces mal, cada curva, los rivales de delante y detrás, el compuesto, la gasolina, el desgaste, las temperaturas y presiones, el clima, los daños, tus trompos y bloqueos, o cómo va la velocidad.'
+  'Eso no lo sé con los datos que tengo. Pregúntame por la carrera, los rivales, la parada, la gasolina, las ruedas, tus tiempos, una curva o qué haces mal.'
 
 const secs = (ms: number) => fmtSec(ms, 1)
 const WHEELS = ['delantera izquierda', 'delantera derecha', 'trasera izquierda', 'trasera derecha']

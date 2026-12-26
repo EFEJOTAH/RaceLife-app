@@ -49,9 +49,11 @@
 .seal-digit { fill: #fff; }
 /* zonas tocables y controles, en las coordenadas del dibujo */
 .pass-hot { position: absolute; left: 2.4%; width: 95.2%; }
+.pass-hot.level { left: 33%; top: 13.4%; width: 64%; height: 9.8%; }
 .pass-hot.car { top: 25%; height: 54.4%; }
 .pass-hot.stats { top: 81%; height: 17.4%; }
-.pass-hot:is(:hover, :focus-visible) { outline: 3px solid var(--lime); outline-offset: -3px; }
+.pass-hot:focus-visible { outline: 3px solid var(--lime); outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) { .pass-hot:hover { outline: 3px solid var(--lime); outline-offset: -3px; } }
 .xp-me { position: absolute; z-index: 1; left: 6.2%; top: 4.35%; width: 21.6%; height: 16.84%; min-height: 0; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: #101113; transform: rotate(-3deg); box-shadow: none; }
 .xp-me :is(img, svg) { display: block; width: 100%; height: 100%; object-fit: cover; }
 .xp .profile-edit { position: absolute; z-index: 4; inset: 6px 6px auto; max-height: calc(100% - 12px); overflow: auto; margin: 0; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7); background: #15120d; }

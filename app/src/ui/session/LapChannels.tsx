@@ -59,6 +59,12 @@ function rows(lap: LapProfile, refLap: LapProfile | undefined, pedals: boolean, 
       min: -turn, max: turn, read: (i) => versus(i, steer, refSteer, '°'),
     },
   ]
+  if (lap.slip) {
+    all.push({
+      key: 'slip', label: 'Bloqueo y patinaje', grow: 1, values: lap.slip.map((v) => Math.max(-100, Math.min(100, v))), color: '#ff9a5c', ref: other(refLap?.slip), zero: true,
+      min: -106, max: 106, read: (i) => versus(i, lap.slip!, refLap?.slip, ' %'),
+    })
+  }
   return refLap ? all : all.filter((r) => r.key !== 'delta')
 }
 
@@ -77,7 +83,7 @@ export function LapChannels({ lap, refLap, pedals, at, range, setRange, corner, 
   const to = held ? held[1] : near ? Math.min(last, Math.max(from + 2, Math.ceil((corner.endM + AROUND_M) / lap.step))) : last
   const span = to - from
   const list = useMemo(() => rows(lap, refLap, pedals, from, to), [lap, refLap, pedals, from, to])
-  const seen = list.filter((r) => more || (r.key !== 'gear' && r.key !== 'steer'))
+  const seen = list.filter((r) => more || !['gear', 'steer', 'slip'].includes(r.key))
   const x = (k: number) => ((k - from) / (span || 1)) * 100
   const shown = hover ?? at
   // dónde empiezas a frenar (tú y la referencia) en la curva que se mira
@@ -105,7 +111,7 @@ export function LapChannels({ lap, refLap, pedals, at, range, setRange, corner, 
           <button type="button" aria-pressed={range === 'lap'} onClick={() => setRange('lap')}>Vuelta entera</button>
           <button type="button" aria-pressed={range === 'corner'} onClick={() => setRange('corner')}>Curva {corner?.n}</button>
         </div>
-        <button type="button" class="tr-more" aria-pressed={more} onClick={() => setMore(!more)}>Marcha y volante</button>
+        <button type="button" class="tr-more" aria-pressed={more} onClick={() => setMore(!more)}>{lap.slip ? 'Marcha, volante y ruedas' : 'Marcha y volante'}</button>
       </div>
       <div class="tr-turns" aria-hidden="true">{labels.map((c) => <span key={c.n} style={{ left: `${x(c.apexM / lap.step)}%` }}>{c.n}</span>)}</div>
       <div class="tr-rows" tabIndex={0} role="slider" aria-label="Punto de la vuelta" aria-valuemin={0} aria-valuemax={last} aria-valuenow={at} aria-valuetext={`${Math.round(at * lap.step)} metros`}

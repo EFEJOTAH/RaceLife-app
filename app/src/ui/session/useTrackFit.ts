@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'preact/hooks'
-import { georeference, type Georef } from '../../analysis/georef'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { away } from '../../analysis/away'
+import { placer, type Georef } from '../../analysis/georef'
 import { anchorsFor, corrected } from '../../analysis/georefFix'
 import type { LapProfile } from '../../analysis/profile'
-import { georefOnPhoto } from '../../analysis/satFit'
-import { traceFromRoads } from '../../analysis/trackFit'
+import { georefOnPhoto } from '../../analysis/onPhoto'
 import { findTrack, realName, roadsAround } from '../../circuits/findTrack'
 import { realTraces } from '../../circuits/realTracks'
 import { saveCircuit } from '../../db/repo'
@@ -46,41 +46,50 @@ export function useTrackFit(lap: LapTrace, refLap: LapTrace | undefined, circuit
   }, [circuit?.name])
   const known = circuit && bundle?.name === circuit.name ? bundle.traces : undefined
 
-  // primero la variante de la app que mejor casa; si no, el trazado guardado o el sacado del asfalto
-  const found = useMemo(() => {
-    if (!on || !known) return undefined
-    const best = known.map((line) => ({ line, err: georeference(lap.profile, line, false)?.err })).filter((c) => c.err !== undefined).sort((a, b) => a.err! - b.err!)[0]
-    for (const line of [best?.line, trace, savedFit(lap.circuitId)]) {
-      const g = line && georeference(lap.profile, line)
-      if (g) return { line: line!, g }
-    }
-    return undefined
-  }, [on, known, trace, lap.id, fitted])
+  // primero la variante de la app que mejor casa; si no, el trazado guardado o el sacado del asfalto. `null` si no sirve ninguno
+  const [match, setMatch] = useState<{ ask: object; found: { g: Georef; plain: Georef } | null }>()
+  const ask = useMemo(() => ({}), [on, known, trace, lap.id, fitted])
+  useEffect(() => {
+    if (!on || !known) return
+    let off = false
+    const { x, z } = lap.profile
+    away('bestLine', [{ x, z }, known, [trace, savedFit(lap.circuitId)].filter((l) => !!l)])
+      .then((r) => r && { g: placer(r.fit), plain: placer({ ...r.fit, zones: undefined }) })
+      .catch((e) => void console.warn('Encaje con el mapa:', e))
+      .then((found) => !off && setMatch({ ask, found: found ?? null }))
+    return () => { off = true }
+  }, [ask])
+  const answer = match?.ask === ask ? match.found : undefined
+  const found = answer ?? undefined
 
   // en cuanto están las fotos, la trazada se ajusta al asfalto; hasta entonces, o si no se puede, vale el encaje con el mapa
   const [onPhoto, setOnPhoto] = useState<{ lap: string; g: Georef }>()
   useEffect(() => {
     if (!found || !circuit) return
     let off = false
-    void georefOnPhoto(lap.profile, found.line, circuit.id).then((g) => { if (g && !off) setOnPhoto({ lap: lap.id, g }) }, () => undefined)
+    void georefOnPhoto(lap.profile, found.plain, circuit.id).then((g) => { if (g && !off) setOnPhoto({ lap: lap.id, g }) }, () => undefined)
     return () => { off = true }
   }, [found, circuit?.id, lap.id])
-  const base = found && onPhoto?.lap === lap.id ? onPhoto.g : found?.g
+  // mientras se calcula la de esta vuelta vale la de otra de la misma salida: mismo juego, mismas coordenadas
+  const last = useRef<{ from: string; g: Georef } | undefined>(undefined)
+  const fresh = found && onPhoto?.lap === lap.id ? onPhoto.g : found?.g
+  if (fresh) last.current = { from: lap.activityId, g: fresh }
+  const base = fresh ?? (on && answer === undefined && last.current?.from === lap.activityId ? last.current.g : undefined)
   const geo = useMemo(() => base && corrected(base, anchorsFor(circuit?.name ?? '')), [base, circuit?.name])
 
   // si el trazado guardado es de otra variante (Indy frente a GP), se busca la buena en el asfalto de alrededor, sin preguntar
-  const misfit = on && !!known && !!trace && !geo
+  const misfit = on && answer === null && !!trace
   useEffect(() => {
     if (!misfit || !trace) return
     let gone = false
     setBusy(true)
     setError(undefined)
     roadsAround(trace)
-      .then((roads) => {
+      .then((roads) => away('lineFromRoads', [{ x: lap.profile.x, z: lap.profile.z }, roads]))
+      .then((line) => {
         if (gone) return
         setBusy(false)
-        const line = traceFromRoads(lap.profile, roads)
-        if (!line || !georeference(lap.profile, line)) return
+        if (!line) return
         writeLocal(fittedKey(lap.circuitId), line)
         setFitted((n) => n + 1)
       })
@@ -118,6 +127,6 @@ export function useTrackFit(lap: LapTrace, refLap: LapTrace | undefined, circuit
     if (geo) warmUp(geo, shown.x, shown.z)
   }, [geo, shown])
 
-  const missing: 'trace' | 'fit' | undefined = on && known && !geo ? (trace ? 'fit' : 'trace') : undefined
+  const missing: 'trace' | 'fit' | undefined = on && answer === null ? (trace ? 'fit' : 'trace') : undefined
   return { geo, shown, shownRef, missing, busy, error, search }
 }

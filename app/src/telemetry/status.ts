@@ -36,6 +36,8 @@ let sampleAt = 0
 let shownAt = 0
 
 export const getTelemetryStatus = (): TelemetryStatus => status
+/** El cronómetro del tramo que se está corriendo; nada en circuito. */
+export const telemetryStage = (): number | undefined => status.clockMs
 export function onTelemetryStatus(cb: (s: TelemetryStatus) => void): () => void {
   listeners.add(cb)
   return () => void listeners.delete(cb)

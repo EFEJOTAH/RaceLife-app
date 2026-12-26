@@ -4,6 +4,7 @@ import { tilesFor, type Georef } from '../../analysis/georef'
 import { pedalMarks, pedalRuns } from '../../analysis/pedalMarks'
 import type { LapProfile } from '../../analysis/profile'
 import { momentAt } from '../../analysis/replay'
+import { createTouches } from '../../lib/touches'
 import { Icon, PEDAL_COLOR } from './replayParts'
 import { drawSatellite, onTiles, preload, zoomFor } from './satTiles'
 
@@ -28,6 +29,7 @@ export function ReplayMap({ lap, refLap, geo, ms, marks, losses, follow, onPan }
   const [wanted, setSpan] = useState<number>()
   const [pan, setPan] = useState<[number, number]>()
   const [arrived, setArrived] = useState(0)
+  const [touches] = useState(createTouches)
   const [minX, maxX, minZ, maxZ] = useMemo(() => [Math.min(...lap.x), Math.max(...lap.x), Math.min(...lap.z), Math.max(...lap.z)], [lap])
   // píxeles por metro para que la vuelta entera quepa en el hueco que dejan libre los mandos
   const side = Math.min(px.w, px.h)
@@ -57,7 +59,10 @@ export function ReplayMap({ lap, refLap, geo, ms, marks, losses, follow, onPan }
     if (!el) return
     const watch = new ResizeObserver(() => setPx({ w: el.clientWidth, h: el.clientHeight }))
     watch.observe(el)
-    return () => watch.disconnect()
+    // con dos dedos se acerca el mapa: que el móvil no aproveche para bajar la página
+    const pinch = (e: TouchEvent) => { if (e.touches.length > 1) e.preventDefault() }
+    el.addEventListener('touchmove', pinch, { passive: false })
+    return () => { watch.disconnect(); el.removeEventListener('touchmove', pinch) }
   }, [])
   useEffect(() => {
     let frame = 0
@@ -79,7 +84,7 @@ export function ReplayMap({ lap, refLap, geo, ms, marks, losses, follow, onPan }
   // lo que viene por delante, pedido antes de que el coche llegue
   const second = Math.floor(ms / 1000)
   useEffect(() => {
-    if (!geo || !follow || !px.w) return
+    if (!geo || !follow || !px.w || !px.h) return
     const scale = Math.min(px.w, px.h) / span
     const halfW = Math.hypot(px.w, px.h) / 2 / scale, halfH = halfW // girando, cualquier lado puede quedar delante
     const zoom = zoomFor(geo.lat0, scale * Math.min(2, devicePixelRatio || 1))
@@ -90,16 +95,25 @@ export function ReplayMap({ lap, refLap, geo, ms, marks, losses, follow, onPan }
   }, [geo, second, span, follow, px.w, px.h])
 
   const zoomBy = (k: number) => setSpan(Math.min(size, Math.max(90, span * k)))
+  // siguiendo al coche o con la vuelta entera a la vista no hay nada que arrastrar: un dedo baja la página en vez de quedarse atrapado
+  const atRest = chasing || (span >= size && !pan)
   const drag = (e: PointerEvent) => {
-    if (!e.buttons || !box.current) return
+    const m = touches.move(e)
+    if (!m || !box.current || (atRest && e.pointerType === 'touch' && touches.fingers() < 2)) return
     const k = span / Math.min(px.w || 1, px.h || 1)
+    const next = Math.min(size, Math.max(90, span / m.scale))
+    if (chasing && touches.fingers() > 1) return setSpan(next) // siguiendo al coche, el centro es él
     if (follow) onPan()
-    setPan([cx - e.movementX * k, cz - e.movementY * k])
+    // el punto que hay entre los dedos se queda entre ellos
+    const r = box.current.getBoundingClientRect(), k2 = next / Math.min(px.w || 1, px.h || 1)
+    const [ox, oy] = [m.x - r.left - px.w / 2, m.y - r.top - px.h / 2]
+    setPan([cx + (ox - m.dx) * k - ox * k2, cz + (oy - m.dy) * k - oy * k2])
+    if (m.scale !== 1) setSpan(next)
   }
   const line = { fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' } as const
   return (
     <>
-      <div ref={box} class="rp-map" onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={drag}
+      <div ref={box} class={`rp-map${atRest ? ' rest' : ''}`} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); touches.down(e) }} onPointerMove={drag} onPointerUp={touches.up} onPointerCancel={touches.up}
         onWheel={(e) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1 / 1.25 : 1.25) }}>
         <canvas ref={canvas} aria-hidden="true" />
         <svg class="rp-plan" viewBox={`${cx - span / 2} ${cz - span / 2} ${span} ${span}`} role="img" aria-label="Trazada de la vuelta vista desde arriba, coloreada según freno y acelerador">

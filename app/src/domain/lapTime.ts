@@ -54,15 +54,23 @@ export function fmtLapTime(ms: number): string {
   return h > 0 ? `${h}:${pad(m, 2)}:${pad(sec, 2)}.${pad(milli, 3)}` : `${m}:${pad(sec, 2)}.${pad(milli, 3)}`
 }
 
-/**
- * Los sectores tras editar los tiempos a mano: cada vuelta que sigue igual conserva los suyos; una nueva o corregida va sin sectores ([]).
- * Sin ninguno, undefined.
- */
-export function keepSectors(before: { lapTimes?: number[]; sectors?: number[][] } | undefined, times: number[]): number[][] | undefined {
-  const left = (before?.lapTimes ?? []).map((ms, i) => ({ ms, sectors: before?.sectors?.[i] ?? [] }))
-  const kept = times.map((ms) => {
+/** Lo que se sabe de cada vuelta (sectores, consumo) tras editar los tiempos a mano: la que sigue igual lo conserva; una nueva o corregida lleva `none`. */
+function keepPerLap<T>(before: number[] = [], known: T[] | undefined, times: number[], none: T): T[] {
+  const left = before.map((ms, i) => ({ ms, what: known?.[i] ?? none }))
+  return times.map((ms) => {
     const i = left.findIndex((l) => l.ms === ms)
-    return i < 0 ? [] : left.splice(i, 1)[0].sectors
+    return i < 0 ? none : left.splice(i, 1)[0].what
   })
+}
+/** Sin ninguno, undefined. */
+export function keepSectors(before: { lapTimes?: number[]; sectors?: number[][] } | undefined, times: number[]): number[][] | undefined {
+  const kept = keepPerLap(before?.lapTimes, before?.sectors, times, [])
   return kept.some((s) => s.length) ? kept : undefined
 }
+export function keepFuel(before: { lapTimes?: number[]; lapFuel?: number[] } | undefined, times: number[]): number[] | undefined {
+  const kept = keepPerLap(before?.lapTimes, before?.lapFuel, times, 0)
+  return kept.some(Boolean) ? kept : undefined
+}
+
+/** Un sector: por debajo del minuto, solo segundos («42.007»), como en los cronometrajes. */
+export const fmtSector = (ms: number): string => (ms <= 0 ? '—' : ms < 60_000 ? (ms / 1000).toFixed(3) : fmtLapTime(ms))

@@ -46,6 +46,9 @@ export function LapAnalysis({ head }: { head: ComponentChildren }) {
   const refLap = ref && lap && ref.id !== lap.id ? (ref.rival ? { ...ref, profile: onMyLine(ref.profile, lap.profile) } : ref) : undefined
   const others = inCircuit.filter((t) => t.vehicleId !== vid).sort((a, b) => a.ms - b.ms)
   const against = !refLap ? undefined : refLap.id === OPTIMAL_ID ? 'tu vuelta óptima' : refLap.rival ? `${refLap.driver}, ${refLap.rival.car}` : refLap.vehicleId === vid ? (refLap.id === best?.id ? 'tu mejor vuelta' : 'otra vuelta tuya') : vehicleName(refLap.vehicleId)
+  // cómo se la nombra dentro de una frase, y si es el mismo coche: solo entonces se comparan marchas y revoluciones
+  const refName = refLap?.rival ? `la vuelta de ${refLap.driver}` : refLap && refLap.vehicleId !== vid ? `tu vuelta con el ${against}` : against === 'otra vuelta tuya' ? 'esa otra vuelta' : against
+  const sameCar = !!refLap && !!vid && (refLap.rival ? refLap.rival.car.trim().toLowerCase() === vehicleName(vid).trim().toLowerCase() : refLap.vehicleId === vid)
   // los sectores los guarda la actividad, en el orden de sus vueltas
   const sectorsOf = (t?: LapTrace) => (t ? activities?.find((a) => a.id === t.activityId)?.sectors?.[t.lap - 1] : undefined)
   const all = (activities ?? []).filter((a) => a.circuitId === cid && a.vehicleId === vid).flatMap((a) => a.sectors ?? []).filter((s) => s.length === 3)
@@ -98,7 +101,7 @@ export function LapAnalysis({ head }: { head: ComponentChildren }) {
             )}
           </div>
 
-          {lap && <LapReport key={lap.id} lap={lap} refLap={refLap} against={against} sectors={sectors} />}
+          {lap && <LapReport key={lap.id} lap={lap} refLap={refLap} against={against} refName={refName} sameCar={sameCar} sectors={sectors} place={circuitName(cid!)} car={vehicleName(lap.vehicleId)} />}
         </div>
           {lap && <Handling lap={lap.profile} />}
         </>

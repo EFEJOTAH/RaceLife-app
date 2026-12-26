@@ -1,69 +1,128 @@
-/* cambios de estado suaves */
+/* Movimiento de toda la app. Una sola entrada por cambio, siempre hacia donde vas, y todo se puede interrumpir a mitad.
+   Lo que se mueve usa `transform` y `opacity`: van por la tarjeta gráfica y no se atascan aunque la pantalla esté cargando. */
+
+/* cambios de estado: el color, suave; al pulsar, al momento */
 html :where(button, a.button, summary, select, input, textarea, .rail a, .tabbar a, .drawer a) {
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, filter 0.2s ease, scale 0.16s var(--spring);
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease, filter 0.18s ease, scale 0.2s var(--ease-out);
 }
-
 @media (prefers-reduced-motion: no-preference) {
-  /* al pulsar, se hunde un poco */
-  html :where(button, a.button, summary, .rail a, .tabbar a, .drawer a, .locs .loc):active:not(:disabled) { scale: 0.97; }
-
-  /* ventanas: suben y aparecen, el fondo se oscurece a la vez */
-  dialog[open] { animation: motion-sheet 0.36s var(--spring) backwards; }
-  dialog[open]::backdrop { animation: motion-fade 0.25s ease backwards; }
-
-  /* desplegables */
-  details[open] > :not(summary) { animation: motion-drop 0.26s var(--spring) backwards; }
-
-  /* listas: entran en cascada las primeras filas */
-  main :is(.gt-row, .locs .loc) { animation: motion-rise 0.36s var(--spring) backwards; }
-  main :is(.gt-row, .locs .loc):nth-child(2) { animation-delay: 30ms; }
-  main :is(.gt-row, .locs .loc):nth-child(3) { animation-delay: 60ms; }
-  main :is(.gt-row, .locs .loc):nth-child(4) { animation-delay: 90ms; }
-  main :is(.gt-row, .locs .loc):nth-child(5) { animation-delay: 120ms; }
-  main :is(.gt-row, .locs .loc):nth-child(n + 6) { animation-delay: 150ms; }
-
-  @keyframes motion-sheet { from { opacity: 0; translate: 0 24px; scale: 0.98; } }
-  @keyframes motion-drop { from { opacity: 0; translate: 0 -6px; } }
-  @keyframes motion-rise { from { opacity: 0; translate: 0 10px; } }
+  html :where(button, a.button, summary, .rail a, .tabbar a, .drawer a, .locs .loc):active:not(:disabled) { scale: 0.97; transition-duration: 0.08s; }
 }
 
-/* con «menos movimiento» (o las animaciones de Windows apagadas) nada se desplaza: solo aparece, como hace Apple */
-@media (prefers-reduced-motion: reduce) {
-  main > section, main :is(.gt-row, .locs .loc), dialog[open], details[open] > :not(summary) { animation: motion-fade 0.28s ease backwards; }
+/* ── ventanas ── suben y se van por donde vinieron; con transiciones y no con fotogramas, para poder cerrarlas mientras se abren */
+dialog { opacity: 0; transition: opacity 0.18s var(--ease-out), translate 0.18s var(--ease-out), scale 0.18s var(--ease-out), display 0.18s allow-discrete, overlay 0.18s allow-discrete; }
+dialog::backdrop { opacity: 0; transition: opacity 0.18s ease, display 0.18s allow-discrete, overlay 0.18s allow-discrete; }
+dialog[open], dialog[open]::backdrop { opacity: 1; }
+dialog[open] { transition-duration: 0.32s; transition-timing-function: var(--ease-drawer); }
+dialog[open]::backdrop { transition-duration: 0.26s; }
+dialog:not([open]) { pointer-events: none; }
+@starting-style { dialog[open], dialog[open]::backdrop { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  dialog:not([open]) { translate: 0 18px; scale: 0.985; }
+  @starting-style { dialog[open] { translate: 0 30px; scale: 0.985; } }
 }
+
+/* ── desplegables ── empujan lo de abajo poco a poco, al abrir y al cerrar */
+:root { interpolate-size: allow-keywords; }
+details:not(.rp-more, .more-filters)::details-content { block-size: 0; overflow-y: clip; opacity: 0; transition: block-size 0.24s var(--ease-out), opacity 0.18s ease, content-visibility 0.24s allow-discrete; }
+details:not(.rp-more, .more-filters)[open]::details-content { block-size: auto; opacity: 1; }
+/* los que flotan salen de su botón */
+details:is(.rp-more, .more-filters)::details-content { opacity: 0; transition: opacity 0.14s var(--ease-out), content-visibility 0.14s allow-discrete; }
+details:is(.rp-more, .more-filters)[open]::details-content { opacity: 1; }
+details:is(.rp-more, .more-filters) > :not(summary) { transform-origin: top right; scale: 0.97; transition: scale 0.16s var(--ease-out); }
+details:is(.rp-more, .more-filters)[open] > :not(summary) { scale: 1; }
+@starting-style { details:is(.rp-more, .more-filters)[open] > :not(summary) { scale: 0.97; } }
+
+/* las fotos salen de la base de datos un instante después que el resto: aparecen, no saltan */
+.thumb:not(.empty, .track-shot *) { animation: motion-fade 0.2s ease backwards; }
 @keyframes motion-fade { from { opacity: 0; } }
 
-/* al cambiar de sección lo viejo se va enseguida y lo nuevo entra en cascada; la tira de cinta y las fotos viajan (lib/morph.ts) */
-@media (prefers-reduced-motion: no-preference) {
-  main > section:not(.gh) > * { animation: motion-rise 0.4s var(--spring) backwards; }
-  main > section:not(.gh) > :nth-child(2) { animation-delay: 40ms; }
-  main > section:not(.gh) > :nth-child(3) { animation-delay: 80ms; }
-  main > section:not(.gh) > :nth-child(n + 4) { animation-delay: 120ms; }
-
-  main { view-transition-name: screen; }
-  .rail { view-transition-name: rail; }
-  .track-shot > :is(img, figure, .trackmap):first-child { view-transition-name: place; }
-  ::view-transition { pointer-events: none; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }
-  ::view-transition-old(screen) { animation: motion-out 0.14s ease both; }
-  ::view-transition-new(screen) { animation: none; }
-  /* la barra lateral no se funde: se ve en directo cómo se pinta la brochada; solo aparece o se va al salir de Inicio o volver */
-  ::view-transition-group(rail) { z-index: 2; animation: none; }
-  ::view-transition-old(rail) { display: none; }
-  ::view-transition-new(rail) { animation: none; }
-  ::view-transition-old(rail):only-child { display: block; animation: motion-out 0.14s ease both; }
-  ::view-transition-new(rail):only-child { animation: motion-fade 0.16s ease both; }
-  ::view-transition-group(place) { z-index: 1; animation-duration: 0.5s; animation-timing-function: var(--spring); overflow: clip; border-radius: var(--radius); }
-  ::view-transition-old(place), ::view-transition-new(place) { height: 100%; object-fit: cover; }
-  @keyframes motion-out { to { opacity: 0; scale: 0.985; } }
+@media (prefers-reduced-motion: reduce) {
+  main > section, main > .td-shell { animation: motion-fade 0.22s ease backwards; }
+  details::details-content, details > :not(summary) { transition: opacity 0.18s ease !important; }
 }
 
-/* pestañas: la pastilla lima se desliza hasta la que pulsas */
+/* ── cambio de pantalla ── (lib/morph.ts) lo viejo se aparta enseguida y lo nuevo llega entero, de una vez, desde donde está en el menú:
+   en el PC el menú es vertical y se sube o se baja; en el móvil, de lado, como cualquier app del teléfono */
+@media (prefers-reduced-motion: no-preference) {
+  main { view-transition-name: screen; }
+  main:has(.gh) { view-transition-name: none; } /* Inicio va con su foto de fondo: se funden juntos */
+  .rail { view-transition-name: rail; }
+  .tabbar { view-transition-name: tabbar; }
+  @media (max-width: 1099px) { .drawer { view-transition-name: drawer; } }
+  .track-shot > :is(img, figure, .trackmap):first-child { view-transition-name: place; }
+
+  :root { --far: 0 26px; --near: 0 -10px; }
+  @media (max-width: 1099px) { :root { --far: 44px 0; --near: -16px 0; } }
+  :root[data-way='back'] { --far: 0 -26px; --near: 0 10px; }
+  @media (max-width: 1099px) { :root[data-way='back'] { --far: -44px 0; --near: 16px 0; } }
+  :root[data-way='in'] { --far: 44px 0; --near: -16px 0; }
+  :root[data-way='out'] { --far: -44px 0; --near: 16px 0; }
+
+  ::view-transition { pointer-events: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; animation-timing-function: ease; }
+  :root:not([data-way='rail'])::view-transition-group(screen) { animation: none; }
+  /* primero se va lo viejo y luego se ve lo nuevo: los dos textos no se pisan */
+  ::view-transition-old(screen) { animation: screen-out 0.09s ease-out both; }
+  ::view-transition-new(screen) { animation: motion-fade 0.16s linear 0.06s both, screen-in 0.34s var(--ease-out) 0.04s both; }
+  @keyframes screen-out { to { opacity: 0; translate: var(--near); } }
+  @keyframes screen-in { from { translate: var(--far); } }
+
+  /* el menú lateral se abre: la página se desliza a su sitio nuevo, ya recolocada */
+  :root[data-way='rail']::view-transition-group(screen) { animation-duration: 0.28s; animation-timing-function: var(--ease-drawer); }
+  :root[data-way='rail']::view-transition-old(screen) { display: none; }
+  :root[data-way='rail']::view-transition-new(screen) { inline-size: auto; animation: none; }
+
+  /* reordenar: la página se queda quieta y solo viajan las piezas */
+  :root[data-way='sort']::view-transition-old(screen) { display: none; }
+  :root[data-way='sort']::view-transition-new(screen) { animation: none; }
+  :root[data-way='sort']::view-transition-group(*) { animation-duration: 0.32s; animation-timing-function: var(--ease-in-out); }
+  :root[data-way='sort']::view-transition-group(screen), :root[data-way='sort']::view-transition-group(rail) { animation: none; }
+
+  /* las barras no se funden: se ven en directo, con su brochada y su pastilla moviéndose */
+  ::view-transition-group(rail), ::view-transition-group(tabbar) { z-index: 2; animation: none; }
+  ::view-transition-old(rail), ::view-transition-old(tabbar) { display: none; }
+  ::view-transition-new(rail), ::view-transition-new(tabbar) { animation: none; }
+  ::view-transition-old(rail):only-child { display: block; animation: rail-out 0.16s ease-out both; }
+  ::view-transition-new(rail):only-child { animation: rail-in 0.32s var(--ease-out) both; }
+  @keyframes rail-out { to { opacity: 0; translate: -40px 0; } }
+  @keyframes rail-in { from { opacity: 0; translate: -40px 0; } }
+
+  /* la hoja del móvil baja mientras entra la pantalla que has elegido en ella */
+  ::view-transition-group(drawer) { z-index: 1; animation-duration: 0.24s; animation-timing-function: var(--ease-drawer); }
+  ::view-transition-old(drawer) { animation: none; }
+  ::view-transition-new(drawer) { display: none; }
+
+  /* el letrero que pulsas en Inicio viaja hasta ser el título */
+  ::view-transition-group(sign) { z-index: 3; animation-duration: 0.38s; animation-timing-function: var(--ease-drawer); }
+  ::view-transition-old(sign), ::view-transition-new(sign) { width: auto; height: 100%; animation-duration: 0.2s; }
+
+  /* la foto de la tarjeta crece hasta ser la de la ficha */
+  ::view-transition-group(place) { z-index: 1; animation-duration: 0.44s; animation-timing-function: var(--ease-in-out); overflow: clip; border-radius: var(--radius); }
+  ::view-transition-old(place), ::view-transition-new(place) { height: 100%; object-fit: cover; }
+}
+
+/* ── pestañas ── la pastilla lima se desliza hasta la que pulsas; lo de debajo entra desde ese lado (lib/tabs.ts) */
 @supports (anchor-name: --tab) {
-  :is(.type-switch, .lb-tabs, .locs-kinds) { position: relative; isolation: isolate; anchor-scope: --tab; }
-  :is(.type-switch, .lb-tabs) button:is(.on, [aria-selected='true'], [aria-pressed='true']), .locs-kinds a[aria-current] { anchor-name: --tab; background: none; }
-  :is(.type-switch, .lb-tabs):has(:is(.on, [aria-selected='true'], [aria-pressed='true']))::before, .locs-kinds:has([aria-current])::before {
+  :is(.type-switch, .lb-tabs, .locs-kinds, .tk-tabs) { position: relative; }
+  :is(.type-switch, .lb-tabs, .locs-kinds, .tk-tabs) { isolation: isolate; anchor-scope: --tab; }
+  :is(.type-switch, .lb-tabs) button:is(.on, [aria-selected='true'], [aria-pressed='true']), .locs-kinds a[aria-current], .tk-tabs button[aria-current] { anchor-name: --tab; background: none; }
+  :is(.type-switch, .lb-tabs):has(:is(.on, [aria-selected='true'], [aria-pressed='true']))::before, .locs-kinds:has([aria-current])::before, .tk-tabs:has([aria-current])::before {
     content: ''; position: absolute; z-index: -1; inset: anchor(--tab top) anchor(--tab right) anchor(--tab bottom) anchor(--tab left); border-radius: 8px; background: var(--lime);
   }
-  @media (prefers-reduced-motion: no-preference) { :is(.type-switch, .lb-tabs, .locs-kinds)::before { transition: inset 0.34s var(--settle); } }
+  @media (prefers-reduced-motion: no-preference) { :is(.type-switch, .lb-tabs, .locs-kinds, .tk-tabs)::before { transition: inset 0.3s var(--settle); } }
+}
+
+/* ── barras y cifras ── la barra corre hasta su valor y, al cambiar de periodo, desde donde estaba; la cifra nueva entra desde abajo */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.cars i, .td-countries li i)::before, .tw-bar i { transition: clip-path 0.42s var(--ease-out); }
+  @starting-style { :is(.cars i, .td-countries li i)::before, .tw-bar i { clip-path: inset(0 100% 0 0 round 4px); } }
+  .figures b { transition: opacity 0.2s ease, translate 0.26s var(--ease-out); }
+  @starting-style { .figures b { opacity: 0.25; translate: 0 8px; } }
+}
+
+/* las hojas que se abren debajo de una fila (clasificación, vueltas) */
+@media (prefers-reduced-motion: no-preference) {
+  .meeting > :is(.live, .laps) { transition: opacity 0.2s ease, translate 0.24s var(--ease-out); }
+  @starting-style { .meeting > :is(.live, .laps) { opacity: 0; translate: 0 -8px; } }
 }

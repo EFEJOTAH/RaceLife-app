@@ -21,8 +21,6 @@
 .races .hyper { --cls: #da291c; }
 .races .lmp2 { --cls: #005eb8; }
 .races .lmp3 { --cls: #6d2077; }
-/* cada copa ganada en una ficha: la copa, el puesto en tu categoría, el circuito y la fecha */
-.races .won-cups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 8px; max-height: 60vh; overflow-y: auto; }
 @container (max-width: 440px) {
   .races .where { flex-basis: 100%; }
 }
@@ -43,14 +41,14 @@
 @media (max-width: 640px) {
   .races .laps td, .races .laps th { padding: 2px 4px; font-size: 0.92rem; }
 }
-.races .won-cups li { display: grid; grid-template-columns: 60px auto; justify-content: center; align-content: center; column-gap: 14px; min-width: 0; padding: 10px 12px; border-radius: var(--radius); background: var(--panel); }
-.races .won-cups b { display: flex; align-items: center; gap: 6px; font-size: 1.15rem; }
-.races .won-cups span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 @container (max-width: 440px) {
   /* ventana estrecha: todo más junto */
   .races .cups b { font-size: 2rem; }
   .races .numbers div { flex-basis: 90px; }
-  .races button.session { flex: 1; min-width: 0; }
+  /* de dos en dos: los puestos arriba y sus mejores vueltas debajo */
+  .races button.session { flex: 0 0 calc(50% - 4px); align-self: stretch; min-width: 0; text-align: left; line-height: 1.2; }
+  .races button.session.mybest { text-align: center; }
+  .races .head button.remove { margin-left: auto; }
 }
 /* mi mejor vuelta: se abre el vuelta a vuelta */
 .races button.mybest span { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; line-height: 1.2; }
@@ -61,10 +59,10 @@
 .races .myplace.p1 { background: var(--gold); }
 .races .myplace.p2 { background: var(--silver); }
 .races .myplace.p3 { background: var(--bronze); }
-.races .won-cups .trophy { grid-row: span 3; align-self: center; width: 60px; }
 /* la clasificación es la misma torre que «Sesión», encajada dentro de su carrera */
-.races .sheet .tower { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
-.races .sheet .scroll { max-height: 70vh; padding: 0 8px; }
+.races .standings h2 { margin: 0; }
+.races .standings .tower { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.races .standings .scroll { max-height: 70vh; padding: 0 8px; }
 .races .laps th:first-child, .races .laps td:first-child { width: 4rem; text-align: center; }
 .races .laps td:first-child { border-radius: 8px 0 0 8px; }
 .races .laps td:last-child { border-radius: 0 8px 8px 0; }
@@ -79,7 +77,36 @@
 .races button.session[aria-expanded='true'] { border-color: var(--text); }
 .races h2 { margin: 26px 0 10px; font-family: inherit; font-size: 1.3rem; font-weight: 700; }
 /* con sitio, cada carrera en una sola fila */
-@container (min-width: 760px) {
+@container (min-width: 920px) {
   .races .head { flex-wrap: nowrap; }
   .races .where { min-width: 0; }
 }
+/* ── de la salida a la meta ── */
+.races .top { display: grid; gap: 10px; }
+.races .way { min-width: 0; padding: 18px 20px 12px; border-radius: var(--radius); background: var(--panel); }
+.races .way h2 { margin: 0 0 6px; font-size: 1.35rem; }
+@container (max-width: 919px) { .races .where { flex-basis: calc(100% - 80px); } }
+@container (min-width: 780px) {
+  .races .top { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .races .top .cups { grid-template-columns: 1fr 1.4fr 1fr; }
+  .races .top .cups .trophy { width: 100%; max-width: 160px; }
+  .races .top .cups .p1 .trophy { width: 100%; max-width: 240px; }
+}
+.races .climb { position: relative; }
+.races .climb svg { display: block; overflow: visible; }
+.races .climb path { fill: none; stroke: var(--line); }
+.races .climb .podium { fill: rgba(232, 181, 58, 0.09); }
+.races .climb text { fill: var(--dim); font-size: 14px; }
+.races .climb :is(.won, .lost) { stroke: var(--lime); stroke-width: 5; stroke-linecap: round; }
+.races .climb .lost { stroke: var(--rally); }
+.races .climb circle { fill: var(--panel); stroke: #c9c7be; stroke-width: 2.5; }
+.races .climb button { position: absolute; top: 0; height: 100%; min-height: 0; padding: 0; border-radius: 8px; background: none; }
+.races .climb .myplace { position: absolute; left: 50%; min-width: 32px; translate: -50% -50%; box-shadow: 0 0 0 3px var(--panel); }
+.races .climb small { position: absolute; inset: auto 0 12px; font-size: 0.86rem; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .races .climb button:hover { background: rgba(255, 252, 240, 0.05); } }
+.races .meeting { scroll-margin-top: 76px; }
+.races .track { flex: none; width: 58px; }
+.races .track path { fill: none; stroke: #c9c7be; stroke-width: 2.4; stroke-linejoin: round; }
+.races .where small { display: flex; align-items: center; gap: 8px; }
+.races .where .plate { min-width: 42px; font-size: 0.82rem; }
+.races button.session .trophy { width: 30px; margin: -3px 0; }

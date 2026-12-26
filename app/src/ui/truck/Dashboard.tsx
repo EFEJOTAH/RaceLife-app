@@ -28,7 +28,7 @@ function Figure({ label, value, change }: { label: string; value: string; change
     <div>
       <dt>{label}</dt>
       <dd>{value}</dd>
-      {change !== undefined && <dd class={change < 0 ? 'tk-change down' : change ? 'tk-change up' : 'tk-change'}>{change ? `${Math.abs(change)} % ${change > 0 ? 'más' : 'menos'} que la semana pasada` : 'Igual que la semana pasada'}</dd>}
+      {change !== undefined && <dd class={change === -100 ? 'tk-change' : change < 0 ? 'tk-change down' : change ? 'tk-change up' : 'tk-change'}>{change === -100 ? 'Nada esta semana' : change ? `Esta semana, ${Math.abs(change)} % ${change > 0 ? 'más' : 'menos'} que la pasada` : 'Esta semana, igual que la pasada'}</dd>}
     </div>
   )
 }

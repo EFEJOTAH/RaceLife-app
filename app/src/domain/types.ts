@@ -65,7 +65,9 @@ export interface Activity {
   lapTimes?: number[]
   /** Tiempo de cada sector (ms) de cada vuelta, en el orden de `lapTimes`; una vuelta sin sectores lleva []. Solo lo dan los juegos con sectores. */
   sectors?: number[][]
-  /** Consumo medio de combustible en litros por vuelta, medido por la telemetría. */
+  /** Litros gastados en cada vuelta, en el orden de `lapTimes`; 0 = no se pudo medir (repostaje, vuelta a medias). */
+  lapFuel?: number[]
+  /** Consumo medio de la sesión (litros por vuelta). Solo en las sesiones guardadas antes de medirlo vuelta a vuelta. */
   fuelPerLap?: number
   updatedAt: number
 }
@@ -99,6 +101,10 @@ export interface Circuit {
   updatedAt: number
 }
 
+/** La nota que pone la telemetría al guardar sola: no dice nada nuevo, así que no se enseña en las listas. */
+export const AUTO_NOTE = 'Registrada automáticamente por la telemetría.'
+export const ownNote = (a: Activity) => (a.notes === AUTO_NOTE ? undefined : a.notes)
+
 /** Bytes en ArrayBuffer (no Blob): más fiable en Safari y en los tests. */
 export interface Photo {
   id: string
@@ -124,6 +130,8 @@ export interface LapTrace {
   driver?: string
   /** la vuelta de un rival de tu sesión. `pedals`: el juego da también sus pedales; si no, el freno está calculado */
   rival?: { session: number; car: string; cls: string; pedals: boolean }
+  /** con qué se hizo, medido al acabarla: litros, goma que queda (%), compuesto y grados del aire y de la pista. Falta lo que el juego no dé */
+  cond?: { fuel?: number; wear?: number; tyre?: string; air?: number; road?: number }
 }
 
 export type SetupStatus = 'unverified' | 'tested' | 'discarded'
