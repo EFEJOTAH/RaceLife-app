@@ -1,6 +1,7 @@
 // El ingeniero de pista cuando los datos y el conocimiento guardado no saben contestar: la IA, con la telemetría como contexto.
 import { chat, GroqError, MSG, type GroqDeps } from './groq'
 import { MOTORSPORT } from './motorsport'
+import { plain } from '../lib/text'
 
 const RADIO_SYSTEM = [
   'Eres el ingeniero de pista de un piloto de simulador y le contestas por la radio mientras conduce. Trabajas como uno de verdad de un equipo de GT o de resistencia: escuchas, lo cruzas con la telemetría y con el coche que lleva, decides y das la orden con su porqué.',
@@ -13,8 +14,10 @@ const RADIO_SYSTEM = [
   'ERRORES DEL PILOTO: si recibes un DIAGNÓSTICO CALCULADO, es la base de tu respuesta: los errores, sus números y su arreglo están medidos, no los cambies ni inventes otros. Cuando te pregunten qué mejorar o qué hizo mal, di primero el error que más tiempo le cuesta con sus números exactos, después el que más repite, y termina con una sola cosa concreta que probar en la próxima vuelta. Habla como un ingeniero que debrifea a su piloto: directo, con datos, sin rodeos ni reproches, y reconoce lo que hace bien.',
   'PRESIÓN EN FRÍO: no se sabe solo con la caliente. Compara la caliente con el centro de la ventana y di cuánto quitar o poner a lo que tenga ahora en frío.',
   'CURVAS: los datos las numeran desde meta. Si te nombra una curva por su nombre, sitúala con lo que sabes del circuito (en Brands Hatch Indy: 1 Paddock Hill, 2 Druids, 3 Graham Hill, 4 Surtees y Clearways). Si no sabes cuál es, no le atribuyas los números de otra.',
-  MOTORSPORT,
 ].join('\n')
+
+// Las tablas de presiones y reglaje ocupan medio cupo por minuto: solo van cuando la pregunta es del coche
+const CAR_TALK = /presion|psi|\bbar\b|temperatura|grados|calient|fri[oa]|ventana|reglaje|setup|puesta a punto|barra|muelle|amortigu|\bala\b|aleron|diferencial|caida|convergencia|altura|reparto|freno|abs\b|traccion|\btc\b|subvir|sobrevir|bandera|goma|neumatic|rueda|ajust|toco|cambio|coche/
 
 // El ingeniero piensa con el modelo grande aunque la clave se guardara con uno pequeño; si no está o se agota su cupo, el siguiente.
 const RADIO_TIMEOUT_MS = 9000 // corriendo, una respuesta más tarde que esto ya no sirve
@@ -37,7 +40,7 @@ export async function radioAnswer(question: string, context: string, key: string
 }
 
 async function radioWith(question: string, context: string, key: string, model: string, deps: GroqDeps): Promise<string> {
-  const text = await chat({ system: RADIO_SYSTEM, user: `${context}\n\nEl piloto dice: ${question}`, model, temperature: 0.25, timeoutMs: RADIO_TIMEOUT_MS, extra: thinking(model) }, key, deps)
+  const text = await chat({ system: CAR_TALK.test(plain(question)) ? `${RADIO_SYSTEM}\n${MOTORSPORT}` : RADIO_SYSTEM, user: `${context}\n\nEl piloto dice: ${question}`, model, temperature: 0.25, timeoutMs: RADIO_TIMEOUT_MS, extra: thinking(model) }, key, deps)
   if (typeof text !== 'string' || text.trim() === '') throw new GroqError(MSG.nothing)
   return text.trim()
 }

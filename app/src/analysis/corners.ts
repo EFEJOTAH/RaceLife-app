@@ -15,6 +15,7 @@ export interface Corner {
 }
 
 export interface CornerMetrics {
+  apexM: number
   brakeStartM: number
   brakePeak: number
   entrySpeed: number
@@ -80,7 +81,8 @@ export function detectCorners(p: LapProfile): Corner[] {
   }
 
   const found = apexes.map((a, k) => {
-    let pk = Math.max(0, a - look)
+    // en curvas enlazadas no se mira más atrás del vértice anterior: esa frenada es de la otra curva
+    let pk = Math.max(0, a - look, k ? apexes[k - 1] : 0)
     for (let i = pk; i <= a; i++) if (sp[i] > sp[pk]) pk = i
     let bs = pk
     for (let i = pk; i <= a; i++) {
@@ -113,6 +115,7 @@ export function detectCorners(p: LapProfile): Corner[] {
 
 function metrics(p: LapProfile, c: Corner): CornerMetrics {
   return {
+    apexM: c.apex * p.step,
     brakeStartM: c.brakeStart * p.step,
     brakePeak: Math.max(0, ...p.brake.slice(c.brakeStart, c.brakeEnd + 1)),
     entrySpeed: p.speed[c.brakeStart],
@@ -194,7 +197,10 @@ export function insightOf(lap: LapProfile, ref: LapProfile, c: Corner, r?: Corne
     apex: lossBetween(lap, ref, apexA, apexB),
     exit: lossBetween(lap, ref, apexB, c.end),
   }
-  const refMetrics = metrics(ref, r)
+  // la salida se compara en el mismo punto de la pista: cada vuelta acaba la curva en un sitio, y al final de la suya todas van parecido
+  const out = Math.max(Math.min(c.end, r.end), c.apex, r.apex)
+  base.lap.exitSpeed = lap.speed[Math.min(out, lap.speed.length - 1)]
+  const refMetrics = { ...metrics(ref, r), exitSpeed: ref.speed[Math.min(out, ref.speed.length - 1)] }
   return { ...base, ref: refMetrics, lossMs: lossBetween(lap, ref, c.brakeStart, c.end), phases, tips: tips(base.lap, refMetrics, phases) }
 }
 

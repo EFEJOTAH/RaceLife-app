@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useState } from 'preact/hooks'
+import { useMemo, useState } from 'preact/hooks'
 import { listActivities, listAllLapTraces, listCircuits, listRivalTraces, listVehicles } from '../../db/repo'
 import { fmtLapTime } from '../../domain/lapTime'
 import type { LapTrace } from '../../domain/types'
@@ -11,6 +11,8 @@ import { getMode } from '../shared/mode'
 import { LapReport } from './LapReport'
 import { Handling } from './Handling'
 import { onMyLine } from '../../telemetry/rivalLaps'
+
+const NO_TIMES: number[] = []
 
 /** Elige la vuelta y con cuál compararla: otra tuya, la óptima o la de un rival de tus sesiones. Debajo, el informe. */
 export function LapAnalysis({ head }: { head: ComponentChildren }) {
@@ -24,9 +26,12 @@ export function LapAnalysis({ head }: { head: ComponentChildren }) {
   const [lapId, setLapId] = useState<string>()
   const [refId, setRefId] = useState<string>()
 
+  const traces = useMemo(() => {
+    const mine = new Set((vehicles ?? []).filter((v) => v.type === getMode()).map((v) => v.id))
+    return (allTraces ?? []).filter((t) => mine.has(t.vehicleId))
+  }, [allTraces, vehicles])
+
   if (!allTraces || !circuits || !vehicles) return null
-  const mine = new Set(vehicles.filter((v) => v.type === getMode()).map((v) => v.id))
-  const traces = allTraces.filter((t) => mine.has(t.vehicleId))
 
   const circuitIds = [...new Set([...traces].sort((a, b) => b.at - a.at).map((t) => t.circuitId))] // el primero es el de la última vuelta
   const cid = circuitId && circuitIds.includes(circuitId) ? circuitId : circuitIds[0]
@@ -101,7 +106,7 @@ export function LapAnalysis({ head }: { head: ComponentChildren }) {
             )}
           </div>
 
-          {lap && <LapReport key={lap.id} lap={lap} refLap={refLap} against={against} refName={refName} sameCar={sameCar} sectors={sectors} place={circuitName(cid!)} car={vehicleName(lap.vehicleId)} />}
+          {lap && <LapReport key={lap.id} lap={lap} refLap={refLap} against={against} refName={refName} sameCar={sameCar} sectors={sectors} car={vehicleName(lap.vehicleId)} circuit={circuitName(lap.circuitId)} category={vehicles.find((v) => v.id === lap.vehicleId)?.category} history={traces} times={activities?.find((a) => a.id === lap.activityId)?.lapTimes ?? NO_TIMES} />}
         </div>
           {lap && <Handling lap={lap.profile} />}
         </>

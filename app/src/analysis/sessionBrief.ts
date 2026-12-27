@@ -96,9 +96,9 @@ export function cornerTable(all: Lap[], maxLaps = 5, maxCorners = 20): string {
     const apex = laps.map((l) => Math.round(Math.min(...l.profile.speed.slice(Math.max(0, c.apex - 2), c.apex + 3))))
     const brake = laps.map((l) => {
       const i = l.profile.brake.findIndex((b, j) => j >= Math.max(0, c.brakeStart - 20) && j <= c.apex && b >= 0.1)
-      return i < 0 ? '—' : String(Math.round(i * l.profile.step))
+      return i < 0 ? '—' : String(Math.round((c.apex - i) * l.profile.step))
     })
-    return `curva ${c.n}: vértice ${apex.join('/')} km/h, frena en el metro ${brake.join('/')}`
+    return `curva ${c.n}: vértice ${apex.join('/')} km/h, frena ${brake.join('/')} m antes`
   })
   return `Curva a curva en cada vuelta (vueltas ${names}, en ese orden):\n${rows.join('\n')}`
 }

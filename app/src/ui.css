@@ -136,6 +136,7 @@ select option, select optgroup { background: #1b1b1d; color: var(--text); }
 .form legend { padding: 0 6px; font-size: 0.92rem; font-weight: 600; color: var(--muted); }
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; margin-bottom: 16px; }
 .check { display: flex; align-items: flex-start; gap: 10px; font-size: 0.95rem; font-weight: 500; color: var(--muted); }
+.check input { flex: none; }
 .search-box { display: flex; align-items: center; gap: 10px; max-width: 460px; margin: 0; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--field); }
 .search-box:focus-within { border-color: var(--lime); box-shadow: 0 0 0 2px color-mix(in srgb, var(--lime) 45%, transparent); }
 .search-box svg { flex: none; color: var(--muted); }
@@ -164,7 +165,7 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 .chip.on { background: var(--lime); color: var(--on-team); font-weight: 700; }
 .chip-x { min-height: 0; margin-left: 2px; padding: 0 6px; background: none; font-size: 1rem; line-height: 1; }
 @media (hover: hover) and (pointer: fine) { :is(.type-switch, .lb-tabs) button:not(.on, [aria-selected='true'], [aria-pressed='true']):hover { background: var(--surface-3); color: var(--text); } }
-@media (pointer: coarse) { :is(.chips, .type-switch, .lb-tabs) button { min-height: 42px; } }
+@media (pointer: coarse) { :is(.chips, .type-switch, .lb-tabs) button { min-height: 44px; min-width: 44px; } }
 
 /* ── avisos y etiquetas ── */
 .notice { margin: 0 0 14px; padding: 12px 16px; border-radius: var(--r-sm); background: #2b2110; color: #ffc875; font-size: 1rem; }
@@ -177,6 +178,8 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
   /* las pestañas, en una fila que se arrastra con el dedo */
   .type-switch, .lb-tabs, main .locs-kinds { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   :is(.type-switch, .lb-tabs, .locs-kinds) > * { flex: 1 0 auto; }
+  .lb-tabs[role='tablist'] { width: 100%; }
+  .lb-tabs[role='tablist'] > * { padding-inline: 10px; }
   .panel { padding: 16px; }
   header.bar { display: grid; grid-template-columns: 1fr; }
   header.bar .bar-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }

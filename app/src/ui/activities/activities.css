@@ -64,3 +64,5 @@ main:has(> .acts) { max-width: 1240px; }
   .act dl { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
   .act-note { grid-column: 1 / -1; }
 }
+
+@media (pointer: coarse) { .act-do button { width: 44px; min-height: 44px; } }

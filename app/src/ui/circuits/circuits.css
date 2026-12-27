@@ -6,10 +6,10 @@
 .locs-kinds small { font-size: 0.86rem; opacity: 0.75; font-variant-numeric: tabular-nums; }
 .locs-kinds a[aria-current] { background: var(--lime); color: var(--on-team); font-weight: 700; }
 @media (hover: hover) and (pointer: fine) { .locs-kinds a:not([aria-current]):hover { background: var(--surface-3); color: var(--text); } }
-@media (pointer: coarse) { .locs-kinds a { min-height: 42px; } }
+@media (pointer: coarse) { .locs-kinds a { min-height: 44px; } }
 .locs .filters { grid-template-columns: minmax(240px, 1.6fr) repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 22px; }
 .locs .filters .search-box { max-width: none; min-height: 44px; }
-@media (max-width: 699px) { .locs .filters { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 8px; } .locs .filters .search-box { grid-column: 1 / -1; } }
+@media (max-width: 699px) { .locs .filters { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 8px; } .locs .filters :is(.search-box, label:last-child:nth-child(even)) { grid-column: 1 / -1; } .locs-kinds a { justify-content: center; gap: 5px; padding-inline: 5px; font-size: 0.94rem; } main .locs-kinds { width: 100%; } }
 
 /* ── cada localización ── la foto manda, con el nombre encima; debajo, sus cifras */
 .locs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
@@ -82,6 +82,7 @@
 
 .outings ol { max-height: 520px; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; scrollbar-color: #a39a86 transparent; }
 .outings li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; padding: 10px 4px 10px 0; border-top: 1px solid rgba(23, 21, 15, 0.28); }
+@media (max-width: 699px) { .outings li { padding-right: 12px; } }
 .outings li:first-child { border-top: 2px solid var(--ink); }
 .outings time { grid-row: 1 / 3; line-height: 1.05; text-align: center; font-size: 0.86rem; font-weight: 600; }
 .outings time b { display: block; font-size: 1.55rem; font-weight: 700; }

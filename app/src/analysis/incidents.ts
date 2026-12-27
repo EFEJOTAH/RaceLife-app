@@ -118,7 +118,7 @@ export function createIncidentWatch(ref: LapProfile, learn?: (e: IncidentEvent) 
     let why = cause ? WHY[cause] : 'Tranquilo, recupera el ritmo.'
     if (cause === 'entry' && overKmh >= 5) {
       const earlier = brakeEarlierM(fastest.kmh, fastest.refKmh)
-      why = `Entraste ${overKmh} kilómetros por hora más rápido que en tu mejor vuelta${lateM !== undefined && lateM >= 5 ? ` y frenaste ${lateM} metros más tarde` : ''}. Frena unos ${earlier} metros antes${brakeM !== undefined ? `, hacia el metro ${Math.max(0, Math.round(brakeM - earlier))}` : ''}.`
+      why = `Entraste ${overKmh} kilómetros por hora más rápido que en tu mejor vuelta${lateM !== undefined && lateM >= 5 ? ` y frenaste ${lateM} metros más tarde` : ''}. Frena unos ${earlier} metros antes.`
     }
     const extra = learn?.({ kind, corner: c?.n, cause, overKmh, lateM })
     return `${WHAT[kind]}${c ? ` en la curva ${c.n}` : ''}. ${why}${extra ? ` ${extra}` : ''}`

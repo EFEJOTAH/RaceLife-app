@@ -1,4 +1,5 @@
-// La voz del ingeniero: neuronal en la app de Windows; sin ella, la del sistema.
+// La voz del ingeniero: neuronal en la app de Windows y, en el móvil, la misma traída del PC; sin ella, la del sistema.
+import { pcVoice } from '../sync/pcVoice'
 import { spoken } from './spoken'
 import { createTurns, type Speaker } from './turns'
 
@@ -13,12 +14,20 @@ declare global {
   }
 }
 
+/** Para qué se usa el sonido en el iPhone: «playback» se oye aunque esté en silencio, pero no deja abrir el micro. */
+const audioSession = () => (navigator as { audioSession?: { type: string } }).audioSession
+export function audioFor(type: 'playback' | 'play-and-record'): void {
+  const session = audioSession()
+  if (session) session.type = type
+}
+
 /** `id`: 0 a 9, voces neuronales; −1, la clásica. */
 export type Voice = { id: number; volume: number }
 
 export function createVoice(voice: () => Voice) {
   let audio: AudioContext | undefined
   let playing: AudioBufferSourceNode | undefined
+  let uttering: SpeechSynthesisUtterance | undefined // sin guardarla, Safari la tira a medias y nunca avisa de que acabó
   let turn = 0 // cambia cada vez que se manda callar: lo que se estaba preparando ya no suena
 
   function stop(): void {
@@ -29,19 +38,41 @@ export function createVoice(voice: () => Voice) {
     if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel()
   }
 
+  /** El iPhone solo deja sonar lo que empieza dentro de un toque, y la respuesta llega después: el permiso se toma en el toque. */
+  function unlock(): void {
+    if (window.petrolCoach?.say) return
+    if (audioSession()?.type !== 'play-and-record') audioFor('playback') // con el micro abierto se cortaría
+    if (typeof AudioContext !== 'undefined') {
+      audio ??= new AudioContext()
+      void audio.resume().catch(() => undefined)
+      const silence = audio.createBufferSource()
+      silence.buffer = audio.createBuffer(1, 1, 22_050)
+      silence.connect(audio.destination)
+      silence.start()
+    }
+    if (typeof speechSynthesis === 'undefined' || speechSynthesis.speaking) return
+    const u = new SpeechSynthesisUtterance(' ')
+    u.volume = 0
+    speechSynthesis.speak(u)
+  }
+
   function system(text: string, end: () => void): void {
     if (typeof speechSynthesis === 'undefined') return end()
-    const u = new SpeechSynthesisUtterance(spoken(text))
+    const u = (uttering = new SpeechSynthesisUtterance(spoken(text)))
     u.lang = 'es-ES'
-    u.voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith('es')) ?? null
+    const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith('es'))
+    u.voice = voices.find((v) => /^es[-_]ES/i.test(v.lang)) ?? voices[0] ?? null
     u.rate = 1.15
     u.volume = voice().volume
-    u.onend = u.onerror = end
+    u.onend = u.onerror = () => {
+      if (uttering === u) uttering = undefined
+      end()
+    }
     speechSynthesis.speak(u)
   }
 
   function play(text: string, end: () => void): void {
-    const say = window.petrolCoach?.say
+    const say = window.petrolCoach?.say ?? pcVoice()
     if (!say) return system(text, end)
     const mine = ++turn
     const ctx = (audio ??= new AudioContext())
@@ -69,7 +100,8 @@ export function createVoice(voice: () => Voice) {
 
   const turns = createTurns(play, stop)
   return {
-    say: (text: string, who: Speaker, done?: () => void): void => turns.say(text, who, done),
+    unlock,
+    say: (text: string, who: Speaker, done?: () => void, cut?: () => void): void => turns.say(text, who, done, cut),
     /** Mientras hablas por la radio, y hasta que te conteste, nadie habla. */
     mic: (open: boolean): void => turns.mic(open),
     hush: (): void => turns.hush(),

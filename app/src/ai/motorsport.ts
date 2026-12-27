@@ -31,7 +31,7 @@ Por simulador (solo lo publicado; del resto no hay dato fiable y vale la categor
 Cómo leerlo:
 - Banda por dentro 5-10 grados más caliente que por fuera: caída correcta. Más diferencia, sobra caída negativa; fuera más caliente, falta.
 - Centro más caliente que los dos bordes: sobra presión. Centro más frío que los bordes: falta presión.
-- Una presión sube unos 0,1 psi por cada grado que sube el aire dentro de la rueda: para corregir en caliente, se quita o se pone lo mismo en frío.
+- Una presión sube entre 0,1 y 0,2 psi por cada grado que sube el aire dentro de la rueda: para corregir en caliente, se quita o se pone lo mismo en frío.
 - Delanteras mucho más calientes: subviraje o exceso de carga delante. Traseras mucho más calientes: patinaje o sobreviraje.
 - Goma fría da poco agarre: calentar con frenadas y aceleraciones antes de atacar. Frenos por encima de su ventana: fading; abrir conductos, levantar antes o llevar el reparto algo más atrás.
 
@@ -39,11 +39,11 @@ Método: primero separa si es del piloto o del coche. Si solo pasa en una curva 
 Puesta a punto por síntoma, de lo primero que se prueba a lo último:
 - Subviraje en la entrada: más freno soltado poco a poco hasta girar; reparto 1 % atrás; menos barra delantera; menos diferencial en retención.
 - Subviraje en el vértice: menos barra o muelle delante; más caída negativa delante; más barra detrás; en curva rápida, más ala delante o bajar el morro.
-- Subviraje en la salida: esperar a enderezar antes de dar gas; menos diferencial en aceleración; muelle trasero más blando da más apoyo detrás y puede empeorarlo.
+- Subviraje en la salida: esperar a enderezar antes de dar gas; menos diferencial en aceleración; barra trasera algo más dura.
 - Sobreviraje en la entrada o al levantar: reparto 1 % adelante; más diferencial en retención; más ala detrás; más convergencia trasera.
 - Sobreviraje en el vértice: menos barra trasera; más barra delantera; en curva rápida, más ala detrás.
 - Sobreviraje o patinaje en la salida: gas más progresivo; más control de tracción; menos barra trasera; compresión trasera más blanda; presión trasera a su ventana.
-- Inestable frenando: reparto adelante; más diferencial en retención; más altura detrás con cuidado; cambios descendentes más tarde.
+- Inestable frenando: reparto adelante; más diferencial en retención; menos altura detrás (menos rake); cambios descendentes más tarde.
 - Bloquea delante: reparto atrás o menos presión de freno o más ABS. Bloquea detrás: reparto adelante.
 - Bota en pianos o baches: amortiguación rápida más blanda, muelles más blandos, más altura.
 - Toca fondo: más altura, muelle más duro o topes.

@@ -46,13 +46,15 @@ export function setCoach(patch: Partial<CoachView>): void {
 
 const voice = createVoice(() => ({ id: store.get().voiceId, volume: store.get().volume }))
 /** Conduciendo no habla solo: contesta por la radio y, si le has pedido que te guíe, canta las curvas. */
-export function speak(text: string, who: Extract<Speaker, 'radio' | 'coach'>): void {
+export function speak(text: string, who: Extract<Speaker, 'coach'>): void {
   if (store.get().enabled) voice.say(text, who)
 }
 export const micOpen = voice.mic
-/** Lo que le pides con un botón se dice aunque el ingeniero esté apagado en carrera. */
-export const tell = (text: string, done: () => void): void => voice.say(text, 'radio', done)
+/** Lo que le pides tú se dice aunque el ingeniero esté apagado en carrera. `cut`: le han cortado a medias. */
+export const tell = (text: string, done?: () => void, cut?: () => void): void => voice.say(text, 'radio', done, cut)
 export const hush = voice.hush
+/** Hay que llamarlo dentro del toque en todo botón que acabe hablando: sin eso el iPhone se queda mudo. */
+export const unlockVoice = voice.unlock
 
 // ---- La sesión: se olvida al cambiar de coche o de circuito
 

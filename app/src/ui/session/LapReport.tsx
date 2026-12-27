@@ -1,17 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { getGroqKey } from '../../ai/key'
-import { explainLap, type Step } from '../../ai/lapCoach'
+import { habitSaid, lesson, paceSaid, type Lesson, type Step } from '../../analysis/lesson'
+import { habits as findHabits, pace as paceOf, type Habits, type Pace } from '../../analysis/history'
+import { carTip, cornerTip, guideOf } from '../../analysis/guide'
+import { carClass } from '../../telemetry/carClass'
 import type { ComponentChildren } from 'preact'
 import { causes, gains, unlike, type Fault, type Row } from '../../analysis/causes'
-import { byWeight } from '../../analysis/diagnosis'
+import { byWeight, cameFrom } from '../../analysis/diagnosis'
 import { analyzeLap, headline, type CornerInsight, type CornerMetrics, type PhaseName } from '../../analysis/corners'
 import { fmtLapTime } from '../../domain/lapTime'
 import type { LapTrace } from '../../domain/types'
 import { sampleAt } from '../../analysis/replay'
-import { hush, tell } from '../../telemetry/coach'
+import { hush, tell, unlockVoice } from '../../telemetry/coach'
+import { CategoryGuide } from './CategoryGuide'
+import { Hear } from './Hear'
 import { Replay } from './Replay'
 import { NOISE_MS, secs, tone } from './gap'
 import { TrainingPlan } from './TrainingPlan'
+import { brakeRefs, brakeRefSaid, type BrakeRef } from '../../analysis/brakeRefs'
+import { SRC } from '../../ai/sources'
 import { makePlan, planOf } from '../../analysis/training'
 import { LapChannels, type Range } from './LapChannels'
 
@@ -31,12 +37,15 @@ export type Sectors = { mine?: number[]; ref?: number[]; best?: number[] }
  * El análisis de una vuelta: la torre de tiempos con lo que se pierde y dónde, los canales, la ficha de la curva y el mapa.
  * Todo va con el mismo reloj: elegir una curva lleva allí.
  */
-export function LapReport({ lap, refLap, against, refName, sameCar, sectors, place, car }: { lap: LapTrace; refLap?: LapTrace; /** de quién es la referencia */ against?: string; /** cómo se la nombra dentro de una frase */ refName?: string; sameCar?: boolean; sectors?: Sectors; place: string; car: string }) {
+export function LapReport({ lap, refLap, against, refName, sameCar, sectors, car, circuit, category, history, times }: { lap: LapTrace; refLap?: LapTrace; /** de quién es la referencia */ against?: string; /** cómo se la nombra dentro de una frase */ refName?: string; sameCar?: boolean; sectors?: Sectors; car: string; circuit: string; category?: string; /** todas tus vueltas guardadas, para ver qué repites */ history: LapTrace[]; /** los tiempos de la sesión de esta vuelta */ times: number[] }) {
   const p = lap.profile
   const pedals = refLap?.rival?.pedals ?? true // de algunos rivales el juego no da los pedales: no se enseñan los calculados
   // sin referencia se compara consigo misma: salen las curvas y tus datos, sin diferencias
   const corners = useMemo(() => analyzeLap(p, (refLap ?? lap).profile).corners, [lap, refLap])
   const why = useMemo(() => new Map((refLap ? causes(p, refLap.profile, { name: refName, sameCar, pedals }) : []).map((r) => [r.insight.n, r])), [lap, refLap, refName, sameCar, pedals])
+  const refs = useMemo(() => brakeRefs(circuit, p), [lap, circuit])
+  const habits = useMemo(() => findHabits(history), [history])
+  const pace = useMemo(() => paceOf(times), [times.join()])
   const msAt = (m: number) => p.t[Math.max(0, Math.min(p.t.length - 1, Math.round(m / p.step)))] ?? 0
   // con referencia se abre por donde más se pierde; sin ella, la vuelta entera
   const worst = [...corners].sort((a, b) => b.lossMs - a.lossMs)[0]
@@ -58,10 +67,10 @@ export function LapReport({ lap, refLap, against, refName, sameCar, sectors, pla
   }
   return (
     <div class="an" ref={box}>
-      <Wall lap={lap} refLap={refLap} against={against} sectors={sectors} corners={corners} why={why} focus={focus} goTo={explain}>
-        {refLap && <Spoken lap={lap} refLap={refLap} sameCar={sameCar} place={place} car={car} onCorner={(n) => { const c = corners.find((k) => k.n === n); if (c) goTo(c) }} />}
+      <Wall lap={lap} refLap={refLap} against={against} sectors={sectors} corners={corners} why={why} focus={focus} goTo={explain} habits={habits} pace={pace} car={`${car} ${category ?? ''}`}>
+        {refLap && <Spoken lap={lap} refLap={refLap} make={() => lesson({ gapMs: lap.ms - refLap.ms, rows: [...why.values()], unlike: unlike(lap.cond, refLap.cond), habits, pace, car: carTip(car, carClass(car, category)) } satisfies Lesson)} onCorner={(n) => { const c = corners.find((k) => k.n === n); if (c) goTo(c) }} />}
       </Wall>
-      {corner && <Detail corner={corner} row={why.get(corner.n)} compared={!!refLap} pedals={pedals} prev={corners[focus - 1]} next={corners[focus + 1]} goTo={goTo} />}
+      {corner && <Detail corner={corner} braking={refs.get(corner.n)} row={why.get(corner.n)} compared={!!refLap} pedals={pedals} prev={corners[focus - 1]} next={corners[focus + 1]} goTo={goTo} />}
       <LapChannels lap={p} refLap={refLap?.profile} pedals={pedals} at={at} range={range} setRange={setRange} corner={corner} corners={corners} onSeek={setMs} />
       <Replay lap={lap} refLap={refLap} ms={ms} setMs={setMs} />
     </div>
@@ -106,40 +115,48 @@ function Conditions({ a, b }: { a: LapTrace['cond']; b?: LapTrace['cond'] }) {
 }
 
 /** El instructor: cuenta la vuelta en voz alta y va enseñando la curva de la que habla. */
-function Spoken({ lap, refLap, sameCar, place, car, onCorner }: { lap: LapTrace; refLap: LapTrace; sameCar?: boolean; place: string; car: string; onCorner: (n: number) => void }) {
-  const [state, setState] = useState<'idle' | 'thinking' | 'talking'>('idle')
-  const [told, setTold] = useState<{ steps: Step[]; note?: string; at: number }>()
+function Spoken({ lap, refLap, make, onCorner }: { lap: LapTrace; refLap: LapTrace; make: () => Step[]; onCorner: (n: number) => void }) {
+  const [talking, setTalking] = useState(false)
+  const [told, setTold] = useState<{ steps: Step[]; at: number }>()
   const run = useRef(0) // cambia al pararlo: lo que estaba en camino ya no suena
-  const stop = () => { run.current++; hush(); setState('idle') }
+  const stop = () => { run.current++; hush(); setTalking(false) }
   // al cambiar de vuelta o de referencia, lo dicho ya no vale
-  useEffect(() => { setTold(undefined); setState('idle'); return () => { if (run.current) stop() } }, [lap, refLap])
-  const talk = (all: { steps: Step[]; note?: string }, i: number, mine: number) => {
+  useEffect(() => { setTold(undefined); setTalking(false); return () => { if (run.current) stop() } }, [lap, refLap])
+  const talk = (steps: Step[], i: number, mine: number) => {
     if (mine !== run.current) return
-    const step = all.steps[i]
-    if (!step) { setState('idle'); return }
-    setTold({ ...all, at: i }); setState('talking')
+    const step = steps[i]
+    if (!step) { setTalking(false); return }
+    setTold({ steps, at: i }); setTalking(true)
     if (step.n) onCorner(step.n)
-    tell(step.text, () => talk(all, i + 1, mine))
+    tell(step.text, () => talk(steps, i + 1, mine), () => { if (mine === run.current) setTalking(false) })
   }
-  const start = async () => {
-    const mine = ++run.current
-    if (told) return talk(told, 0, mine)
-    setState('thinking')
-    // el nombre del rival no sale de aquí: a la IA solo le llegan medidas
-    const name = refLap.rival ? 'un rival más rápido' : 'la vuelta de referencia'
-    const rows = causes(lap.profile, refLap.profile, { name, sameCar, pedals: refLap.rival?.pedals ?? true })
-    const all = await explainLap({ gapMs: lap.ms - refLap.ms, circuit: place, car, rows, unlike: unlike(lap.cond, refLap.cond) }, (await getGroqKey().catch(() => undefined))?.key)
-    talk(all, 0, mine)
-  }
+  const start = () => { unlockVoice(); talk(told?.steps ?? make(), 0, ++run.current) }
   return (
-    <div class={`tw-voice ${state}`}>
-      <button type="button" onClick={() => (state === 'idle' ? void start() : stop())}>
+    <div class={`tw-voice ${talking ? 'talking' : 'idle'}`}>
+      <button type="button" onClick={() => (talking ? stop() : start())}>
         <span class="tw-wave" aria-hidden="true"><i /><i /><i /><i /></span>
-        {state === 'idle' ? (told ? 'Volver a escucharlo' : 'Explícame cómo mejorar') : state === 'thinking' ? 'Estudiando tu vuelta…' : 'Parar'}
+        {talking ? 'Parar' : told ? 'Volver a escucharlo' : 'Explícame cómo mejorar'}
       </button>
-      {told && state === 'talking' && <p class="tw-said" key={told.at}>{told.steps[told.at].text}</p>}
-      {told && state === 'idle' && <details><summary>Leer la explicación</summary><ol>{told.steps.map((s, i) => <li key={i}>{s.text}</li>)}</ol></details>}
-      {told?.note && <p class="muted">{told.note}</p>}
+      {told && talking && <p class="tw-said" key={told.at}>{told.steps[told.at].text}</p>}
+      {told && !talking && <details><summary>Leer la explicación</summary><ol>{told.steps.map((s, i) => <li key={i}>{s.text}</li>)}</ol></details>}
+    </div>
+  )
+}
+
+/** Lo que se sabe de ti por tus otras vueltas: lo regular que eres y los errores que repites. */
+function You({ habits, pace }: { habits: Habits; pace?: Pace }) {
+  if (!habits.list.length && !pace) return null
+  return (
+    <div class="tw-you">
+      <h2>Tu forma de conducir</h2>
+      <Hear label="tu forma de conducir" text={[...(pace ? [paceSaid(pace)] : []), ...(habits.list.length ? [habitSaid(habits)] : [])]} />
+      {pace && <p>{paceSaid(pace)}</p>}
+      {habits.list.length > 0 && (
+        <>
+          <p class="muted">Lo que repites en tus últimas {habits.of} vueltas:</p>
+          <ul>{habits.list.map((h) => <li key={h.type}><b>{cap(h.type)}</b><span>{h.laps} de {habits.of} vueltas{h.circuits > 1 && `, en ${h.circuits} circuitos`}</span><em>{secs(h.lossMs)}</em></li>)}</ul>
+        </>
+      )}
     </div>
   )
 }
@@ -157,7 +174,7 @@ function zones(corners: CornerInsight[], why: Map<number, Row>): Zone[] {
 }
 
 /** La torre de tiempos: tu vuelta, tus sectores y las curvas y rectas donde está el tiempo. */
-function Wall({ lap, refLap, against, sectors, corners, why, focus, goTo, children }: { children?: ComponentChildren; lap: LapTrace; refLap?: LapTrace; against?: string; sectors?: Sectors; corners: CornerInsight[]; why: Map<number, Row>; focus: number; goTo: (c: CornerInsight) => void }) {
+function Wall({ lap, refLap, against, sectors, corners, why, focus, goTo, habits, pace, car, children }: { children?: ComponentChildren; car: string; habits: Habits; pace?: Pace; lap: LapTrace; refLap?: LapTrace; against?: string; sectors?: Sectors; corners: CornerInsight[]; why: Map<number, Row>; focus: number; goTo: (c: CornerInsight) => void }) {
   const total = refLap ? lap.ms - refLap.ms : 0
   const worst = useMemo(() => (refLap ? zones(corners, why) : []), [corners, why, refLap])
   return (
@@ -180,6 +197,8 @@ function Wall({ lap, refLap, against, sectors, corners, why, focus, goTo, childr
         ))}
         {worst.length === 0 && <p class="muted">{refLap ? 'Vas igual o mejor que la referencia en todas las curvas.' : 'Da otra vuelta en este circuito (se guarda sola) o elige una en «Comparar con»: te diré en qué curvas ganar tiempo.'}</p>}
       </div>
+      <You habits={habits} pace={pace} />
+      <CategoryGuide car={car} />
       <Conditions a={lap.cond} b={refLap?.cond} />
       {(worst.length > 0 || planOf(lap.circuitId, lap.vehicleId)) && (
         <TrainingPlan circuitId={lap.circuitId} vehicleId={lap.vehicleId} make={() => refLap && makePlan(lap.profile, refLap.profile, [...why.values()], Date.now())} onCorner={(n) => { const c = corners.find((k) => k.n === n); if (c) goTo(c) }} />
@@ -190,7 +209,7 @@ function Wall({ lap, refLap, against, sectors, corners, why, focus, goTo, childr
 
 /** Los datos de una curva que se comparan. `better` dice hacia dónde es bueno el cambio (0: depende). */
 const METRICS: { key: keyof CornerMetrics; label: string; unit: string; scale?: number; better: 1 | 0 }[] = [
-  { key: 'brakeStartM', label: 'Empiezas a frenar', unit: 'm', better: 0 },
+  { key: 'brakeStartM', label: 'Frenas antes del vértice', unit: 'm', better: 0 },
   { key: 'brakePeak', label: 'Freno máximo', unit: '%', scale: 100, better: 0 },
   { key: 'entrySpeed', label: 'Velocidad de entrada', unit: 'km/h', better: 1 },
   { key: 'apexSpeed', label: 'Velocidad de vértice', unit: 'km/h', better: 1 },
@@ -203,7 +222,8 @@ function Arrow({ d }: { d: string }) {
 }
 
 /** Un error, contado entero: qué ha pasado, por qué cuesta y cómo se arregla. */
-function Why({ fault: f, where, ms }: { fault: Fault; where: string; ms: number }) {
+function Why({ fault: f, root, where, ms }: { fault: Fault; /** el error del que suele venir */ root?: Fault; where: string; ms: number }) {
+  const guide = guideOf(f.type)
   return (
     <article class="cd-fault">
       <h3>{cap(f.type)}</h3>
@@ -213,19 +233,32 @@ function Why({ fault: f, where, ms }: { fault: Fault; where: string; ms: number 
         <dt>Por qué</dt><dd>{cap(f.why)}.</dd>
         <dt>Cómo mejorarlo</dt><dd>{cap(f.fix)}.</dd>
       </dl>
+      <Hear label={f.type} text={[`${cap(f.type)}. ${cap(f.said)}.`, `¿Por qué? ${cap(f.why)}.`, `Para mejorarlo: ${f.fix}.`, ...(root ? [`Suele venir de ${root.type}: corrige eso primero.`] : []), ...(guide ? [`Para entrenarlo: ${guide.drill}`, guide.feel] : [])]} />
+      {root && <p class="cd-root">Suele venir de «{root.type}»: corrige eso primero.</p>}
+      {guide && (
+        <details>
+          <summary>Cómo entrenarlo</summary>
+          <dl>
+            <dt>Ejercicio</dt><dd>{guide.drill}</dd>
+            <dt>Cómo se ve en la gráfica</dt><dd>{guide.see}</dd>
+            <dt>Qué notarás</dt><dd>{guide.feel}</dd>
+          </dl>
+        </details>
+      )}
     </article>
   )
 }
 
 /** Lo que cuentan los datos de una curva y de la recta que la sigue. */
-function Explain({ c, row }: { c: CornerInsight; row?: Row }) {
+function Explain({ c, row, tip }: { c: CornerInsight; row?: Row; tip: string }) {
   // un error solo se cuenta si ahí se pierde algo: en la curva entera o, al menos, en su fase
   const faults = row ? byWeight(row).filter((f) => c.lossMs > NOISE_MS || (f.phase !== 'straight' && c.phases[f.phase] > NOISE_MS)) : []
   const s = row?.straight
   return (
     <section class="cd-why">
+      <div class="cd-tip"><p class="muted">{tip}</p><Hear label="cómo se toma esta curva" text={tip} /></div>
       {c.lossMs < -NOISE_MS && gains(c) && <p class="cd-good">Aquí ganas {secs(c.lossMs).slice(1)}: {gains(c)}. Repítelo igual.</p>}
-      {faults.map((f) => <Why key={f.type} fault={f} where={f.phase === 'straight' ? 'Recta' : PHASES[f.phase]} ms={f.phase === 'straight' ? 0 : c.ref ? c.phases[f.phase] : c.lossMs} />)}
+      {faults.map((f) => <Why key={f.type} fault={f} root={cameFrom(faults, f)} where={f.phase === 'straight' ? 'Recta' : PHASES[f.phase]} ms={f.phase === 'straight' ? 0 : c.ref ? c.phases[f.phase] : c.lossMs} />)}
       {s?.fault && <Why fault={s.fault} where="En la recta" ms={s.lossMs} />}
       {!faults.length && !s?.fault && c.lossMs >= -NOISE_MS && <p class="muted">{c.lossMs > NOISE_MS ? 'Pierdes un poco repartido por toda la curva, sin un fallo claro.' : 'Vas igual que la referencia: aquí no hay tiempo que ganar.'}</p>}
     </section>
@@ -233,7 +266,7 @@ function Explain({ c, row }: { c: CornerInsight; row?: Row }) {
 }
 
 /** La ficha de la curva: en qué fase se va el tiempo, por qué, y tus datos frente a la referencia. */
-function Detail({ corner: c, row, compared, pedals, prev, next, goTo }: { corner: CornerInsight; row?: Row; compared: boolean; pedals: boolean; prev?: CornerInsight; next?: CornerInsight; goTo: (c: CornerInsight) => void }) {
+function Detail({ corner: c, braking, row, compared, pedals, prev, next, goTo }: { corner: CornerInsight; braking?: BrakeRef; row?: Row; compared: boolean; pedals: boolean; prev?: CornerInsight; next?: CornerInsight; goTo: (c: CornerInsight) => void }) {
   const most = Math.max(60, ...Object.values(c.phases).map(Math.abs))
   return (
     <div class="panel cd">
@@ -259,7 +292,9 @@ function Detail({ corner: c, row, compared, pedals, prev, next, goTo }: { corner
         <tbody>
           {METRICS.map((m) => {
             const known = c.ref && (pedals || m.key !== 'brakePeak')
-            const mine = Math.round(c.lap[m.key] * (m.scale ?? 1)), theirs = known ? Math.round(c.ref![m.key] * (m.scale ?? 1)) : undefined
+            // el punto de frenada, como distancia hasta el mismo vértice en las dos vueltas: el metro de la vuelta no se ve en pista
+            const value = (x: CornerMetrics) => Math.round(m.key === 'brakeStartM' ? (c.ref ?? c.lap).apexM - x.brakeStartM : x[m.key] * (m.scale ?? 1))
+            const mine = value(c.lap), theirs = known ? value(c.ref!) : undefined
             const diff = theirs === undefined ? undefined : mine - theirs
             const kind = !m.better || !diff || Math.abs(diff) < 3 ? '' : diff > 0 ? 'gain' : 'lose'
             return (
@@ -273,7 +308,15 @@ function Detail({ corner: c, row, compared, pedals, prev, next, goTo }: { corner
           })}
         </tbody>
       </table>
-      {compared && <Explain c={c} row={row} />}
+      {braking && (
+        <section class="cd-brake">
+          <h3>Dónde frena la gente</h3>
+          <p><b>{braking.name}</b>: {braking.brake}. Es para {braking.car}: empieza ahí y ajústala a tu coche.</p>
+          <Hear label="dónde frena la gente" text={brakeRefSaid(braking)} />
+          <small>Fuente: <a href={SRC[braking.src].url} target="_blank" rel="noreferrer">{SRC[braking.src].name}</a></small>
+        </section>
+      )}
+      {compared && <Explain c={c} row={row} tip={cornerTip(c.ref?.apexSpeed ?? c.lap.apexSpeed, next ? next.startM - c.endM : 0)} />}
     </div>
   )
 }

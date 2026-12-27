@@ -84,7 +84,7 @@ main:has(> .px) { max-width: 1760px; }
   .px-rig > header { flex-direction: column; gap: 6px; }
   .px-wheel { width: 118%; margin-inline: -9%; } /* las columnas de números van pegadas a los bordes */
   .px-pedal { grid-template-columns: 92px minmax(0, 1fr) 40px; }
-  .px-axes li { grid-template-columns: minmax(0, 1fr) 54px; gap: 6px 12px; padding: 12px 0; }
+  .px-axes li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 0; }
   .px-axes i { grid-column: 1 / -1; grid-row: 2; }
 }
 @container px (min-width: 1250px) {

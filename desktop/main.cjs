@@ -71,10 +71,10 @@ app.whenReady().then(() => {
   const gt7 = startGt7((e) => send('telemetry:event', e))
   ipcMain.on('gt7:ip', (_e, ip) => gt7.setIp(ip))
   const ask = askPage(send)
-  const lan = startLan({ find, dataDir: app.getPath('userData'), sync: (bytes) => ask('sync:incoming', bytes), live: () => ask('live:ask', undefined, 3000) })
+  const coach = startCoach()
+  const lan = startLan({ find, dataDir: app.getPath('userData'), sync: (bytes) => ask('sync:incoming', bytes), live: () => ask('live:ask', undefined, 3000), say: coach.say })
   ipcMain.handle('lan:info', () => lan.info())
   const truck = startTruckExtras({ app, BrowserWindow, screen, shell, ipcMain })
-  const coach = startCoach()
   // los carteles sobre el juego son otras ventanas: hay que cerrarlas para que la app termine
   window.on('closed', () => { win = undefined; for (const part of [telemetry, gt7, lan, truck, coach]) part.stop() })
 })

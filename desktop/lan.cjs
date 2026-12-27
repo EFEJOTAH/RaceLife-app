@@ -3,6 +3,7 @@
 //    con HTTPS el iPhone la instala como app aparte, que abre sin el PC, con GPS y sin conexión.
 //  - http://IP:8766 → solo una página con las instrucciones y el certificado (ca.cer) que el iPhone tiene que instalar una vez.
 //  - GET /live → la sesión que se está corriendo, para verla en el iPhone junto al volante. Pide el mismo código.
+//  - POST /say → una frase con la voz del ingeniero, para que suene en el iPhone. Pide el mismo código.
 //  - POST /sync → recibe la copia del iPhone (zip), la combina en la app de Windows y devuelve la copia del PC. Pide el código de emparejamiento.
 // Si no se puede crear el certificado, la app se sirve sin HTTPS por el 8765 (el iPhone podrá usarla solo con el PC encendido y sin GPS).
 const http = require('node:http')
@@ -138,13 +139,13 @@ function readBody(req) {
   })
 }
 
-/** Lo que contesta el servidor. `find` busca los archivos de la app (files.cjs); `sync(bytes)` combina la copia del iPhone y devuelve la del PC; `live()` da la sesión en directo. */
-function createHandler({ find, check, sync, live }) {
+/** Lo que contesta el servidor. `find` busca los archivos de la app (files.cjs); `sync(bytes)` combina la copia del iPhone y devuelve la del PC; `live()` da la sesión en directo; `say(texto, voz)`, un WAV. */
+function createHandler({ find, check, sync, live, say }) {
   return async (req, res) => {
     let pathname
     try { ({ pathname } = new URL(req.url, 'http://x')) } catch { return send(res, 400, 'Dirección no válida') }
     const watching = req.method === 'GET' && pathname === '/live'
-    if (watching || (req.method === 'POST' && pathname === '/sync')) {
+    if (watching || (req.method === 'POST' && (pathname === '/sync' || pathname === '/say'))) {
       const answer = check(String(req.headers['x-petrol-code'] ?? ''))
       if (answer !== 'ok') return answer === 'locked' ? send(res, 429, 'Demasiados intentos. Espera un minuto.') : send(res, 401, 'Código incorrecto')
       if (watching) {
@@ -153,6 +154,12 @@ function createHandler({ find, check, sync, live }) {
       }
       let body
       try { body = await readBody(req) } catch { send(res, 413, 'Copia demasiado grande'); req.destroy(); return }
+      if (pathname === '/say') {
+        let ask
+        try { ask = JSON.parse(Buffer.from(body).toString('utf8')) } catch { return send(res, 400, 'Petición no válida') }
+        const wav = await say(String(ask?.text ?? ''), Number(ask?.voice)).catch(() => null)
+        return wav ? send(res, 200, wav, 'audio/wav') : send(res, 503, 'Sin voz')
+      }
       try { send(res, 200, Buffer.from(await sync(body)), 'application/zip') } catch { send(res, 500, 'No se pudo combinar') }
       return
     }
@@ -164,9 +171,9 @@ function createHandler({ find, check, sync, live }) {
   }
 }
 
-function startLan({ find, dataDir, sync, live }) {
+function startLan({ find, dataDir, sync, live, say }) {
   const code = pairingCode(dataDir)
-  const handler = createHandler({ find, sync, live, check: createGuard(code) })
+  const handler = createHandler({ find, sync, live, say, check: createGuard(code) })
   const servers = []
   let secure = false, stopped = false
   const listen = (server, port) => {

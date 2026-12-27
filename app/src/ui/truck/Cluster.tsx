@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Indicators, Job, TruckSample } from '../../truck/logbook'
 import { consumption, dist, num, speed, speedUnit, toUnit, volume, type Units } from '../../truck/units'
+import { useWidth } from '../activities/useWidth'
 import { clamp, Lamp, Level, Row, RpmDial, SpeedDial, type LampId } from './dials'
 
 const PAGES = ['Resumen', 'Niveles', 'Camión', 'Viaje'] as const
@@ -137,6 +138,11 @@ function Alert({ list, accept }: { list: string[]; accept: () => void }) {
 export function Cluster({ s, u, job }: { s: TruckSample; u: Units; job?: Job }) {
   const [page, setPage] = useState<Page>('Resumen')
   const [accepted, setAccepted] = useState('')
+  // en el móvil, las dos esferas arriba y la pantalla debajo, a un tamaño que se lea
+  const [hood, width] = useWidth<HTMLDivElement>()
+  const tall = width > 0 && width < 520
+  const at = (x: number, y: number, k: number) => (tall ? `translate(${x} ${y}) scale(${k})` : undefined)
+  const tab = tall ? 58 : 40
   const i = s.ind
   const list = warnings(i)
   const key = list.join('|')
@@ -154,16 +160,15 @@ export function Cluster({ s, u, job }: { s: TruckSample; u: Units; job?: Job }) 
   return (
     <section class="td-card td-cluster">
       <h3>Cuadro del camión</h3>
-      <div class="cl-hood">
-        <svg class="cl" viewBox="0 0 1600 650" role="group" aria-label="Cuadro de instrumentos">
+      <div class="cl-hood" ref={hood}>
+        <svg class={tall ? 'cl cl-tall' : 'cl'} viewBox={tall ? '0 0 1000 2000' : '0 0 1600 650'} role="group" aria-label="Cuadro de instrumentos">
           <defs>
             <linearGradient id="cl-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101621" /><stop offset="1" stop-color="#05070b" /></linearGradient>
             <radialGradient id="cl-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#7fb4ff" stop-opacity=".1" /><stop offset="1" stop-color="#7fb4ff" stop-opacity="0" /></radialGradient>
           </defs>
-          <rect x="6" y="6" width="1588" height="638" rx="70" fill="url(#cl-glass)" stroke="rgba(255,255,255,.1)" stroke-width="3" />
+          <rect x="6" y="6" width={tall ? 988 : 1588} height={tall ? 1988 : 638} rx="70" fill="url(#cl-glass)" stroke="rgba(255,255,255,.1)" stroke-width="3" />
+          <g transform={at(-92, -14, 0.95)}>
           <circle cx="360" cy="320" r="300" fill="url(#cl-glow)" />
-          <circle cx="1240" cy="320" r="300" fill="url(#cl-glow)" />
-
           <SpeedDial cx={360} cy={320} r={235} value={shownSpeed} max={u.distance === 'mi' ? 90 : 140} over={over} />
           <text x="360" y="372" class={`cl-speed${over ? ' over' : ''}`} text-anchor="middle">{num(toUnit(s.kmh, u))}</text>
           <text x="360" y="420" class="cl-unit" text-anchor="middle">{speedUnit(u)}</text>
@@ -174,6 +179,9 @@ export function Cluster({ s, u, job }: { s: TruckSample; u: Units; job?: Job }) 
             </g>
           )}
 
+          </g>
+          <g transform={at(-428, -14, 0.95)}>
+          <circle cx="1240" cy="320" r="300" fill="url(#cl-glow)" />
           <RpmDial cx={1240} cy={320} r={235} value={shownRpm} />
           <text x="1240" y="372" class="cl-gear" text-anchor="middle">{i ? gearLabel(i.gear) : '–'}</text>
           <text x="1240" y="420" class="cl-unit" text-anchor="middle">{i ? `${Math.round(rpm)} rpm` : 'rpm'}</text>
@@ -182,6 +190,8 @@ export function Cluster({ s, u, job }: { s: TruckSample; u: Units; job?: Job }) 
             <text x="1240" y="216" class="cl-p" text-anchor="middle">P</text>
           </g>
 
+          </g>
+          <g transform={at(-1500, 370, 2.5)}>
           <rect x="622" y="76" width="356" height="426" rx="38" class="cl-panel" />
           <Lamp id="left" x={646} y={100} size={46} on={i?.left} tone="blink green fill" label="Intermitente izquierdo" />
           <Lamp id="right" x={908} y={100} size={46} on={i?.right} tone="blink green fill" label="Intermitente derecho" />
@@ -197,15 +207,20 @@ export function Cluster({ s, u, job }: { s: TruckSample; u: Units; job?: Job }) 
           <g role="tablist" aria-label="Pantallas del cuadro">
             {PAGES.map((name, n) => (
               <g key={name} role="tab" aria-selected={name === page} class="cl-hit" {...press(() => setPage(name))}>
-                <rect x={622 + n * 90} y="516" width="86" height="40" rx="20" class={`cl-pill${name === page ? ' on' : ''}`} />
-                <text x={665 + n * 90} y="543" class={`cl-pilltxt${name === page ? ' on' : ''}`} text-anchor="middle">{name}</text>
+                <rect x={620 + n * 90} y="500" width="90" height="100" fill="transparent" />
+                <rect x={622 + n * 90} y="516" width="86" height={tab} rx={tab / 2} class={`cl-pill${name === page ? ' on' : ''}`} />
+                <text x={665 + n * 90} y={523 + tab / 2} class={`cl-pilltxt${name === page ? ' on' : ''}`} text-anchor="middle">{name}</text>
               </g>
             ))}
           </g>
 
+          </g>
+
+          <g transform={at(-883, 818, 1.75)}>
           {lamps.map(([id, on, tone, label], n) => <Lamp key={id} id={id} x={528 + n * 54} y={582} size={38} on={on} tone={tone} label={label} />)}
-          <text x="110" y="618" class="cl-odo">{dist(s.odo, u)}</text>
-          {i && i.range > 0 && <text x="1490" y="618" class="cl-odo" text-anchor="end">{dist(i.range, u)}</text>}
+          </g>
+          <text x={tall ? 60 : 110} y={tall ? 1955 : 618} class="cl-odo">{dist(s.odo, u)}</text>
+          {i && i.range > 0 && <text x={tall ? 940 : 1490} y={tall ? 1955 : 618} class="cl-odo" text-anchor="end">{dist(i.range, u)}</text>}
         </svg>
       </div>
       {!i && <small class="td-muted">Tu versión del plugin de telemetría no envía los testigos; velocidad y cuentakilómetros sí.</small>}

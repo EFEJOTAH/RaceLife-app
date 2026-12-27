@@ -1,5 +1,6 @@
 /* ── ajustes ── */
 .settings-tabs { margin-bottom: 24px; }
+@media (max-width: 699px) { .settings-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .lb-tabs.settings-tabs[role='tablist'] > * { padding-inline: 4px; } }
 .settings-cols { display: grid; gap: 18px; align-items: start; }
 .settings-cols > * { margin: 0; }
 .settings .panel :is(p, .notice) { max-width: 72ch; margin: 0 0 10px; }

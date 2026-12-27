@@ -9,7 +9,7 @@ function cornerFacts(p: LapProfile, c: Corner): string {
   const full = p.gas.findIndex((g, i) => i >= c.apex && g >= 0.95)
   const brake = Math.max(0, ...p.brake.slice(c.brakeStart, c.brakeEnd + 1))
   return [
-    brake >= 0.1 ? `frena en el metro ${Math.round(c.brakeStart * p.step)} a ${Math.round(p.speed[c.brakeStart])} km/h con un ${Math.round(brake * 100)} % de freno` : `no frena, levanta en el metro ${Math.round(c.brakeStart * p.step)}`,
+    brake >= 0.1 ? `frena ${Math.round((c.apex - c.brakeStart) * p.step)} m antes del vértice, a ${Math.round(p.speed[c.brakeStart])} km/h con un ${Math.round(brake * 100)} % de freno` : `no frena, levanta ${Math.round((c.apex - c.brakeStart) * p.step)} m antes del vértice`,
     `vértice a ${Math.round(p.speed[c.apex])} km/h${p.gear[c.apex] > 0 ? ` en ${p.gear[c.apex]}ª` : ''}`,
     full >= 0 && full <= c.end + 40 ? `gas a fondo ${Math.round((full - c.apex) * p.step)} m después del vértice` : 'tarda en ir a fondo a la salida',
     `sale a ${Math.round(p.speed[c.end])} km/h`,
@@ -62,7 +62,7 @@ export function lapBrief(lap: { ms: number; profile: LapProfile }, ref: { ms: nu
   }
   const lines = shown.map((c) => {
     const i = insights.find((x) => x.n === c.n)
-    const vs = ref && i?.ref ? ` En la referencia: frenada en el metro ${Math.round(i.ref.brakeStartM)}, vértice a ${Math.round(i.ref.apexSpeed)} km/h, salida a ${Math.round(i.ref.exitSpeed)} km/h. ${i.lossMs > 0 ? 'Pierde' : 'Gana'} ${(Math.abs(i.lossMs) / 1000).toFixed(2)} s. ${lineText(lineOffsets(p, ref.profile, c))} ${i.tips.join(' ')}` : ''
+    const vs = ref && i?.ref ? ` En la referencia: frena ${Math.round(i.ref.apexM - i.ref.brakeStartM)} m antes del vértice, vértice a ${Math.round(i.ref.apexSpeed)} km/h, salida a ${Math.round(i.ref.exitSpeed)} km/h. ${i.lossMs > 0 ? 'Pierde' : 'Gana'} ${(Math.abs(i.lossMs) / 1000).toFixed(2)} s. ${lineText(lineOffsets(p, ref.profile, c))} ${i.tips.join(' ')}` : ''
     return `Curva ${c.n}: ${cornerFacts(p, c)}.${vs}`
   })
   const worst = insights.filter((i) => i.lossMs > 50).sort((a, b) => b.lossMs - a.lossMs).slice(0, 2)

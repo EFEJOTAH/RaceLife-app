@@ -90,3 +90,5 @@ form.form + .panel { max-width: 1000px; margin: 18px auto 0; }
 .chart-tip b::before { content: ''; align-self: center; width: 14px; border-top: 3px solid var(--lime); }
 .chart-tip b.ghost::before { border-top: 2px dotted #c9c7be; }
 .chart-tip small { color: #c9c7be; font-size: 0.92rem; font-weight: 500; }
+
+@media (pointer: coarse) { .log-sheet > header button { min-height: 44px; } }

@@ -74,12 +74,13 @@ export function GroqKey() {
     <section class="panel" aria-label="Ayuda de IA">
       <h2>Ayuda de IA (Groq)</h2>
       <p class="muted">
-        Opcional. Ayuda a encontrar el mapa de circuitos de simulador cuyo nombre no coincide con el de OpenStreetMap. Necesitas
-        tu propia clave gratuita de Groq: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">consíguela aquí</a>.
+        Opcional: el ingeniero y la explicación de tus vueltas funcionan sin ella. Encuentra el mapa de circuitos cuyo nombre no coincide
+        con el de OpenStreetMap y contesta por radio a preguntas abiertas («¿cómo remonto?»). Necesitas tu propia clave gratuita de Groq: <a href="https://console.groq.com/keys" target="_blank" rel="noopener">consíguela aquí</a>.
       </p>
       <p class="muted">
-        La clave se guarda solo en este dispositivo y no entra en las copias de seguridad. Al usar la ayuda se envía a Groq únicamente
-        el nombre del circuito, el simulador, el tipo y, si pides un trazado aproximado, la posición del lugar elegido.
+        La clave se guarda solo en este dispositivo y no entra en las copias de seguridad. Para buscar un mapa se envía a Groq
+        el nombre del circuito, el simulador, el tipo y, si pides un trazado aproximado, la posición del lugar elegido. Al preguntar por radio
+        se envía tu pregunta con los datos de la carrera y de tus vueltas, sin nombres de pilotos.
       </p>
       {saved?.ai && <p class="muted">Clave guardada: …{saved.ai.key.slice(-4)}</p>}
       <KeyField label="Clave de Groq" value={draft} onInput={setDraft} />

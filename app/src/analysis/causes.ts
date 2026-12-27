@@ -2,7 +2,8 @@
 // bloquean o patinan…) y lleva lo que has hecho, por qué cuesta y cómo arreglarlo.
 import { fmtSec } from '../lib/format'
 import { insightOf, lossBetween, pairCorners, PHASE_NAME, type Corner, type CornerInsight, type PhaseName } from './corners'
-import { balance } from './handling'
+import { gForces } from './channels'
+import { balance, gripBySpeed } from './handling'
 import { lineOffsets } from './lapBrief'
 import type { LapProfile } from './profile'
 import type { LapTrace } from '../domain/types'
@@ -16,6 +17,10 @@ interface Shape {
   releaseM: number
   /** metros sin gas ni freno entre soltar el freno y volver a pisar el gas */
   coastM: number
+  /** metros desde que tocas el freno hasta que aprietas casi todo lo que vas a apretar */
+  buildM: number
+  /** metro de la vuelta en el que vuelve el gas para quedarse */
+  gasOnM?: number
   /** metros desde el vértice hasta el gas a fondo */
   fullGasM?: number
   /** veces que sueltas el gas en la salida y vuelves a pisarlo */
@@ -33,6 +38,9 @@ function shape(p: LapProfile, c: Corner, bal?: number[]): Shape {
   for (let i = c.brakeStart; i <= Math.min(n - 1, c.apex + 8); i++) if (p.brake[i] >= 0.1) last = i
   let coast = 0
   for (let i = Math.max(c.brakeStart, last); i <= Math.min(n - 1, c.end); i++) if (p.brake[i] < 0.1 && p.gas[i] < 0.2) coast++
+  const peak = Math.max(...p.brake.slice(c.brakeStart, c.apex + 1))
+  const built = p.brake.findIndex((b, i) => i >= c.brakeStart && b >= peak * 0.9)
+  const on = p.gas.findIndex((g, i) => i > Math.max(c.brakeStart, last) && g >= 0.2 && (p.gas[i + 1] ?? 0) >= 0.2)
   const full = p.gas.findIndex((g, i) => i >= c.apex && g >= 0.95)
   let dips = 0, hi = p.gas[c.apex] ?? 0, lo = 1, dipped = false
   for (let i = c.apex; i <= Math.min(n - 1, c.end + 4); i++) {
@@ -59,6 +67,8 @@ function shape(p: LapProfile, c: Corner, bal?: number[]): Shape {
   return {
     releaseM: last < 0 ? 0 : (last - c.apex) * p.step,
     coastM: coast * p.step,
+    buildM: peak >= 0.3 ? (built - c.brakeStart) * p.step : 0,
+    gasOnM: on >= 0 && on <= c.end ? on * p.step : undefined,
     fullGasM: full >= 0 && full <= c.end + 40 ? (full - c.apex) * p.step : undefined,
     gasDips: dips,
     steerFixes: fixes,
@@ -67,10 +77,19 @@ function shape(p: LapProfile, c: Corner, bal?: number[]): Shape {
   }
 }
 
+export type FaultType =
+  | 'frenada tardía que no compensa' | 'frenada demasiado pronto' | 'frenada tímida' | 'freno que tarda en apretar' | 'rueda bloqueada'
+  | 'freno soltado de golpe' | 'tramo sin pedales' | 'entrada pasada de velocidad' | 'entrada poco abierta'
+  | 'velocidad mínima demasiado pronto' | 'velocidad mínima demasiado tarde' | 'vértice demasiado prudente' | 'lejos del vértice' | 'subviraje' | 'sobreviraje'
+  | 'marcha larga' | 'marcha corta' | 'gas demasiado pronto' | 'gas a fondo tarde' | 'rueda que patina' | 'gas a trompicones' | 'correcciones de volante'
+  | 'salida sin usar toda la pista' | 'fuera de la pista' | 'salida lenta'
+  | 'gas levantado en la recta' | 'arrastras la salida' | 'cambias demasiado pronto' | 'cambias demasiado tarde' | 'menos velocidad punta' | 'algo más lento'
+  | 'trompo o parada' | 'frenas de más' | `más lento en ${string}`
+
 export interface Fault {
   /** curva donde ocurre */
   n: number
-  type: string
+  type: FaultType
   phase: PhaseName | 'straight'
   /** lo que has hecho, con números */
   said: string
@@ -98,11 +117,19 @@ function longest(from: number, to: number, ok: (i: number) => boolean): { from: 
   return best
 }
 
+/** Agarre que usas en el vértice frente al que este mismo coche ha dado a esa velocidad. Undefined si no hay con qué medirlo. */
+function gripLeft(p: LapProfile, q: LapProfile, c: Corner): { used: number; has: number } | undefined {
+  const { lat, lon } = gForces(p), from = Math.max(0, c.apex - 3), to = Math.min(p.speed.length, c.apex + 4)
+  const used = lat.slice(from, to).reduce((s, g, k) => s + Math.hypot(g, lon[from + k]), 0) / (to - from)
+  const has = Math.max(0, ...[p, q].flatMap((v) => gripBySpeed(v)).filter((b) => Math.abs(b.kmh - p.speed[c.apex]) <= 10).map((b) => b.g))
+  return used > 0.3 && has < 6 && used < has * 0.9 ? { used, has } : undefined
+}
+
 /** Los errores concretos de una curva frente a la referencia. */
-function faults(i: CornerInsight, c: Corner, p: LapProfile, q: LapProfile, lap: Shape, ref: Shape, o: Required<CauseOptions>): Fault[] {
+function faults(i: CornerInsight, c: Corner, rc: Corner, p: LapProfile, q: LapProfile, lap: Shape, ref: Shape, o: Required<CauseOptions>): Fault[] {
   if (!i.ref) return []
   const out: Fault[] = []
-  const add = (type: string, phase: PhaseName, said: string, why: string, fix: string) => out.push({ n: i.n, type, phase, said, why, fix })
+  const add = (type: FaultType, phase: PhaseName, said: string, why: string, fix: string) => out.push({ n: i.n, type, phase, said, why, fix })
   const inRef = `en ${o.name}`
   const brakeDiff = i.lap.brakeStartM - i.ref.brakeStartM // + = frenas más tarde
   const peakDiff = Math.round((i.lap.brakePeak - i.ref.brakePeak) * 100)
@@ -114,10 +141,13 @@ function faults(i: CornerInsight, c: Corner, p: LapProfile, q: LapProfile, lap: 
   // --- frenada
   if (brakeDiff >= 4 && apexDiff <= -3) add('frenada tardía que no compensa', 'braking', `frenaste ${n0(brakeDiff)} m más tarde que ${inRef} y llegaste al vértice a ${n0(i.lap.apexSpeed)} km/h en vez de ${n0(i.ref.apexSpeed)}`,
     'esos metros a fondo dan centésimas, pero obligan a seguir frenando dentro de la curva: el coche no gira, pasas lento por el vértice y sales lento', `frena ${n0(Math.max(4, brakeDiff - 2))} m antes y suelta el freno más progresivo: lo que ganas frenando tarde se pierde en el vértice`)
-  else if (brakeDiff <= -5 && t.braking >= 30) add('frenada demasiado pronto', 'braking', `frenaste ${n0(brakeDiff)} m antes que ${inRef} y perdiste ${fmtSec(t.braking)} s solo en la frenada`,
-    `a ${n0(i.ref.entrySpeed)} km/h recorres ${n0(i.ref.entrySpeed / 3.6)} m cada segundo: cada metro que frenas antes lo haces despacio en vez de a fondo`, `retrasa el punto de frenada ${n0(Math.min(-brakeDiff, 10))} m, tantea de poco en poco; la referencia frena en el metro ${n0(i.ref.brakeStartM)} de la vuelta`)
+  // quien llega más rápido tiene que frenar antes: eso no es un error
+  else if (brakeDiff <= -5 && t.braking >= 30 && !(entryDiff >= 5 && brakeDiff > -15)) add('frenada demasiado pronto', 'braking', `frenaste ${n0(brakeDiff)} m antes que ${inRef} y perdiste ${fmtSec(t.braking)} s solo en la frenada`,
+    `a ${n0(i.ref.entrySpeed)} km/h recorres ${n0(i.ref.entrySpeed / 3.6)} m cada segundo: cada metro que frenas antes lo haces despacio en vez de a fondo`, `retrasa el punto de frenada ${n0(Math.min(-brakeDiff, 10))} m, tantea de poco en poco; la referencia frena ${n0((rc.apex - rc.brakeStart) * q.step)} m antes del vértice`)
   if (o.pedals && peakDiff <= -10 && t.braking >= 30) add('frenada tímida', 'braking', `el pico de freno fue un ${n0(peakDiff)} % menor que ${inRef}: ${n0(i.lap.brakePeak * 100)} % frente a ${n0(i.ref.brakePeak * 100)} %`,
     'a alta velocidad es cuando más agarre y más carga aerodinámica hay: si no aprietas ahí, necesitas más metros para bajar lo mismo', 'pisa el freno más fuerte al principio y suéltalo según pierdes velocidad')
+  if (o.pedals && lap.buildM - ref.buildM >= 10 && t.braking >= 30) add('freno que tarda en apretar', 'braking', `tardas ${n0(lap.buildM)} m en llegar a tu máximo de freno; ${inRef} se llega en ${n0(Math.max(q.step, ref.buildM))} m`,
+    `a ${n0(i.lap.entrySpeed)} km/h esos metros pasan casi sin frenar, y luego hay que hacerlo dentro de la curva`, 'pisa rápido y firme, sin patada: el máximo tiene que llegar al principio, cuando más carga llevan las ruedas, y desde ahí solo se suelta')
   const lock = longest(c.brakeStart, c.apex, (k) => (p.slip?.[k] ?? 0) <= -25)
   if (lock.n >= 2) {
     const worst = Math.min(...p.slip!.slice(lock.from, lock.from + lock.n)), at = p.slip!.indexOf(worst, lock.from), wheel = p.wheel?.[at] ?? 0
@@ -130,9 +160,16 @@ function faults(i: CornerInsight, c: Corner, p: LapProfile, q: LapProfile, lap: 
     'al soltarlo del todo, el peso se va atrás, las ruedas delanteras se quedan sin apoyo y el coche tarda en girar', 'arrastra el freno hasta el giro y suéltalo poco a poco: así el morro sigue cargado y el coche gira')
   if (o.pedals && lap.coastM - ref.coastM >= 15 && t.entry + t.apex >= 20) add('tramo sin pedales', 'entry', `vas ${n0(lap.coastM)} m sin gas ni freno entre soltar el freno y volver al gas (${n0(ref.coastM)} m ${inRef})`,
     'mientras ruedas sin pedales ni frenas ni aceleras: pierdes velocidad sin sacar nada a cambio', 'pasa del freno al gas sin hueco: aunque sea un hilo de gas, el coche no debe ir «a rueda libre»')
+  // dónde cae el punto más lento; solo cuenta si se nota en la velocidad, porque en una curva larga y plana el mínimo baila
+  const minShift = p.speed[rc.apex] - i.lap.apexSpeed >= 3 ? (c.apex - rc.apex) * p.step : 0
+  const grip = o.sameCar ? gripLeft(p, q, c) : undefined
+  if (minShift >= 10 && exitDiff <= -2 && t.exit + t.apex >= 25) add('velocidad mínima demasiado tarde', 'apex', `sigues perdiendo velocidad hasta ${n0(minShift)} m más allá que ${inRef}`,
+    'el coche aún está frenando o deslizando cuando ya tendría que empujar: toda la salida se retrasa', 'entra algo más despacio o empieza a soltar antes el freno, para que el punto más lento quede en el vértice y desde ahí solo aceleres')
   if (entryDiff >= 8 && apexDiff <= -3) add('entrada pasada de velocidad', 'entry', `entraste ${n0(entryDiff)} km/h más rápido y llegaste al vértice ${n0(apexDiff)} km/h más lento`,
     'con más velocidad de la que admite la curva, el coche se abre y hay que esperar a que vuelva a girar', 'baja la velocidad de entrada: lo que sobra al entrar se paga en el vértice y en la salida')
-  else if (apexDiff <= -4 && entryDiff <= 0 && t.apex + t.entry >= 25) add('vértice demasiado prudente', 'apex', `ibas ${n0(apexDiff)} km/h más lento en el vértice sin haber entrado más rápido: ${n0(i.lap.apexSpeed)} frente a ${n0(i.ref.apexSpeed)}`,
+  else if (minShift <= -12 && apexDiff <= -2 && t.entry + t.apex >= 25) add('velocidad mínima demasiado pronto', 'entry', `llegas a tu velocidad más baja ${n0(minShift)} m antes que ${inRef}, y es ${n0(apexDiff)} km/h más baja`,
+    'has terminado de frenar antes de que la curva lo pida: el resto lo haces esperando, con agarre que no usas', 'reparte la frenada: suelta antes la primera parte y arrastra un hilo de freno hasta más adentro, para que el punto más lento quede junto al vértice')
+  else if (apexDiff <= -4 && entryDiff <= 0 && t.apex + t.entry >= 25) add('vértice demasiado prudente', 'apex', `ibas ${n0(apexDiff)} km/h más lento en el vértice sin haber entrado más rápido: ${n0(i.lap.apexSpeed)} frente a ${n0(i.ref.apexSpeed)}${grip ? `. Usas ${n1(grip.used)} G donde tu coche ya ha dado ${n1(grip.has)} a esa velocidad` : ''}`,
     'el coche tenía agarre para pasar más rápido, y esa velocidad que falta la arrastras hasta la frenada siguiente', 'confía más en el agarre: suelta el freno antes si hace falta, pero mantén más velocidad en el giro. Sube de 2 en 2 km/h por vuelta')
 
   // --- trazada
@@ -155,7 +192,11 @@ function faults(i: CornerInsight, c: Corner, p: LapProfile, q: LapProfile, lap: 
   }
 
   // --- salida
-  if (o.pedals && lap.fullGasM !== undefined && ref.fullGasM !== undefined && lap.fullGasM - ref.fullGasM >= 10 && t.exit >= 30) add('gas a fondo tarde', 'exit', `llegas al gas a fondo ${n0(lap.fullGasM)} m después del vértice; ${inRef}, a ${n0(ref.fullGasM)} m`,
+  const sooner = o.pedals && lap.gasOnM !== undefined && ref.gasOnM !== undefined ? ref.gasOnM - lap.gasOnM : 0
+  const rushed = sooner >= 8 && exitDiff <= -2 && t.exit >= 20
+  if (rushed) add('gas demasiado pronto', 'exit', `das gas ${n0(sooner)} m antes que ${inRef} y aun así sales ${n0(exitDiff)} km/h más lento`,
+    'con el coche todavía girando, la rueda no puede empujar y sujetar a la vez: se abre, y hay que esperar o levantar', 'espera a que el coche apunte a la salida: cuando puedas empezar a abrir el volante, da gas una sola vez y ya no lo sueltes. Si te sobra tiempo esperando, es que has entrado demasiado lento')
+  if (o.pedals && !rushed && lap.fullGasM !== undefined && ref.fullGasM !== undefined && lap.fullGasM - ref.fullGasM >= 10 && t.exit >= 30) add('gas a fondo tarde', 'exit', `llegas al gas a fondo ${n0(lap.fullGasM)} m después del vértice; ${inRef}, a ${n0(ref.fullGasM)} m`,
     'cada metro que tardas en ir a fondo es velocidad que te falta durante toda la recta que viene', 'abre el gas antes, aunque sea progresivo: la salida es lo que más arrastras a la recta')
   const spin = longest(c.apex, Math.min(last, c.end + 4), (k) => (p.slip?.[k] ?? 0) >= 15)
   if (spin.n >= 2) {
@@ -195,7 +236,7 @@ function straightOf(n: number, spans: [number, number][], p: LapProfile, q: LapP
   const lossMs = spans.reduce((s, [a, b]) => s + lossBetween(p, q, a, b), 0)
   const made = { lossMs, fromM: spans[0][0] * p.step, toM: spans[spans.length - 1][1] * p.step }
   if (lossMs < 30 || at.length < 4) return made
-  const fault = (type: string, said: string, why: string, fix: string): Straight => ({ ...made, fault: { n, type, phase: 'straight', said, why, fix } })
+  const fault = (type: FaultType, said: string, why: string, fix: string): Straight => ({ ...made, fault: { n, type, phase: 'straight', said, why, fix } })
   const inRef = `en ${o.name}`
   const start = p.speed[at[0]] - q.speed[at[0]]
   const top = Math.max(...at.map((k) => p.speed[k])), theirs = Math.max(...at.map((k) => q.speed[k]))
@@ -259,7 +300,7 @@ export function causes(lap: LapProfile, ref: LapProfile, options: CauseOptions =
       const insight = insightOf(lap, ref, c.lap, c.ref)
       const spans: [number, number][] = pairs[k + 1] ? [[c.lap.end, pairs[k + 1].lap.brakeStart]] : closed ? [[c.lap.end, last], [0, pairs[0].lap.brakeStart]] : [[c.lap.end, last]]
       const plain = obvious(insight, c.lap, lap, ref, o.name)
-      return { insight, faults: plain ? [plain] : c.ref ? faults(insight, c.lap, lap, ref, shape(lap, c.lap, lapBalance), shape(ref, c.ref, refBalance), o) : [], straight: straightOf(insight.n, spans, lap, ref, o) }
+      return { insight, faults: plain ? [plain] : c.ref ? faults(insight, c.lap, c.ref, lap, ref, shape(lap, c.lap, lapBalance), shape(ref, c.ref, refBalance), o) : [], straight: straightOf(insight.n, spans, lap, ref, o) }
     })
     .filter((r) => Math.abs(r.insight.lossMs) <= MAX_CORNER_MS || r.faults[0]?.type === 'trompo o parada')
 }

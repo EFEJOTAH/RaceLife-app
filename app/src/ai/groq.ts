@@ -2,11 +2,11 @@
 const BASE = 'https://api.groq.com/openai/v1'
 const DEFAULT_TIMEOUT_MS = 20_000
 const WEB_TIMEOUT_MS = 60_000
-const PREFERRED_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']
+const PREFERRED_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant']
 /** El modelo que navega por internet: «groq/compound-mini» se dio de baja el 21-09-2026; ahora la búsqueda es una herramienta de este modelo. */
 export const WEB_MODEL = 'openai/gpt-oss-120b'
 const WEB_TOOLS = { tools: [{ type: 'browser_search' }], tool_choice: 'required' }
-const NOT_CHAT = /whisper|guard|tts|embed/i
+const NOT_CHAT = /whisper|guard|tts|orpheus|embed/i
 
 export const MSG = {
   badKey: 'La clave de Groq no es válida.',
@@ -53,7 +53,8 @@ async function call(path: string, key: string, init: RequestInit, deps: GroqDeps
       throw new GroqError(isAbort(e) ? MSG.timeout : MSG.offline)
     }
     if (res.status === 401 || res.status === 403) throw new GroqError(MSG.badKey)
-    if (res.status === 429) throw new GroqError(MSG.limit)
+    // 413: la petición sola ya pasa del cupo por minuto
+    if (res.status === 429 || res.status === 413) throw new GroqError(MSG.limit)
     if (res.status === 400 || res.status === 404) throw new GroqError(MSG.rejected)
     if (!res.ok) throw new GroqError(MSG.busy)
     let text: string
@@ -144,7 +145,7 @@ export const NO_DATA = /no especificad|desconocid|no disponible|n\/a|sin datos/i
 /** Lo que ha dicho el piloto por la radio, a texto. */
 export async function transcribe(audio: Blob, key: string, deps: GroqDeps = {}): Promise<string> {
   const form = new FormData()
-  form.append('file', audio, 'radio.webm')
+  form.append('file', audio, /mp4|aac/.test(audio.type) ? 'radio.m4a' : 'radio.webm') // el iPhone graba en mp4
   form.append('model', 'whisper-large-v3-turbo')
   // sin esto escribe «sub viraje», «piano» por «plano» y parecidos
   form.append('prompt', 'Radio entre un piloto de carreras y su ingeniero de pista: subviraje, sobreviraje, vértice, frenada, reparto de frenos, barra estabilizadora, caída, convergencia, diferencial, alerón, presiones, psi, pianos, rebufo, stint, boxes, undercut, delta.')

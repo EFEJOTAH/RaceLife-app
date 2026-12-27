@@ -1,8 +1,9 @@
 import { exportBackup, importBackup } from '../backup/backup'
 import { readText } from '../lib/store'
 import { wall, type Wall } from '../telemetry/pitwall'
+import { CODE_KEY } from './pcVoice'
 
-export const CODE_KEY = 'petrolapp-sync-code'
+export { CODE_KEY }
 
 type Lan = {
   info(): Promise<{ url?: string; setupUrl?: string; secure: boolean; code: string }>

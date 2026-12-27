@@ -38,9 +38,10 @@ export function TruckSettingsTab({ prefs }: { prefs: Prefs }) {
         <Select<TruckMode | ''> label="Modo al abrir" value={prefs.mode} options={MODE_OPTIONS} onChange={(mode) => save({ mode })} />
         </div>
       </section>
+      {/* avisos, cartel y Discord los hace el PC mientras conduces: en el móvil no pintan nada */}
+      {desktop && <>
       <section class="panel" aria-label="Mientras conduces">
         <h2>Mientras conduces</h2>
-        <p class="muted">Solo en la app de Windows.</p>
         <Check label="Aviso sonoro al pasar de una velocidad" checked={prefs.beep.on} onChange={(on) => save({ beep: { ...prefs.beep, on } })} />
         <div class="truck-filters">
         <label>
@@ -61,9 +62,9 @@ export function TruckSettingsTab({ prefs }: { prefs: Prefs }) {
           ))}
         </fieldset>
         <Check label="Archivos de texto para directos (OBS)" checked={prefs.stream} onChange={(stream) => save({ stream })} />
-        {desktop && <div class="actions"><button type="button" onClick={async () => setStatus((await desktop.openStreamFolder()) ? '' : 'No se pudo abrir la carpeta.')}>Abrir la carpeta de los textos</button></div>}
+        <div class="actions"><button type="button" onClick={async () => setStatus((await desktop.openStreamFolder()) ? '' : 'No se pudo abrir la carpeta.')}>Abrir la carpeta de los textos</button></div>
         <Check label="Notificación de Windows al anotar una entrega" checked={prefs.notify} onChange={(notify) => save({ notify })} />
-        {desktop && <Check label="Abrir RaceLife al encender el PC" checked={autostart} onChange={(on) => void desktop.autostart(on).then(setAutostart)} />}
+        <Check label="Abrir RaceLife al encender el PC" checked={autostart} onChange={(on) => void desktop.autostart(on).then(setAutostart)} />
       </section>
       <section class="panel" aria-label="Discord">
         <h2>Discord</h2>
@@ -75,6 +76,7 @@ export function TruckSettingsTab({ prefs }: { prefs: Prefs }) {
         </label>
         {isWebhook(prefs.discord.ETS2) && <div class="actions"><button type="button" onClick={() => void test()}>Enviar mensaje de prueba</button></div>}
       </section>
+      </>}
       <section class="panel" aria-label="Exportación">
         <h2>Exportar a CSV</h2>
         <Select<Prefs['csvSep']> label="Separador" value={prefs.csvSep} options={[[';', 'Punto y coma'], [',', 'Coma'], ['\t', 'Tabulador']]} onChange={(csvSep) => save({ csvSep })} />

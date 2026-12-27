@@ -94,7 +94,7 @@ function Screens({ list, prefs }: { list: Delivery[]; prefs: Prefs }) {
         </div>
       </header>
       <nav class="tk-tabs" aria-label="Apartados de camiones">
-        {TABS.map(([key, label]) => (
+        {TABS.filter(([key]) => key !== 'camioneros' || window.petrolTruck).map(([key, label]) => (
           <button key={key} type="button" aria-current={key === tab ? 'page' : undefined} onClick={() => go(key)}><i aria-hidden="true"><TruckIcon name={key} /></i>{label}</button>
         ))}
       </nav>

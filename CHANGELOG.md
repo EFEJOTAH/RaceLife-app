@@ -1,5 +1,54 @@
 # Cambios
 
+## 0.9.0 — 27 de diciembre de 2026
+
+El ingeniero ha estudiado: sabe de conducción, reglaje, neumáticos, aerodinámica, análisis de datos, 28 categorías y más de cien coches, y te lo cuenta en voz alta. Todo sin inteligencia artificial, sin claves y sin internet.
+
+### Mejoras
+
+- Ingeniero: contesta preguntas técnicas («¿qué es la transferencia de carga?») y, si le dices «más técnico», te da las fórmulas y las cifras. Lo técnico, los datos de los coches y las reglas llevan su fuente debajo.
+- Ingeniero: conoce tus coches uno a uno, de los Hypercar, LMP y GT de Le Mans Ultimate a los clásicos, turismos, monoplazas y coches de rally: qué motor llevan y dónde, cuánto pesan y cómo se conducen por eso. Pregúntale «¿cómo se conduce mi coche?» o «¿qué diferencia hay entre el 499P y el 963?».
+- Ingeniero: conoce 28 categorías, de la Fórmula 1 al karting, con LMP1, GTE, GT2, GT1, Grupo C y Grupo B: el coche, las reglas, cómo se conduce, qué mirar en los datos y qué entrenar. En Telemetría sale la guía de tu coche y de su categoría.
+- Ingeniero: hace cuentas. Metros para frenar, velocidad de una curva por su radio, lo que recorres en unas décimas y presiones de psi a bar.
+- Ingeniero: puedes escribirle la pregunta, y siempre te contesta en voz alta.
+- Telemetría: botón «Escuchar» en cada error, en tu forma de conducir, en la curva, en el plan de entreno y en la guía de tu categoría.
+- Telemetría: «Tu forma de conducir» dice qué errores repites en tus últimas vueltas y lo regular que eres.
+- Telemetría: reconoce errores nuevos, como el freno que tarda en apretar, la velocidad mínima fuera de sitio o el gas demasiado pronto, y te dice de qué otro error suelen venir. Cada uno trae un ejercicio, cómo se ve en la gráfica y qué notarás.
+- Ingeniero: veinte circuitos más.
+- Telemetría: en cada curva de 21 circuitos, dónde frena la gente («en el cartel de 100, a la izquierda»), con su nombre y su fuente. También se lo puedes preguntar al ingeniero: «¿dónde se frena en Les Combes?».
+
+### Arreglos
+
+- Telemetría: el punto de frenada ya no se da en «metros de la vuelta», que en la pista no dicen nada, sino en metros antes del vértice.
+- Telemetría: en curvas enlazadas, la frenada de la primera ya no se cuenta también en la segunda, y se puede elegir cualquiera de las dos.
+- Coches: muchos coches de carreras y de rally de Assetto Corsa, Automobilista 2 y Le Mans Ultimate se tomaban por deportivos de calle; ahora cada uno cae en su clase.
+- Telemetría: un 911 RSR o un 911 GT1, con el motor en el centro, ya no recibe los consejos de un 911 normal.
+- Telemetría: la velocidad de salida de una curva se compara en el mismo punto de la pista.
+- Telemetría: si entras más rápido, frenar un poco antes ya no se cuenta como error.
+- Telemetría: si la radio corta una explicación, el botón deja de decir «Parar».
+- Voz: los números de miles y las siglas nuevas se leen bien.
+- Ingeniero: con las gomas, decía que la presión sube 0,1 psi por grado; son entre 0,1 y 0,2.
+
+## 0.8.2 — 26 de diciembre de 2026
+
+El móvil habla: la explicación de tu vuelta y las respuestas del ingeniero ya se oyen en el iPhone. Y todas sus pantallas y botones, ajustados al dedo.
+
+### Mejoras
+
+- Móvil: con el PC encendido y emparejado, el ingeniero habla con su misma voz por el altavoz del iPhone, también con el teléfono en silencio. Sin el PC, habla la voz del iPhone.
+- Móvil: al preguntarle al ingeniero desde el teléfono, contesta con los datos de la carrera que se está corriendo en el PC.
+- Camiones: en el móvil el cuadro cabe entero, con las dos esferas arriba y la pantalla debajo a un tamaño que se lee, y todos los apartados están a la vista.
+- Móvil: los botones pequeños (pestañas, filtros, editar, borrar, curvas, mapa) tienen ya el tamaño de un dedo.
+
+### Arreglos
+
+- Móvil: «Explícame cómo mejorar» y las preguntas por radio no sonaban.
+- Móvil: lo que le dices al ingeniero se manda en el formato en que graba el iPhone, y para hablar basta con tocar una vez y volver a tocar para enviar.
+- Móvil: el teléfono ya no intenta descargar los modelos de voz del PC, de más de un giga.
+- Periféricos: «Al revés» se salía de su recuadro en el móvil.
+- Ajustes: en el móvil se ven los cuatro apartados sin arrastrar, y Camiones esconde lo que solo hace el PC.
+- Sesión: con el móvil apaisado, el nombre de los rivales cabe entero.
+
 ## 0.8.1 — 26 de diciembre de 2026
 
 ### Mejoras

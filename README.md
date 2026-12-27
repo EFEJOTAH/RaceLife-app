@@ -134,7 +134,8 @@ Para saber dónde pierdes el tiempo. Comparas tu vuelta con la mejor, con tu vue
 - **Dónde ganar tiempo:** las curvas y las rectas en las que más pierdes. Cada una explica qué pasa, por qué cuesta tiempo y cómo mejorarlo.
 - **Explícame cómo mejorar:** pulsas el botón y la app te cuenta de viva voz qué hacer distinto, curva a curva. Con tu propia clave de Groq la explicación es más natural; sin ella también funciona.
 - **Tu vuelta en vídeo:** lo activas con un botón y la app graba la pantalla de cada vuelta, sincronizada con las gráficas.
-- **El ingeniero:** le preguntas hablando en plena carrera por tu posición, los rivales, la parada, la gasolina, las gomas, las banderas o las sanciones, y contesta con los datos del juego.
+- **El ingeniero:** le preguntas hablando en plena carrera por tu posición, los rivales, la parada, la gasolina, las gomas, las banderas o las sanciones, y contesta con los datos del juego. También responde dudas técnicas, de más de cien coches y de 28 categorías, sin conexión y con su fuente.
+- **Dónde frena la gente:** en cada curva de 21 circuitos, el punto de frenada que recomiendan las guías, con su fuente y en voz alta.
 
 ### Plan de entreno
 

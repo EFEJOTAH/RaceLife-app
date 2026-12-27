@@ -43,8 +43,9 @@
 @container (min-width: 620px) {
   .td-panel, .td-ruta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.cl-hood { padding-top: 6px; overflow-x: auto; }
-.cl { display: block; width: 100%; min-width: 520px; max-width: 1180px; height: auto; margin: 0 auto; font-family: 'Barlow SC', Bahnschrift, 'Arial Narrow', sans-serif; user-select: none; }
+.cl-hood { padding-top: 6px; }
+.cl-tall .cl-odo { font-size: 50px; }
+.cl { display: block; width: 100%; max-width: 1180px; height: auto; margin: 0 auto; font-family: 'Barlow SC', Bahnschrift, 'Arial Narrow', sans-serif; user-select: none; }
 .cl-track, .cl-lit { fill: none; stroke-width: 26; stroke-linecap: round; }
 .cl-track { stroke: rgba(210, 225, 240, .1); }
 .cl-lit { stroke: #e9eff6; }
@@ -351,3 +352,26 @@ main:has(.td-shell) { max-width: 1560px; }
 /* sello de tinta: algo se torció con ese encargo */
 .tk-stamp { justify-self: end; padding: 2px 9px; border: 3px solid currentColor; border-radius: 5px; color: #b3170b; font: 400 1rem/1.2 var(--stencil); text-transform: uppercase; opacity: 0.86; mix-blend-mode: multiply; rotate: -5deg; }
 .tk-stamp.ok { color: #1f6b34; }
+
+@media (pointer: coarse) {
+  .truck-month button { min-width: 46px; }
+  .tk-tabs button, .td :is(.td-cta, .td-ghost), .td-tool :is(input:not([type='checkbox']), select, button, label) { min-height: 44px; }
+  .td .td-zoom button { width: 44px; height: 44px; min-height: 0; }
+}
+.truck-filters :is(input, select) { width: 100%; min-width: 0; }
+@media (max-width: 699px) {
+  .tk-link { justify-content: space-between; width: 100%; margin: 0; }
+  /* todos los apartados a la vista */
+  .tk-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .tk-tabs button { justify-content: center; padding-inline: 4px; }
+  .tk-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .tk-bar .truck-month { grid-column: 1 / -1; display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; align-items: center; }
+  .tk-bar .truck-month button { padding: 0; justify-content: center; }
+  .tk-bar .truck-month input { display: none; } /* para saltar de mes está «Todos los meses» */
+  .tk-bar label { margin: 0; }
+  .tk-bar label select { flex: 1; min-width: 0; }
+  .truck-filters > :last-child:nth-child(odd):not(:first-child) { grid-column: 1 / -1; }
+  .truck-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+  .tk-page .panel .truck-checks label.check { margin-top: 0; }
+  .tk-page .panel label.check input { width: 20px; }
+}

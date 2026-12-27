@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks'
 import { goalState, planOf, savePlan, type GoalState, type Plan } from '../../analysis/training'
 import { fmtSec } from '../../lib/format'
+import { Hear } from './Hear'
 
 const SAY: Record<GoalState, string> = { waiting: 'Pendiente', trying: 'Aún no', once: 'Una vez: repítelo', done: 'Conseguido' }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -25,6 +26,7 @@ export function TrainingPlan({ circuitId, vehicleId, make, onCorner }: { circuit
     <section class="tp" aria-label="Plan de entreno">
       <h2>Tu plan de entreno</h2>
       <p class="muted" role="status">{!n ? 'Sal a rodar: cada vuelta completa que des con este coche aquí cuenta.' : `${done === plan.goals.length ? 'Plan completado' : `${done} de ${plan.goals.length} conseguidos`} en ${n === 1 ? '1 vuelta' : `${n} vueltas`}.`}</p>
+      <Hear label="tu plan de entreno" text={plan.goals.map((g) => `${g.straight ? `En la recta que sigue a la curva ${g.n}` : `Curva ${g.n}`}: ${g.type}. ${cap(g.fix)}.`)} />
       <ol>
         {plan.goals.map((g, i) => {
           const { state, gotMs } = states[i]

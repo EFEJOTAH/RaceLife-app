@@ -57,7 +57,11 @@ export function goalState(plan: Plan, i: number): { state: GoalState; gotMs: num
 /* Guardado en este equipo, uno por circuito y coche. shortcut: no viaja al móvil ni a la copia de seguridad, hasta que se eche en falta. */
 const KEY = 'racelife-plans', MAX_PLANS = 40
 const name = (circuitId: string, vehicleId: string) => `${circuitId}|${vehicleId}`
-export const planOf = (circuitId: string, vehicleId: string): Plan | undefined => readRecord<Plan | null>(KEY)[name(circuitId, vehicleId)] ?? undefined
+export const planOf = (circuitId: string, vehicleId: string): Plan | undefined => {
+  const plan = readRecord<Plan | null>(KEY)[name(circuitId, vehicleId)]
+  // hasta la 0.8.2 los planes se guardaban con «frena en el metro 4465 de la vuelta», que en pista no dice nada
+  return plan ? { ...plan, goals: plan.goals.map((g) => ({ ...g, fix: g.fix.replace(/; la referencia frena en el metro \d+ de la vuelta/, '') })) } : undefined
+}
 export const savePlan = (circuitId: string, vehicleId: string, plan: Plan | null): void => putRecord(KEY, name(circuitId, vehicleId), plan, MAX_PLANS)
 /** Al guardar una vuelta: si hay plan en ese circuito con ese coche, cuenta. */
 export function trainLap(t: { circuitId: string; vehicleId: string; at: number; profile: LapProfile }): void {

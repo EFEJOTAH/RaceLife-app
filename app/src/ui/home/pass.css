@@ -49,7 +49,7 @@
 .seal-digit { fill: #fff; }
 /* zonas tocables y controles, en las coordenadas del dibujo */
 .pass-hot { position: absolute; left: 2.4%; width: 95.2%; }
-.pass-hot.level { left: 33%; top: 13.4%; width: 64%; height: 9.8%; }
+.pass-hot.level { left: 33%; top: 13.4%; width: 64%; height: 9.8%; min-height: 44px; }
 .pass-hot.car { top: 25%; height: 54.4%; }
 .pass-hot.stats { top: 81%; height: 17.4%; }
 .pass-hot:focus-visible { outline: 3px solid var(--lime); outline-offset: -3px; }

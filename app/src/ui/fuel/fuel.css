@@ -39,6 +39,7 @@ section.fuel-page { container: fuel / inline-size; font-variant-numeric: tabular
 .stint .cross circle { fill: var(--text); stroke: var(--surface); stroke-width: 2; }
 /* el tirador de cada parada: el texto arriba y un hilo hasta donde sube la gasolina */
 .grip { position: absolute; top: 0; left: 0; min-width: 44px; min-height: 40px; padding: 0 12px; border-radius: 10px; background: var(--surface-3); color: var(--text); font-size: 1.05rem; font-weight: 700; white-space: nowrap; cursor: grab; touch-action: none; translate: calc(var(--x) - 50%) 0; }
+.grip::before { content: ''; position: absolute; inset: -4px; }
 .grip::after { content: ''; position: absolute; top: 100%; left: 50%; width: 2px; height: var(--drop); margin-left: -1px; background: var(--line-strong); }
 .moving, .moving .grip { cursor: grabbing; }
 .moving .grip:active { background: var(--text); color: var(--surface); }

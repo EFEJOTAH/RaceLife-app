@@ -37,7 +37,7 @@ function startCoach() {
   ipcMain.on('coach:cancel', () => voice.cancel())
   ipcMain.handle('coach:listen', (_e, wav) => listen(wav))
   ipcMain.handle('coach:screen', (_e, game) => gameWindow(game))
-  return { stop: () => voice.stop() }
+  return { say: voice.say, stop: () => voice.stop() }
 }
 
 module.exports = { startCoach }

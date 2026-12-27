@@ -1,9 +1,12 @@
 // Radio con el ingeniero: mantienes pulsado un botón del volante, hablas, y te contesta con la voz del coach.
+import { asksBraking, brakeAnswer, brakeRefs, type BrakeRef } from '../analysis/brakeRefs'
+import { detectCorners } from '../analysis/corners'
+import { realTrackKey } from '../circuits/realTracks'
 import { radioAnswer } from '../ai/engineer'
 import { transcribe } from '../ai/groq'
 import { toSamples16k, toWav16k } from './wav'
 import { getWhisper, sleepWhisper, warmWhisper, whisperHear } from './whisper'
-import { closestQuestion, fixSpeech, isGhost, recall, remember } from './speechFix'
+import { closestQuestion, fixSpeech, isGhost, numbersToDigits, recall, remember } from './speechFix'
 import { askFrom, classify, getIntents, learn, MAYBE, noteMiss, sleepIntents, SURE, warmIntents } from './intent'
 import { createStore, readLocal, writeLocal } from '../lib/store'
 import { getGroqKey } from '../ai/key'
@@ -12,14 +15,26 @@ import { diagnosis, spokenDiagnosis } from '../analysis/diagnosis'
 import { analyzeLap } from '../analysis/corners'
 import { cornerTable, lapList, sessionBrief } from '../analysis/sessionBrief'
 import { styleBrief } from '../analysis/driveStyle'
-import { knowledgeFor, lookup } from '../ai/knowledge'
+import { calcSaid } from '../ai/calc'
+import { categoryOfCar, categorySaid } from '../ai/categories'
+import { carSaid } from '../ai/garage'
+import { deeper, knowledgeFor, lookup, MORE, sourceOf, teach } from '../ai/knowledge'
+import { SRC, type Source } from '../ai/sources'
+import { habits, pace } from '../analysis/history'
+import { habitSaid, lesson, paceSaid } from '../analysis/lesson'
+import { carTip } from '../analysis/guide'
+import { causes } from '../analysis/causes'
+import { carClass } from './carClass'
 import { HELP, localAnswer } from './localAnswer'
-import { wall, type Wall } from './pitwall'
+import { wall } from './pitwall'
 import { hideNames, raceAnswer, raceBrief, type Asked } from './raceAnswer'
 import { rivalsText } from './rivals'
 import { listActivities, listAllLapTraces, listCircuits, listVehicles } from '../db/repo'
 import { quickAnswer } from './carInfo'
-import { coachContext, getCoach, liveCar, micOpen, runCommand, speak } from './coach'
+import { coachContext, getCoach, liveCar, micOpen, runCommand, tell } from './coach'
+import { audioFor } from './voice'
+import type { LapTrace } from '../domain/types'
+import { liveFromPc } from '../sync/lan'
 import { parseCommand } from './commands'
 import { isController, layout, readReport, type Field, type HidCollection } from './hid'
 import { fmtSec } from '../lib/format'
@@ -38,17 +53,20 @@ const hid = (): Hid | undefined => (typeof navigator === 'undefined' ? undefined
 
 type Button = { device: string; name: string; id: string }
 type Prefs = { name: string; mic: string; /** pulsar para empezar y volver a pulsar para enviar */ toggle: boolean }
-export type RadioView = Prefs & { button?: Button; assigning: boolean; state: 'idle' | 'listening' | 'thinking'; heard?: string; answer?: string }
+export type RadioView = Prefs & { button?: Button; assigning: boolean; state: 'idle' | 'listening' | 'thinking'; heard?: string; answer?: string; /** de dónde sale lo que ha contestado, si es de un libro o de un reglamento */ source?: Source }
 
 const KEY = 'racelife.radio'
 function savedButton(): Button | undefined {
   const b = readLocal(KEY) as Button | null | undefined
   return b && typeof b.device === 'string' && typeof b.id === 'string' ? b : undefined
 }
+/** Los modelos, el botón del volante y el dictado sin internet son de la app de Windows. */
+const onPc = (): boolean => typeof window !== 'undefined' && !!window.petrolCoach
+const NO_DICTATION = 'Para hablarle desde aquí hace falta la clave gratuita de Groq (Ajustes, Avanzado). Las preguntas de abajo funcionan sin ella.'
 const PREFS = 'racelife.radio.prefs'
 function savedPrefs(): Prefs {
   const p = readLocal(PREFS) as Partial<Prefs> | null | undefined
-  return { name: String(p?.name ?? ''), mic: String(p?.mic ?? ''), toggle: p?.toggle === true }
+  return { name: String(p?.name ?? ''), mic: String(p?.mic ?? ''), toggle: typeof p?.toggle === 'boolean' ? p.toggle : !onPc() } // con el dedo, mantener pulsado se corta solo
 }
 
 const store = createStore<RadioView>({ ...savedPrefs(), button: savedButton(), assigning: false, state: 'idle' })
@@ -71,6 +89,7 @@ function sleep(): void {
 }
 /** Abre los modelos y los deja abiertos diez minutos más. */
 function wake(): void {
+  if (!onPc()) return // más de un giga en un móvil, no
   clearTimeout(idle)
   idle = setTimeout(sleep, IDLE_MS)
   void warmWhisper()
@@ -142,30 +161,37 @@ export async function talk(): Promise<void> {
   if (wanted || store.get().state !== 'idle') return
   wanted = true
   wake()
+  audioFor('play-and-record')
   try {
     const key = await getGroqKey()
-    if (!key && !window.petrolCoach?.listen) throw new Error('El dictado sin internet solo funciona en la app de Windows.')
+    if (!key && !window.petrolCoach?.listen) throw new Error(NO_DICTATION)
     const stream = await navigator.mediaDevices.getUserMedia({ audio: store.get().mic ? { deviceId: { ideal: store.get().mic } } : true })
-    if (!wanted) return stream.getTracks().forEach((t) => t.stop()) // soltó antes de que abriera el micro
+    if (!wanted) { // soltó antes de que abriera el micro
+      audioFor('playback')
+      return stream.getTracks().forEach((t) => t.stop())
+    }
     const chunks: Blob[] = []
     const since = performance.now()
     recorder = new MediaRecorder(stream)
     recorder.ondataavailable = (e) => chunks.push(e.data)
     recorder.onstop = () => {
       stream.getTracks().forEach((t) => t.stop())
+      const type = recorder?.mimeType || 'audio/webm'
       recorder = undefined
+      audioFor('playback')
       // el micro sigue «abierto» para los demás hasta que la radio tenga su respuesta: si no, el coach habla en medio
       if (performance.now() - since < 400) {
         micOpen(false)
         return emit({ state: 'idle' }) // un toque sin querer
       }
-      void answer(new Blob(chunks, { type: 'audio/webm' }), key?.key)
+      void answer(new Blob(chunks, { type }), key?.key)
     }
     micOpen(true)
     recorder.start()
-    emit({ state: 'listening', heard: undefined, answer: undefined })
+    emit({ state: 'listening', heard: undefined, answer: undefined, source: undefined })
   } catch (e) {
     wanted = false
+    audioFor('playback')
     micOpen(false)
     emit({ state: 'idle', answer: e instanceof Error ? e.message : 'No se pudo abrir el micrófono.' })
   }
@@ -181,11 +207,34 @@ const cornerSaid = (lap: Parameters<typeof analyzeLap>[0], ref: Parameters<typeo
   const c = analyzeLap(lap, ref).corners.find((x) => x.n === n)
   if (!c) return `No encuentro la curva ${n} en tu última vuelta.`
   const s = fmtSec(c.lossMs)
-  return `Curva ${n}, en el metro ${Math.round(c.apexM)}: ${Math.abs(c.lossMs) < 40 ? 'igual que tu mejor vuelta' : `${c.lossMs > 0 ? 'pierdes' : 'ganas'} ${s} segundos frente a tu mejor`}. ${c.tips.slice(0, 3).join(' ')}`.trim()
+  return `Curva ${n}: ${Math.abs(c.lossMs) < 40 ? 'igual que tu mejor vuelta' : `${c.lossMs > 0 ? 'pierdes' : 'ganas'} ${s} segundos frente a tu mejor`}. ${c.tips.slice(0, 3).join(' ')}`.trim()
 }
 
+/** Lo que un entrenador sabe de ti por tus vueltas guardadas: qué repites, lo regular que eres, qué practicar y cómo se lleva tu coche. */
+function coachSaid(q: string, all: LapTrace[], lap: LapTrace, ref: LapTrace | undefined, times: number[], car?: { name: string; category?: string }): string | undefined {
+  if (/que (error|errores|fallo|fallos)? ?(repito|mas repito)|errores (repito|tipicos|de siempre|habituales)|(mala|malas) costumbre|que me pasa siempre|mis vicios/.test(q)) {
+    const h = habits(all)
+    return h.list.length ? habitSaid(h) : 'Todavía no veo ningún error que repitas. Necesito varias vueltas tuyas guardadas para saberlo.'
+  }
+  if (/(soy|he sido|voy|estoy siendo) (muy |mas )?(regular|constante|consistente)|mi (regularidad|constancia|consistencia)/.test(q)) {
+    const p = pace(times)
+    return p ? paceSaid(p) : 'Me faltan vueltas para saberlo: da al menos cinco seguidas en la misma sesión.'
+  }
+  if (/que (ejercicio|practico|entreno|trabajo)|(ejercicio|que puedo hacer|que hago) para mejorar|como (entreno|mejoro|bajo) (mi|mis|el) (tiempo|vuelta|ritmo)|en que me (centro|concentro)|que (hago|pruebo) en la proxima vuelta/.test(q)) {
+    if (!ref) return 'Da otra vuelta completa y te digo qué practicar: ahora no tengo con qué compararte.'
+    return lesson({ gapMs: lap.ms - ref.ms, rows: causes(lap.profile, ref.profile, { sameCar: true }), unlike: [] }).at(-1)!.text
+  }
+  if (/como (se )?(conduzco|conduce|llevo|lleva|piloto|pilota) (este|mi|el) coche|(consejo|truco)s? (para|de|con) (este|mi) coche/.test(q) && car) return carTip(car.name, carClass(car.name, car.category))
+  return undefined
+}
+
+const braking = (track: string, p: LapTrace['profile']) => ({
+  refs: brakeRefs(track, p),
+  mine: (n: number) => { const c = detectCorners(p).find((x) => x.n === n); return c && c.brakeEnd > c.brakeStart ? Math.round((c.apex - c.brakeStart) * p.step) : undefined },
+})
+
 /** La última vuelta guardada, curva a curva y comparada con la mejor otra del mismo coche y circuito. */
-async function savedLap(): Promise<{ text: string; where: string; listed?: boolean; counted?: number[]; mistakes?: string; corner?: (n: number) => string | undefined }> {
+async function savedLap(): Promise<{ text: string; where: string; /** marca y modelo */ car?: string; track?: string; braking?: { refs: Map<number, BrakeRef>; mine: (n: number) => number | undefined }; listed?: boolean; counted?: number[]; mistakes?: string; coach?: (q: string) => string | undefined; corner?: (n: number) => string | undefined }> {
   try {
     const all = (await listAllLapTraces()).filter((t) => !t.driver)
     const lap = [...all].sort((a, b) => b.at - a.at)[0]
@@ -193,7 +242,8 @@ async function savedLap(): Promise<{ text: string; where: string; listed?: boole
     const ref = all.filter((t) => t.id !== lap.id && t.circuitId === lap.circuitId && t.vehicleId === lap.vehicleId).sort((a, b) => a.ms - b.ms)[0]
     const [circuits, vehicles] = await Promise.all([listCircuits(), listVehicles()])
     const v = vehicles.find((x) => x.id === lap.vehicleId)
-    const where = [circuits.find((c) => c.id === lap.circuitId)?.name, v && `${v.make} ${v.model}`].filter(Boolean).join(', ')
+    const track = circuits.find((c) => c.id === lap.circuitId)?.name ?? ''
+    const where = [track, v && `${v.make} ${v.model}`].filter(Boolean).join(', ')
     const session = all.filter((t) => t.circuitId === lap.circuitId && t.vehicleId === lap.vehicleId)
     // la sesión entera, también las vueltas que no se pudieron guardar con telemetría
     const act = (await listActivities()).find((a) => a.id === lap.activityId)
@@ -205,7 +255,7 @@ async function savedLap(): Promise<{ text: string; where: string; listed?: boole
     const apart = now?.car && words.length && !words.some((w) => where.toLowerCase().includes(w)) ? `Ojo: el coche en pista ahora es «${now.car}`  + (now.track ? ` en ${now.track}` : '') + `» y estas vueltas guardadas son de ${where}: si no coinciden, de este coche aún no hay vueltas guardadas.` : ''
     const before = session.filter((t) => t.id !== lap.id && t.id !== ref?.id && !t.profile.origin).sort((a, b) => b.at - a.at).slice(0, 2).map((t) => t.profile)
     const verdict = ref ? diagnosis(lap.profile, ref.profile, before) : ''
-    return { text: [apart, list, verdict, lapBrief(lap, ref, where), styleBrief(lap.profile), sessionBrief(session), cornerTable(session)].filter(Boolean).join('\n'), where, listed: times.length > 0, counted: times.filter((_, i) => traced[i]), mistakes: ref ? spokenDiagnosis(lap.profile, ref.profile) : undefined, corner: ref ? cornerSaid(lap.profile, ref.profile) : undefined }
+    return { text: [apart, list, verdict, lapBrief(lap, ref, where), styleBrief(lap.profile), sessionBrief(session), cornerTable(session)].filter(Boolean).join('\n'), where, car: v && `${v.make} ${v.model}`, track, braking: braking(track, lap.profile), listed: times.length > 0, counted: times.filter((_, i) => traced[i]), mistakes: ref ? spokenDiagnosis(lap.profile, ref.profile) : undefined, coach: (q) => coachSaid(q, all, lap, ref, times, v && { name: `${v.make} ${v.model}`, category: v.category }), corner: ref ? cornerSaid(lap.profile, ref.profile) : undefined }
   } catch {
     return { text: '', where: '' } // sin base de datos se contesta con lo que haya en vivo
   }
@@ -213,7 +263,7 @@ async function savedLap(): Promise<{ text: string; where: string; listed?: boole
 
 // lo último que se ha hablado, para que se le pueda repreguntar («¿y el de detrás?», «¿y en la 3?»)
 let talked: string[] = []
-type Thought = { text: string; asked?: Asked; /** lo que no estaba seguro de haber entendido: si dices que sí, se contesta */ offer?: { id: string; ask: string; said: string } }
+type Thought = { text: string; asked?: Asked; source?: Source; /** la pregunta de saber que contesta, por si pides más detalle */ about?: string; /** lo que no estaba seguro de haber entendido: si dices que sí, se contesta */ offer?: { id: string; ask: string; said: string } }
 let last: (Thought & { at: number }) | undefined
 const TALK_MS = 2 * 60_000
 const REPEAT = /^(repite|repitelo|repitemelo|otra vez|como( dices| has dicho)?|que( has dicho| dices)?|no te (he oido|oigo|entiendo|he entendido))$/
@@ -222,6 +272,11 @@ const REPEAT = /^(repite|repitelo|repitemelo|otra vez|como( dices| has dicho)?|q
 export async function askEngineer(said: string): Promise<string> {
   const recent = last && Date.now() - last.at < TALK_MS ? last : undefined
   if (recent && REPEAT.test(fixSpeech(said))) return recent.text
+  const more = recent?.about && MORE.test(fixSpeech(said)) ? (deeper(recent.about, recent.text) ?? 'De eso ya te he dado el detalle que tengo.') : undefined
+  if (recent && more) {
+    last = { text: more, source: sourceOf(more), about: recent.about, asked: recent.asked, at: Date.now() }
+    return more
+  }
   const yes = recent?.offer && /^(si|eso|eso es|exacto|correcto|afirmativo|claro)\b/.test(fixSpeech(said)) ? recent.offer : undefined
   if (yes) void learn(yes.id, yes.said)
   const thought = await think(yes?.ask ?? said, recent?.asked), { text } = thought
@@ -231,14 +286,40 @@ export async function askEngineer(said: string): Promise<string> {
   return text
 }
 
+/** Dónde se frena: lo que recomiendan las guías del circuito y, donde no dicen nada, lo que haces tú en la última. */
+async function brakingSaid(heard: string): Promise<Thought | undefined> {
+  if (!asksBraking(heard)) return undefined
+  const saved = await savedLap(), track = liveCar()?.track
+  const here = !track || realTrackKey(track) === realTrackKey(saved.track ?? '') // tus curvas solo valen si estás en el mismo circuito
+  const known = brakeAnswer(heard, track ?? saved.track, here ? saved.braking?.refs : undefined)
+  if (known) return known
+  const n = Number(heard.match(/\b(?:curva|la) (\d{1,2})\b/)?.[1]), m = here ? saved.braking?.mine(n) : undefined
+  return m ? { text: `De la curva ${n} no tengo una referencia publicada. En tu última vuelta empiezas a frenar ${m} metros antes del vértice: busca ahí algo fijo, como un cartel o el principio de un piano.` } : undefined
+}
+
 async function think(said: string, before?: Asked): Promise<Thought> {
-  const heard = fixSpeech(said), race = wall()
+  const heard = fixSpeech(said)
+  const sum = calcSaid(numbersToDigits(said)) // antes de limpiar la frase: necesita las comas
+  if (sum) return { text: sum }
+  // el coche concreto antes que su categoría; sin juego abierto, el de la última vuelta guardada
+  const mine = liveCar()?.car ?? (/\b(mi|este|el) coche\b|(mi|esta) (categoria|clase)/.test(heard) ? (await savedLap()).car : undefined) ?? ''
+  const one = carSaid(heard, mine)
+  if (one) return { ...one, about: heard }
+  const kind = categorySaid(heard, categoryOfCar(mine)) // antes que la carrera: «la clasificación de la F1» no es la tuya
+  if (kind) return { text: kind.text, source: kind.src && SRC[kind.src], about: heard }
+  const braking = await brakingSaid(heard)
+  if (braking) return { ...braking, about: heard }
+  const race = onPc() ? wall() : (await liveFromPc()).wall ?? wall() // en el móvil, la carrera es la del PC
   const now = raceAnswer(heard, race, before, said)
   if (now) return now
   const fact = quickAnswer(heard, liveCar())
   if (fact) return { text: fact }
+  const taught = teach(heard) // «qué es», «cómo se hace»: si está en el libro, no hace falta más
   const c = coachContext()
   const lap = await savedLap()
+  const coached = lap.coach?.(heard)
+  if (coached) return { text: coached }
+  if (taught) return { text: taught, source: sourceOf(taught), about: heard }
   const car = liveCar()
   const run = (q: string) =>
     localAnswer(q, {
@@ -279,7 +360,7 @@ async function think(said: string, before?: Asked): Promise<Thought> {
   // 2) si no hay modelo o no está seguro: como se dijo
   local ??= run(heard) ?? run(recall(heard) ?? '')
   // 3) lo que no es un dato suelto (qué hacer, por qué, comparar, explicar), la IA con toda la carrera delante
-  const thought = local ? undefined : await ai(hideNames(said, race), [raceBrief(race) ?? rivalsText(c.rivals), car && c.car, lap.text, knowledgeFor(heard, place)].map((p) => p && hideNames(p, race)), race)
+  const thought = local ? undefined : await ai(hideNames(said, race), [raceBrief(race) ?? rivalsText(c.rivals), talked.length > 0 && `Lo último que habéis hablado:\n${talked.join('\n')}`, car && c.car, knowledgeFor(heard, place), lap.text].map((p) => p && hideNames(p, race)))
   // 4) sin IA: la pregunta conocida que más se le parece por palabras, y lo que haya en el conocimiento guardado
   if (!local && !thought) {
     const near = closestQuestion(heard)
@@ -289,18 +370,19 @@ async function think(said: string, before?: Asked): Promise<Thought> {
     if (/^(y )?(que (es|son|significa|quiere decir)|como|por ?que|para que|explica|hablame|cuentame)\b|circuito|trazado/.test(heard)) local ??= lookup(`${heard} ${talked.at(-1) ?? ''}`, place)
   }
   if (!local && !thought) noteMiss({ said: heard, guess: hit?.id, score: hit && Math.round(hit.score * 100) / 100 })
-  if (local ?? thought) return { text: (local ?? thought)! }
+  if (local ?? thought) return { text: (local ?? thought)!, source: sourceOf(local ?? '') }
   if (!hit || hit.score < MAYBE || hit.id === 'fuera') return { text: `He entendido «${heard}». ${HELP}` }
   const ask = hit.ask.replace(/ (para )?\{n\}( vueltas)?/, '')
   return { text: `No estoy seguro de haberte entendido. ¿Preguntas «${ask}»?`, offer: { id: hit.id, ask, said: heard } }
 }
 
 /** La IA, con la telemetría como contexto y sin el nombre de nadie. Sin clave, sin internet o sin cupo, undefined. */
-async function ai(heard: string, parts: (string | undefined | false)[], race: Wall): Promise<string | undefined> {
+async function ai(heard: string, parts: (string | undefined | false)[]): Promise<string | undefined> {
   try {
     const key = await getGroqKey()
     if (!key) return undefined
-    const context = [...parts, talked.length ? `Lo último que habéis hablado:\n${hideNames(talked.join('\n'), race)}` : ''].filter(Boolean).join('\n').slice(0, 12_000)
+    // el cupo gratis son 8.000 tokens por minuto con lo que contesta: lo del final, las tablas de vueltas, es lo que se recorta
+    const context = parts.filter(Boolean).join('\n').slice(0, 7_500)
     return await radioAnswer(heard, context, key.key, key.model)
   } catch {
     return undefined
@@ -322,15 +404,15 @@ async function hear(audio: Blob, key?: string): Promise<string> {
     if (!r.text) throw new Error('No te he oído. Repite.')
     return r.text
   }
-  if (!key) throw new Error('El dictado sin internet solo funciona en la app de Windows.')
+  if (!key) throw new Error(NO_DICTATION)
   return transcribe(audio, key)
 }
 
 const answer = (audio: Blob, key?: string): Promise<void> => reply(() => hear(audio, key))
 /** Una pregunta escrita o tocada en pantalla: se contesta igual que si la hubieras dicho. */
 export async function ask(text: string): Promise<void> {
-  if (!getCoach().enabled || store.get().state !== 'idle') return
-  emit({ heard: text, answer: undefined })
+  if (store.get().state !== 'idle') return
+  emit({ heard: text, answer: undefined, source: undefined })
   await reply(async () => text)
 }
 
@@ -341,13 +423,13 @@ async function reply(what: () => Promise<string>): Promise<void> {
     emit({ heard })
     const cmd = parseCommand(heard)
     const said = cmd ? runCommand(cmd) : await askEngineer(heard)
-    emit({ state: 'idle', answer: said })
+    emit({ state: 'idle', answer: said, source: cmd || last?.text !== said ? undefined : last.source })
     micOpen(false)
-    speak(said, 'radio')
+    tell(said) // se lo has preguntado tú: siempre en voz alta
   } catch (e) {
     const text = e instanceof Error ? e.message : 'No te he podido contestar.'
-    emit({ state: 'idle', answer: text })
+    emit({ state: 'idle', answer: text, source: undefined })
     micOpen(false)
-    speak(text, 'radio')
+    tell(text)
   }
 }

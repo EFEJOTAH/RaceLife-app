@@ -207,7 +207,7 @@ export function raceAnswer(q: string, w: Wall, last?: Asked, raw = q): Reply | u
   const level = () => (supplies?.energy ? `Te queda un ${Math.round(supplies.have)} % de energía${reach()}.` : w.car && w.car.fuel > 0.05 && w.car.fuel < 500 ? `Te quedan ${dec(w.car.fuel).replace(',0', '')} litros${reach()}.` : undefined)
 
   // ---- lo que manda la carrera
-  if (has(/bandera|safety|coche de seguridad|full course|\bfcy\b|amarilla|pista en verde/) && !has(/azul/)) {
+  if (has(/bandera|safety(?! rating)|coche de seguridad|full course|\bfcy\b|amarilla|pista en verde/) && !has(/azul/)) {
     const f = flagOf(w.live)
     if (f === 'green' && s?.yellow) return say('Hay amarilla en otra zona del circuito. Donde estás tú, pista libre.')
     return say(f ? (FLAGS[f] ?? 'Hay una bandera que no reconozco.') : 'El juego no me dice las banderas.')

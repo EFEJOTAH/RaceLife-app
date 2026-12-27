@@ -448,3 +448,12 @@ body:has(.rail:not(.open)) .live-head { --lead: 44px; padding-left: 44px; } /* e
 @keyframes live-edge-a { 50% { box-shadow: 0 0 0 40px var(--flash); } }
 @keyframes live-edge-b { 50% { box-shadow: 0 0 0 40px var(--flash); } }
 @keyframes live-blink { 50% { opacity: 0.25; } }
+
+/* con el dedo: la ficha de la cabecera no crece, crece lo que se puede tocar */
+@media (pointer: coarse) {
+  .live .classes button { min-height: 44px; }
+  .live .tower th button { position: relative; }
+  .live .tower th button::after { content: ''; position: absolute; inset: -9px -8px; }
+}
+/* móvil apaisado: el nombre del rival cabe entero */
+@media (max-height: 480px) { .live .side-car .who :is(.tyre, small) { display: none; } }
